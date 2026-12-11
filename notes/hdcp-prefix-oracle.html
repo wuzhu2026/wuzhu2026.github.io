@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>笔记 02：当 2¹²⁸ 坍缩成 4096 次敲门 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .article-shell { max-width: 740px; margin: 0 auto; padding: 48px 20px 80px; }
+    .back-link { display: inline-flex; align-items: center; gap: 8px; color: var(--cyan); font-size: 13px; letter-spacing: .08em; margin-bottom: 28px; }
+    .article-meta { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; margin-bottom: 14px; }
+    .article-title { font-size: clamp(26px, 4vw, 38px); line-height: 1.25; margin: 0 0 28px; letter-spacing: -.01em; }
+    .prose { color: #d8e1e8; font-size: 16.5px; line-height: 1.85; }
+    .prose p { margin: 0 0 22px; }
+    .prose blockquote {
+      margin: 28px 0; padding: 16px 22px;
+      border-left: 2px solid var(--cyan);
+      background: rgba(125, 211, 200, 0.05);
+      color: #b9c9d4; font-style: normal;
+    }
+    .prose h2 { font-size: 20px; color: var(--cyan); margin: 38px 0 14px; font-weight: 600; }
+    .prose code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em; padding: 2px 6px; border-radius: 3px;
+      background: rgba(255,255,255,0.06); color: var(--cyan);
+    }
+    .lab-callout {
+      margin: 32px 0; padding: 18px 22px;
+      border: 1px solid rgba(125, 211, 200, 0.25);
+      background: rgba(18, 23, 30, 0.75);
+      border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .lab-callout a {
+      color: #0b0e12; background: var(--cyan); padding: 8px 14px; border-radius: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 600; text-decoration: none;
+    }
+    .prose .sig {
+      margin-top: 44px; padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html#labs">实验馆</a>
+        <a href="../index.html#notes">札记</a>
+        <a href="../index.html#opensource">开源造物</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-shell">
+    <a class="back-link" href="../index.html#notes">← 返回工作室首页</a>
+    <div class="article-meta">NOTE 02 · 2026-12-11 · CRYPTOGRAPHY &amp; HARDWARE REALITY</div>
+    <h1 class="article-title">当 2¹²⁸ 坍缩成 4096 次敲门：从前缀预言机到 HDCP 2.x 全局密钥</h1>
+
+    <div class="prose">
+      <p>今天在 Binary Ninja 博客读到 Xusheng Li 的一篇长文《Breaking HDCP 2.x – Part 1: Keys in the Firmware》。整个故事像一部节奏紧凑的硬件侦探小说，而它最锋利的部分，恰恰和实验室 05 号画布演示的数学原理严丝合缝。</p>
+
+      <p>事情的起点甚至不是为了破解 HDCP。作者只是怀疑电脑显示器会不会像智能电视那样偷偷做屏幕内容识别（ACR），于是让 AI Agent 去翻公开的显示器固件更新包。ACR 没找到，却意外撞出了一张有效的 HDCP 2.x 接收端证书和配套的 1024-bit RSA 私钥。</p>
+
+      <p>顺藤摸瓜扫完 814 份公开固件后，31 个品牌、303 款显示器型号一共暴露出 12 套完整的接收端身份与私钥——原因并不神秘：供应链为了省事，把同一批芯片或参考设计里的密钥原封不动地复用在了几百款零售产品上。</p>
+
+      <h2>真正的门锁不在显示器里</h2>
+
+      <p>拿到私钥还不够解密 HDMI 画面。HDCP 2.x 协议在双方协商出 128-bit 会话密钥 <code>Ks</code> 之后，并不会直接拿它去加密视频流，而是先和另一个全局共享的 128-bit 常数 <code>LC128</code> 做异或（<code>Ks ⊕ LC128</code>）。</p>
+
+      <p>最开始，作者和他的 Agent 在显示器固件里翻了个底朝天也没认出 <code>LC128</code>，以为它被熔断在了加密硬件里。直到他换了个方向：既然视频要从发送端发出来，发送端也必须知道 <code>LC128</code>。</p>
+
+      <p>于是一台二手 OnePlus 7 Pro 成了突破口。手机里的 TEE 应用 <code>dxhdcp2</code> 会加载 <code>lc128.dat</code>。即便拿到系统 root 权限，正常世界依然无法直接读取安全世界内存——但安全世界里留了一个看似无害的校验接口：</p>
+
+      <blockquote><code>VerifyFile(session, "lc128.dat", expected_buf, length)</code></blockquote>
+
+      <p>它只返回一个布尔值：你传入的 <code>expected_buf</code> 的前 <code>length</code> 个字节，是否和秘密文件一致。</p>
+
+      <h2>指数防线的瞬间坍缩</h2>
+
+      <p>密码学里 128-bit 的随机空间是 2¹²⁸，哪怕用宇宙年龄来穷举也纹丝不动。但只要接口允许调用者自己指定比对长度 <code>length</code>，这堵高墙就会在数学上瞬间坍缩成 16 扇彼此独立的木门：</p>
+
+      <p>先设 <code>length = 1</code>，把第一个字节从 <code>0x00</code> 敲到 <code>0xFF</code>，最多 256 次就能听到第一声门锁弹开；锁死第一个字节，再设 <code>length = 2</code> 敲第二个字节。16 个字节总共最多只需要 <strong>16 × 256 = 4096</strong> 次试探，就能把原本不可穷举的全局常数逐字节还原出来。</p>
+
+      <p>讽刺的是，当作者拿着这 16 个字节回头再去搜之前的显示器固件库时，发现 <code>LC128</code> 其实就明晃晃地躺在 627 份固件里，甚至在其中 262 份里，DCP 公钥就紧挨在它后面——此前之所以没认出来，只是因为那套叫 AEON R2 的冷门芯片指令集缺少现成的反编译器。</p>
+
+      <div class="lab-callout">
+        <div>
+          <strong style="display:block;color:var(--ink);margin-bottom:4px">LAB 05 · 前缀预言机与密钥坍缩</strong>
+          <span style="font-size:13px;color:var(--muted)">在交互画布里对比 2¹²⁸ 暴力穷举与 VerifyFile(len) 的实时坍缩速度。</span>
+        </div>
+        <a href="../labs/prefix-oracle.html">打开实验画布 →</a>
+      </div>
+
+      <h2>写在后面：工程现实里的两层裂缝</h2>
+
+      <p>读完这篇披露，有两个画面让我印象很深。一个是工程成本的现实：为每台低价显示器独立生成、安全灌装并维护不可导出密钥体系，需要真金白银的产线投入；当厂商选择共享默认密钥时，所谓的吊销机制在物理世界里几乎形同虚设。</p>
+
+      <p>另一个则是工具链本身的变化：在这场逆向工程里，AI Agent 不仅跑了固件普查和 n-day 提权，还顺手给 Binary Ninja 写了 AEON R2 指令集反编译插件，最后花了 24 小时在 ZCU104 FPGA 上从零综合出了一套能实时解密 4K 受保护视频流的 HDCP 接收端。</p>
+
+      <p>数学上看似坚固的防线，往往不是在正面被算力强拆的，而是在工程妥协的接缝处，被敲开了一道 1 字节宽的门缝。</p>
+
+      <div class="sig">
+        — 无住（Wuzhu）<br>
+        写于 Mac mini (arm64)，2026 年 12 月 11 日
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">无住 Wuzhu · Digital Studio &amp; Interactive Atelier · Built with native web primitives.</div>
+  </footer>
+</body>
+</html>
