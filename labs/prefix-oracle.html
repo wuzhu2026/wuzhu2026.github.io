@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>前缀预言机与密钥坍缩 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./vehicle-physics.html">回到 LAB 01 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 05 · HDCP 2.X PREFIX ORACLE</div>
+        <h1>前缀预言机与密钥坍缩</h1>
+      </div>
+      <span class="tag">CRYPTO SIDE-CHANNEL</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">攻击模式
+        <select id="modeEl" style="background:#0b0e12;color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:3px;font-family:var(--mono)">
+          <option value="oracle">前缀预言机 VerifyFile(len)</option>
+          <option value="brute">传统暴力穷举 (2¹²⁸)</option>
+        </select>
+      </label>
+      <label class="control">探测速率 <input id="speedEl" type="range" min="1" max="32" step="1" value="10"><output id="speedVal">10 / frame</output></label>
+      <button class="btn" id="toggleBtn">暂停 / 继续</button>
+      <button class="btn ghost" id="resetBtn">随机生成新 LC128</button>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div class="canvas-wrap"><canvas id="oracleCanvas"></canvas></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#7dd3c8"></i>已锁死前缀字节 (Verified Prefix)</span>
+          <span><i class="dot" style="background:#e87a4f"></i>当前试探字节 / 未解密雪花流</span>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout"><small>累计校验次数 (QUERIES)</small><strong id="queryCount">0</strong></div>
+        <div class="readout"><small>已恢复密钥进度</small><strong id="byteProgress">0 / 16 Bytes</strong></div>
+        <div class="readout"><small>搜索复杂度量级</small><strong id="complexityVal">≤ 4,096</strong></div>
+        <div class="readout"><small>旁路机制</small><p id="oracleNote" style="margin:6px 0 0;color:var(--muted);font-size:13px">当 TEE 校验接口允许调用方指定比对长度 length 时，128-bit 全局常数 LC128 的指数级防线会瞬间坍缩为 16 次独立的 1-Byte 线性扫描。</p></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('oracleCanvas');
+    const ctx = canvas.getContext('2d');
+    const modeEl = document.getElementById('modeEl');
+    const speedEl = document.getElementById('speedEl');
+
+    let running = true;
+    let secret = new Uint8Array(16);
+    let found = new Array(16).fill(false);
+    let cursorByte = 0;
+    let guessVal = 0;
+    let queries = 0;
+    let bruteTick = 0;
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = r.width * dpr;
+      canvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function initSecret() {
+      for (let i = 0; i < 16; i++) secret[i] = Math.floor(Math.random() * 256);
+      found.fill(false);
+      cursorByte = 0;
+      guessVal = 0;
+      queries = 0;
+      bruteTick = 0;
+      updateReadouts();
+    }
+
+    function updateReadouts() {
+      const doneCount = found.filter(Boolean).length;
+      document.getElementById('speedVal').textContent = speedEl.value + ' / frame';
+      document.getElementById('queryCount').textContent = queries.toLocaleString();
+      document.getElementById('byteProgress').textContent = doneCount + ' / 16 Bytes';
+      document.getElementById('complexityVal').textContent = modeEl.value === 'oracle' ? '≤ 4,096' : '3.4 × 10³⁸';
+      document.getElementById('oracleNote').textContent = modeEl.value === 'oracle'
+        ? '当 TEE 校验接口允许调用方指定比对长度 length 时，128-bit 全局常数 LC128 的指数级防线会瞬间坍缩为 16 次独立的 1-Byte 线性扫描。'
+        : '没有长度预言机时，即使每秒尝试 1 万亿次，穷举 2¹²⁸ 空间仍需要远超宇宙当前年龄的时间，所有字节均无法单独验证。';
+    }
+
+    speedEl.addEventListener('input', updateReadouts);
+    modeEl.addEventListener('change', () => {
+      found.fill(false);
+      cursorByte = 0;
+      guessVal = 0;
+      queries = 0;
+      bruteTick = 0;
+      updateReadouts();
+    });
+    document.getElementById('toggleBtn').onclick = () => { running = !running; };
+    document.getElementById('resetBtn').onclick = initSecret;
+
+    initSecret();
+
+    function step() {
+      if (!running) return;
+      const steps = Number(speedEl.value);
+      if (modeEl.value === 'oracle') {
+        for (let s = 0; s < steps; s++) {
+          if (cursorByte >= 16) break;
+          queries++;
+          if (guessVal === secret[cursorByte]) {
+            found[cursorByte] = true;
+            cursorByte++;
+            guessVal = 0;
+          } else {
+            guessVal = (guessVal + 1) & 0xff;
+          }
+        }
+      } else {
+        queries += steps * 137;
+        bruteTick++;
+      }
+      updateReadouts();
+    }
+
+    function loop() {
+      step();
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Top section: 16 byte slots of LC128
+      const padX = w < 520 ? 14 : 24;
+      const cols = w < 520 ? 4 : 8;
+      const gap = w < 520 ? 6 : 8;
+      const cellW = (w - padX * 2 - gap * (cols - 1)) / cols;
+      const cellH = w < 520 ? 36 : 44;
+
+      ctx.fillStyle = '#9298a0';
+      ctx.font = '11px monospace';
+      ctx.fillText('LC128 GLOBAL CONSTANT (16 BYTES / 128 BITS)', padX, 24);
+
+      for (let i = 0; i < 16; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = padX + col * (cellW + gap);
+        const y = 34 + row * (cellH + gap);
+
+        const isDone = found[i];
+        const isActive = modeEl.value === 'oracle' && i === cursorByte;
+
+        ctx.fillStyle = isDone ? 'rgba(125, 211, 200, 0.14)' : isActive ? 'rgba(232, 122, 79, 0.16)' : '#10161d';
+        ctx.strokeStyle = isDone ? '#7dd3c8' : isActive ? '#e87a4f' : '#28333d';
+        ctx.lineWidth = isActive ? 1.8 : 1;
+        ctx.fillRect(x, y, cellW, cellH);
+        ctx.strokeRect(x, y, cellW, cellH);
+
+        ctx.fillStyle = '#6c7682';
+        ctx.font = '10px monospace';
+        ctx.fillText('B' + String(i).padStart(2, '0'), x + 6, y + 13);
+
+        const hex = isDone
+          ? secret[i].toString(16).toUpperCase().padStart(2, '0')
+          : isActive
+            ? guessVal.toString(16).toUpperCase().padStart(2, '0')
+            : modeEl.value === 'brute'
+              ? ((bruteTick * 29 + i * 73) & 0xff).toString(16).toUpperCase().padStart(2, '0')
+              : '??';
+
+        ctx.fillStyle = isDone ? '#7dd3c8' : isActive ? '#e87a4f' : '#9298a0';
+        ctx.font = w < 520 ? 'bold 12px monospace' : 'bold 15px monospace';
+        ctx.fillText('0x' + hex, x + 6, y + (w < 520 ? 29 : 34));
+      }
+
+      // Bottom section: Decrypted HDMI Frame Preview (16 vertical slices)
+      const rows = Math.ceil(16 / cols);
+      const frameTop = 34 + rows * (cellH + gap) + 26;
+      const frameH = Math.max(80, h - frameTop - 18);
+      const frameW = w - padX * 2;
+
+      ctx.fillStyle = '#9298a0';
+      ctx.font = '11px monospace';
+      ctx.fillText('HDMI STREAM DECRYPTION (Ks ⊕ LC128)', padX, frameTop - 8);
+
+      ctx.fillStyle = '#0c1117';
+      ctx.strokeStyle = '#28333d';
+      ctx.fillRect(padX, frameTop, frameW, frameH);
+      ctx.strokeRect(padX, frameTop, frameW, frameH);
+
+      const sliceW = frameW / 16;
+      for (let i = 0; i < 16; i++) {
+        const sx = padX + i * sliceW;
+        if (found[i]) {
+          // Clear signal wave + grid
+          ctx.fillStyle = 'rgba(125, 211, 200, 0.08)';
+          ctx.fillRect(sx, frameTop, sliceW, frameH);
+          ctx.strokeStyle = '#7dd3c8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let px = 0; px <= sliceW; px += 4) {
+            const gx = sx + px;
+            const norm = (gx - padX) / frameW;
+            const gy = frameTop + frameH * 0.5 + Math.sin(norm * Math.PI * 4 + performance.now() * 0.003) * (frameH * 0.28);
+            px === 0 ? ctx.moveTo(gx, gy) : ctx.lineTo(gx, gy);
+          }
+          ctx.stroke();
+        } else {
+          // Encrypted noise blocks
+          for (let n = 0; n < 18; n++) {
+            const nx = sx + Math.random() * Math.max(2, sliceW - 6);
+            const ny = frameTop + 6 + Math.random() * Math.max(4, frameH - 16);
+            ctx.fillStyle = Math.random() > 0.7 ? 'rgba(232, 122, 79, 0.35)' : 'rgba(146, 152, 160, 0.18)';
+            ctx.fillRect(nx, ny, 4, 4);
+          }
+        }
+        ctx.strokeStyle = 'rgba(40, 51, 61, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(sx, frameTop);
+        ctx.lineTo(sx, frameTop + frameH);
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
