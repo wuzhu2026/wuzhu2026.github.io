@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ZAYA1.5 自投机扩散解码步进器 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./vehicle-physics.html">回到第一个实验 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 04 · ZAYA 1.5 SELF-SPECULATIVE DIFFUSION</div>
+        <h1>自投机扩散解码步进器</h1>
+      </div>
+      <span class="tag">SINGLE-FORWARD HYBRID MASK</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">草稿长度 K <input id="draftK" type="range" min="3" max="7" step="1" value="7"><output id="draftKVal">7</output></label>
+      <label class="control">代码重复度 <input id="acceptP" type="range" min="0.3" max="0.95" step="0.05" value="0.75"><output id="acceptPVal">75%</output></label>
+      <button class="btn" id="stepBtn">单步 Forward</button>
+      <button class="btn ghost" id="resetBtn">重置序列</button>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div style="font:11px var(--mono);color:var(--muted);margin-bottom:8px">HYBRID ATTENTION MASK (PREFIX + 7 DRAFT + 16 [MASK] CANVAS)</div>
+        <div class="matrix" id="maskMatrix" style="grid-template-columns:repeat(24,1fr);margin-bottom:14px"></div>
+        <div style="font:11px var(--mono);color:var(--muted);margin-bottom:8px">COMMITTED TOKEN STREAM</div>
+        <div class="token-flow" id="tokenFlow"></div>
+      </div>
+      <div class="readouts">
+        <div class="readout"><small>已提交 Token 总数</small><strong id="totalTokens">4</strong></div>
+        <div class="readout"><small>Forward 次数</small><strong id="forwardCount">0</strong></div>
+        <div class="readout"><small>平均每次 Forward 产出</small><strong id="tpsRatio">1.00 tok/fwd</strong></div>
+        <div class="readout"><small>架构原理</small><p style="margin:6px 0 0;color:var(--muted);font-size:13px">同一次 Forward 内，前半段用因果掩码校验草稿，后半段用 16 个 [MASK] 共享画布（刻意屏蔽未验证草稿、只看已提交前缀）并行生成下一轮草稿。</p></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const vocab = ['def', 'solve', '(x):', 'return', 'sum(', 'x', 'for', 'i', 'in', 'range(n)', 'if', 'i % 2', '== 0', 'else:', '0', ')', 'yield', 'next'];
+    const matrixEl = document.getElementById('maskMatrix');
+    const flowEl = document.getElementById('tokenFlow');
+    const draftKEl = document.getElementById('draftK');
+    const acceptPEl = document.getElementById('acceptP');
+
+    let committed = ['def', 'solve', '(x):', 'return'];
+    let forwards = 0;
+
+    function buildMatrix() {
+      const k = Number(draftKEl.value);
+      const prefixLen = 24 - k - 8;
+      matrixEl.innerHTML = '';
+      for (let r = 0; r < 24; r++) {
+        for (let c = 0; c < 24; c++) {
+          const cell = document.createElement('span');
+          if (r < prefixLen) {
+            cell.className = c <= r ? 'prefix' : 'blocked';
+          } else if (r < prefixLen + k) {
+            cell.className = c <= r ? 'draft' : 'blocked';
+          } else {
+            // [MASK] canvas sees committed prefix & other masks, but blocks unverified drafts
+            if (c < prefixLen || c >= prefixLen + k) cell.className = 'mask';
+            else cell.className = 'blocked';
+          }
+          matrixEl.appendChild(cell);
+        }
+      }
+    }
+
+    function renderFlow(newCount = 0) {
+      flowEl.innerHTML = '';
+      committed.forEach((tok, idx) => {
+        const el = document.createElement('span');
+        el.className = 'token ' + (idx >= committed.length - newCount ? 'new' : 'old');
+        el.textContent = tok;
+        flowEl.appendChild(el);
+      });
+      document.getElementById('totalTokens').textContent = committed.length;
+      document.getElementById('forwardCount').textContent = forwards;
+      document.getElementById('tpsRatio').textContent = forwards === 0 ? '1.00 tok/fwd' : ((committed.length - 4) / forwards).toFixed(2) + ' tok/fwd';
+    }
+
+    function step() {
+      const k = Number(draftKEl.value);
+      const p = Number(acceptPEl.value);
+      let accepted = 1; // at least 1 correction token guaranteed
+      for (let i = 0; i < k - 1; i++) {
+        if (Math.random() < p) accepted++;
+        else break;
+      }
+      for (let i = 0; i < accepted; i++) {
+        committed.push(vocab[(committed.length + i) % vocab.length]);
+      }
+      if (committed.length > 44) committed = committed.slice(-36);
+      forwards++;
+      renderFlow(accepted);
+    }
+
+    function updateLabels() {
+      document.getElementById('draftKVal').textContent = draftKEl.value;
+      document.getElementById('acceptPVal').textContent = Math.round(acceptPEl.value * 100) + '%';
+      buildMatrix();
+    }
+
+    [draftKEl, acceptPEl].forEach(el => el.addEventListener('input', updateLabels));
+    document.getElementById('stepBtn').onclick = step;
+    document.getElementById('resetBtn').onclick = () => {
+      committed = ['def', 'solve', '(x):', 'return'];
+      forwards = 0;
+      renderFlow(0);
+    };
+
+    buildMatrix();
+    renderFlow(0);
+  </script>
+</body>
+</html>

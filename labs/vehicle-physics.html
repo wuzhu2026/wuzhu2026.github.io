@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>双车制动与摩擦圆实验 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./topological-conductor.html">下一个实验 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 01 · VEHICLE DYNAMICS &amp; FRICTION CIRCLE</div>
+        <h1>双车制动与摩擦圆实验</h1>
+      </div>
+      <span class="tag">REAL-TIME PHYSICS</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">入弯初速 <input id="speed" type="range" min="18" max="42" step="1" value="30"><output id="speedVal">30 m/s</output></label>
+      <label class="control">路面附着 μ <input id="mu" type="range" min="0.35" max="1.15" step="0.05" value="0.85"><output id="muVal">0.85</output></label>
+      <label class="control">质心高度 h <input id="cg" type="range" min="0.30" max="0.85" step="0.05" value="0.55"><output id="cgVal">0.55 m</output></label>
+      <label class="control">制动力度 <input id="brake" type="range" min="0.1" max="1.0" step="0.05" value="0.75"><output id="brakeVal">75%</output></label>
+      <button class="btn" id="toggleBtn">暂停 / 继续</button>
+      <button class="btn ghost" id="resetBtn">重置入弯</button>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div class="canvas-wrap"><canvas id="simCanvas"></canvas></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#7dd3c8"></i>真实载荷转移 + 摩擦圆模型</span>
+          <span><i class="dot" style="background:#e87a4f"></i>无载荷转移街机模型（易推头/甩尾）</span>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout"><small>前轴动态载荷占比</small><strong id="frontLoad">64.2%</strong></div>
+        <div class="readout"><small>后轴抓地力余量</small><strong id="rearMargin">31.8%</strong></div>
+        <div class="readout"><small>摩擦圆饱和度 (√(Fx²+Fy²)/μFz)</small><strong id="satVal">0.84</strong></div>
+        <div class="readout"><small>物理结论</small><p id="noteText" style="margin:6px 0 0;color:var(--muted);font-size:13px">重刹瞬间质心前移，前轮摩擦圆膨胀、后轮收缩。若此时猛打方向，后轮极易突破摩擦圆极限。</p></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const speedEl = document.getElementById('speed');
+    const muEl = document.getElementById('mu');
+    const cgEl = document.getElementById('cg');
+    const brakeEl = document.getElementById('brake');
+
+    let running = true;
+    let t = 0;
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = r.width * dpr;
+      canvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    document.getElementById('toggleBtn').onclick = () => { running = !running; };
+    document.getElementById('resetBtn').onclick = () => { t = 0; };
+
+    function updateLabels() {
+      document.getElementById('speedVal').textContent = speedEl.value + ' m/s';
+      document.getElementById('muVal').textContent = Number(muEl.value).toFixed(2);
+      document.getElementById('cgVal').textContent = Number(cgEl.value).toFixed(2) + ' m';
+      document.getElementById('brakeVal').textContent = Math.round(brakeEl.value * 100) + '%';
+    }
+    [speedEl, muEl, cgEl, brakeEl].forEach(el => el.addEventListener('input', updateLabels));
+    updateLabels();
+
+    function drawCircle(cx, cy, rMax, fx, fy, color, label) {
+      ctx.strokeStyle = '#28333d';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rMax, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx - rMax, cy); ctx.lineTo(cx + rMax, cy);
+      ctx.moveTo(cx, cy - rMax); ctx.lineTo(cx, cy + rMax);
+      ctx.stroke();
+
+      const vx = fx * rMax;
+      const vy = fy * rMax;
+      const mag = Math.hypot(fx, fy);
+      ctx.strokeStyle = mag > 1 ? '#ff5c5c' : color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + vx, cy + vy);
+      ctx.stroke();
+
+      ctx.fillStyle = mag > 1 ? '#ff5c5c' : color;
+      ctx.beginPath();
+      ctx.arc(cx + vx, cy + vy, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#9298a0';
+      ctx.font = '11px monospace';
+      ctx.fillText(label, cx - rMax, cy + rMax + 16);
+    }
+
+    function loop() {
+      if (running) t += 0.016;
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+
+      const v0 = Number(speedEl.value);
+      const mu = Number(muEl.value);
+      const cg = Number(cgEl.value);
+      const brk = Number(brakeEl.value);
+
+      const wheelbase = 2.7;
+      const decel = mu * brk * 9.81;
+      const transfer = Math.min(0.28, (decel / 9.81) * (cg / wheelbase));
+      const frontRatio = 0.52 + transfer;
+      const rearRatio = 1 - frontRatio;
+
+      const steerPhase = Math.sin(t * 1.4) * 0.65;
+      const fx = steerPhase * (v0 / 32);
+      const fy = brk * 0.85;
+      const sat = Math.hypot(fx, fy) / (mu * (frontRatio / 0.52));
+
+      document.getElementById('frontLoad').textContent = (frontRatio * 100).toFixed(1) + '%';
+      document.getElementById('rearMargin').textContent = Math.max(0, (1 - Math.hypot(fx, fy * 0.6) / Math.max(0.2, rearRatio * 2 * mu)) * 100).toFixed(1) + '%';
+      document.getElementById('satVal').textContent = sat.toFixed(2);
+
+      // Left: Track trajectories
+      const midX = w * 0.52;
+      ctx.strokeStyle = '#1f2833';
+      ctx.beginPath();
+      ctx.moveTo(midX, 16); ctx.lineTo(midX, h - 16);
+      ctx.stroke();
+
+      // Draw corner arc
+      ctx.strokeStyle = '#28333d';
+      ctx.lineWidth = 26;
+      ctx.beginPath();
+      ctx.arc(midX * 0.55, h * 0.72, Math.min(midX, h) * 0.42, -Math.PI * 0.85, -Math.PI * 0.12);
+      ctx.stroke();
+
+      const progress = (t * (v0 / 35)) % 1;
+      const ang = -Math.PI * 0.85 + progress * Math.PI * 0.73;
+      const rTrack = Math.min(midX, h) * 0.42;
+      const cx0 = midX * 0.55;
+      const cy0 = h * 0.72;
+
+      // Real car (cyan)
+      const rx = cx0 + Math.cos(ang) * rTrack;
+      const ry = cy0 + Math.sin(ang) * rTrack;
+      ctx.fillStyle = '#7dd3c8';
+      ctx.beginPath();
+      ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Arcade car (amber, drifts wider under high speed/low mu)
+      const drift = Math.max(0, (v0 / 30 - mu) * 26) * Math.sin(progress * Math.PI);
+      const ax = cx0 + Math.cos(ang) * (rTrack + drift);
+      const ay = cy0 + Math.sin(ang) * (rTrack + drift);
+      ctx.fillStyle = '#e87a4f';
+      ctx.beginPath();
+      ctx.arc(ax, ay, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Right: Friction circles
+      const rightX = midX + (w - midX) * 0.5;
+      const rFront = 44 * (0.75 + frontRatio * 0.65);
+      const rRear = 44 * (0.75 + rearRatio * 0.65);
+      drawCircle(rightX, h * 0.30, rFront, fx, fy, '#7dd3c8', 'FRONT TIRE');
+      drawCircle(rightX, h * 0.72, rRear, fx * 0.9, fy * 0.55, '#e87a4f', 'REAR TIRE');
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>

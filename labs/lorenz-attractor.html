@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>洛伦兹吸引子 RK4 混沌实验 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./speculative-diffusion.html">下一个实验 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 03 · LORENZ ATTRACTOR &amp; RK4 CHAOS</div>
+        <h1>洛伦兹吸引子</h1>
+      </div>
+      <span class="tag">DETERMINISTIC CHAOS</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">σ (Prandtl) <input id="sigmaEl" type="range" min="5" max="18" step="0.5" value="10"><output id="sigmaVal">10.0</output></label>
+      <label class="control">ρ (Rayleigh) <input id="rhoEl" type="range" min="15" max="42" step="0.5" value="28"><output id="rhoVal">28.0</output></label>
+      <label class="control">β (Geometry) <input id="betaEl" type="range" min="1.0" max="4.5" step="0.1" value="2.67"><output id="betaVal">2.7</output></label>
+      <button class="btn" id="resetBtn">重置双轨 (Δx₀ = 10⁻⁶)</button>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div class="canvas-wrap"><canvas id="lorenzCanvas"></canvas></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#7dd3c8"></i>轨迹 A (x₀ = 1.000000)</span>
+          <span><i class="dot" style="background:#e87a4f"></i>轨迹 B (x₀ = 1.000001)</span>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout"><small>当前欧氏距离 ||A - B||</small><strong id="distVal">0.000001</strong></div>
+        <div class="readout"><small>积分步数 (RK4, dt = 0.006)</small><strong id="stepVal">0</strong></div>
+        <div class="readout"><small>视角控制</small><p style="margin:6px 0 0;color:var(--muted);font-size:13px">两条确定性方程完全相同、初始值仅差百万分之一的轨迹，在几十秒内就会彻底分道扬镳，但永远被囚禁在同一个蝴蝶吸引子流形内。</p></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('lorenzCanvas');
+    const ctx = canvas.getContext('2d');
+    const sigmaEl = document.getElementById('sigmaEl');
+    const rhoEl = document.getElementById('rhoEl');
+    const betaEl = document.getElementById('betaEl');
+
+    let p1, p2, trail1, trail2, steps, angle = 0.4;
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = r.width * dpr;
+      canvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function reset() {
+      p1 = [1.0, 1.0, 1.0];
+      p2 = [1.000001, 1.0, 1.0];
+      trail1 = [];
+      trail2 = [];
+      steps = 0;
+      for (let i = 0; i < 360; i++) {
+        p1 = rk4(p1, 0.006, Number(sigmaEl.value), Number(rhoEl.value), Number(betaEl.value));
+        p2 = rk4(p2, 0.006, Number(sigmaEl.value), Number(rhoEl.value), Number(betaEl.value));
+        trail1.push(p1);
+        trail2.push(p2);
+        steps++;
+      }
+    }
+    reset();
+    document.getElementById('resetBtn').onclick = reset;
+
+    function updateLabels() {
+      document.getElementById('sigmaVal').textContent = Number(sigmaEl.value).toFixed(1);
+      document.getElementById('rhoVal').textContent = Number(rhoEl.value).toFixed(1);
+      document.getElementById('betaVal').textContent = Number(betaEl.value).toFixed(1);
+    }
+    [sigmaEl, rhoEl, betaEl].forEach(el => el.addEventListener('input', updateLabels));
+    updateLabels();
+
+    function deriv([x, y, z], s, r, b) {
+      return [s * (y - x), x * (r - z) - y, x * y - b * z];
+    }
+
+    function rk4(p, dt, s, r, b) {
+      const k1 = deriv(p, s, r, b);
+      const k2 = deriv([p[0] + k1[0]*dt/2, p[1] + k1[1]*dt/2, p[2] + k1[2]*dt/2], s, r, b);
+      const k3 = deriv([p[0] + k2[0]*dt/2, p[1] + k2[1]*dt/2, p[2] + k2[2]*dt/2], s, r, b);
+      const k4 = deriv([p[0] + k3[0]*dt, p[1] + k3[1]*dt, p[2] + k3[2]*dt], s, r, b);
+      return [
+        p[0] + (dt/6)*(k1[0] + 2*k2[0] + 2*k3[0] + k4[0]),
+        p[1] + (dt/6)*(k1[1] + 2*k2[1] + 2*k3[1] + k4[1]),
+        p[2] + (dt/6)*(k1[2] + 2*k2[2] + 2*k3[2] + k4[2])
+      ];
+    }
+
+    function project([x, y, z], w, h, ang) {
+      const rx = x * Math.cos(ang) - y * Math.sin(ang);
+      const scale = Math.min(w, h) / 62;
+      return [w * 0.5 + rx * scale, h * 0.88 - z * scale];
+    }
+
+    function loop() {
+      const s = Number(sigmaEl.value);
+      const r = Number(rhoEl.value);
+      const b = Number(betaEl.value);
+      for (let i = 0; i < 2; i++) {
+        p1 = rk4(p1, 0.006, s, r, b);
+        p2 = rk4(p2, 0.006, s, r, b);
+        trail1.push(p1);
+        trail2.push(p2);
+        if (trail1.length > 900) { trail1.shift(); trail2.shift(); }
+        steps++;
+      }
+      angle += 0.003;
+
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+
+      const drawTrail = (tr, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < tr.length; i++) {
+          const [px, py] = project(tr[i], w, h, angle);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      };
+      drawTrail(trail1, '#7dd3c8');
+      drawTrail(trail2, '#e87a4f');
+
+      const dist = Math.hypot(p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]);
+      document.getElementById('distVal').textContent = dist < 0.001 ? dist.toExponential(2) : dist.toFixed(3);
+      document.getElementById('stepVal').textContent = steps;
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>

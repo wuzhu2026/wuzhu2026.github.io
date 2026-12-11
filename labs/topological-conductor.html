@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>拓扑导体表面态输运 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./lorenz-attractor.html">下一个实验 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 02 · TOPOLOGICAL CONDUCTOR TRANSPORT</div>
+        <h1>拓扑导体表面态输运</h1>
+      </div>
+      <span class="tag">2D MONTE CARLO</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">导线线宽 W <input id="widthEl" type="range" min="8" max="60" step="2" value="16"><output id="widthVal">16 nm</output></label>
+      <label class="control">表面粗糙度 <input id="roughEl" type="range" min="0.1" max="1.0" step="0.05" value="0.65"><output id="roughVal">0.65</output></label>
+      <button class="btn" id="resetBtn">重新发射电子</button>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div class="canvas-wrap"><canvas id="topoCanvas"></canvas></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#e87a4f"></i>传统铜导线：边界散射导致电阻飙升</span>
+          <span><i class="dot" style="background:#7dd3c8"></i>磷化铌拓扑导体：受保护表面态贴边滑行</span>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout"><small>铜导线相对电阻率</small><strong id="cuRes">2.84×</strong></div>
+        <div class="readout"><small>拓扑导体相对电阻率</small><strong id="topoRes">0.18×</strong></div>
+        <div class="readout"><small>表面态电流占比</small><strong id="surfShare">86.0%</strong></div>
+        <div class="readout"><small>物理机制</small><p style="margin:6px 0 0;color:var(--muted);font-size:13px">当线宽缩到 40nm 以下，传统铜线电子频繁撞墙散射；而拓扑导体把导电通道锁在受保护的表面态，线越细、表面积占比越大，导电性反而越强。</p></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('topoCanvas');
+    const ctx = canvas.getContext('2d');
+    const widthEl = document.getElementById('widthEl');
+    const roughEl = document.getElementById('roughEl');
+
+    let cuElectrons = [];
+    let topoElectrons = [];
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = r.width * dpr;
+      canvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function spawn() {
+      cuElectrons = Array.from({ length: 28 }, (_, i) => ({
+        x: Math.random() * 400,
+        y: (Math.random() - 0.5) * 0.8,
+        vx: 1.6 + Math.random() * 0.8,
+        vy: (Math.random() - 0.5) * 1.8
+      }));
+      topoElectrons = Array.from({ length: 28 }, (_, i) => ({
+        x: Math.random() * 400,
+        edge: i % 2 === 0 ? -1 : 1,
+        vx: 2.6 + Math.random() * 0.6
+      }));
+    }
+    spawn();
+    document.getElementById('resetBtn').onclick = spawn;
+
+    function updateReadouts() {
+      const nm = Number(widthEl.value);
+      const rough = Number(roughEl.value);
+      document.getElementById('widthVal').textContent = nm + ' nm';
+      document.getElementById('roughVal').textContent = rough.toFixed(2);
+
+      const cuR = (1 + (40 / nm) * rough * 1.4).toFixed(2) + '×';
+      const topoR = Math.max(0.08, (nm / 60) * 0.45).toFixed(2) + '×';
+      const share = Math.min(98, Math.round((1 - nm / 85) * 100)) + '.0%';
+
+      document.getElementById('cuRes').textContent = cuR;
+      document.getElementById('topoRes').textContent = topoR;
+      document.getElementById('surfShare').textContent = share;
+    }
+    [widthEl, roughEl].forEach(el => el.addEventListener('input', updateReadouts));
+    updateReadouts();
+
+    function loop() {
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+
+      const nm = Number(widthEl.value);
+      const rough = Number(roughEl.value);
+      const halfH = Math.max(14, (nm / 60) * 64);
+
+      const cuY = h * 0.28;
+      const topoY = h * 0.72;
+
+      // Draw Copper wire
+      ctx.fillStyle = '#151b22';
+      ctx.strokeStyle = '#e87a4f';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(24, cuY - halfH, w - 48, halfH * 2);
+      ctx.strokeRect(24, cuY - halfH, w - 48, halfH * 2);
+
+      // Draw Topological wire
+      ctx.fillStyle = '#101c20';
+      ctx.strokeStyle = '#7dd3c8';
+      ctx.fillRect(24, topoY - halfH, w - 48, halfH * 2);
+      ctx.strokeRect(24, topoY - halfH, w - 48, halfH * 2);
+
+      ctx.fillStyle = '#9298a0';
+      ctx.font = '11px monospace';
+      ctx.fillText('CU NANOWIRE (BULK + BOUNDARY SCATTERING)', 24, cuY - halfH - 8);
+      ctx.fillText('NbP TOPOLOGICAL CONDUCTOR (SURFACE STATES)', 24, topoY - halfH - 8);
+
+      // Update & draw Cu electrons
+      ctx.fillStyle = '#e87a4f';
+      for (const e of cuElectrons) {
+        e.x += e.vx * (1 - rough * 0.45);
+        e.y += e.vy * 0.03;
+        if (e.y > 0.88 || e.y < -0.88) {
+          e.vy = -e.vy + (Math.random() - 0.5) * rough;
+          e.vx = Math.max(0.4, e.vx * (1 - rough * 0.25));
+        }
+        if (e.x > w - 28) e.x = 28;
+        ctx.beginPath();
+        ctx.arc(e.x, cuY + e.y * halfH, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Update & draw Topo electrons (glide along top/bottom edges)
+      ctx.fillStyle = '#7dd3c8';
+      for (const e of topoElectrons) {
+        e.x += e.vx;
+        if (e.x > w - 28) e.x = 28;
+        const ey = topoY + e.edge * (halfH - 4);
+        ctx.beginPath();
+        ctx.arc(e.x, ey, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
