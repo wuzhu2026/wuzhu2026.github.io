@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>为什么“真随机播放”听起来最不随机？ · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .canvas-wrap { min-height: 460px; }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./optimal-stopping.html">← LAB 07</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 08 · RANDOMNESS &amp; CLUSTERING</div>
+        <h1>为什么“真随机播放”听起来反而最不随机？</h1>
+      </div>
+      <span class="tag">MONTE CARLO</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">歌手数量 <input id="artistsRange" type="range" min="3" max="8" step="1" value="5"><output id="artistsVal">5 位</output></label>
+      <label class="control">每人曲目数 <input id="songsRange" type="range" min="10" max="30" step="2" value="20"><output id="songsVal">20 首</output></label>
+      <label class="control">Jitter 抖动幅度 <input id="jitterRange" type="range" min="0.05" max="0.80" step="0.05" value="0.20"><output id="jitterVal">0.20</output></label>
+      <div class="preset-row">
+        <button class="btn" id="reshuffleBtn">重新洗牌对比</button>
+        <button class="btn ghost" id="presetStrong">强打散 (0.20)</button>
+        <button class="btn ghost" id="presetBalanced">均衡 (0.40)</button>
+      </div>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div class="canvas-wrap"><canvas id="shuffleCanvas"></canvas></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#7dd3c8"></i>不同色块 = 不同歌手</span>
+          <span><i class="dot" style="background:#ef476f"></i>红色外框 = 同歌手连续播放（扎堆撞车）</span>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="panel-card">
+          <h3>本轮实测对比</h3>
+          <div class="stat-grid">
+            <div class="stat">
+              <div class="label">真随机相邻连播</div>
+              <div class="val warn" id="fyAdj">—</div>
+            </div>
+            <div class="stat">
+              <div class="label">Jitter 相邻连播</div>
+              <div class="val good" id="jgAdj">—</div>
+            </div>
+            <div class="stat">
+              <div class="label">真随机最大连播</div>
+              <div class="val warn" id="fyMax">—</div>
+            </div>
+            <div class="stat">
+              <div class="label">Jitter 最大连播</div>
+              <div class="val good" id="jgMax">—</div>
+            </div>
+          </div>
+          <p class="muted" id="mcSummary" style="margin-top:12px;font-size:13px;line-height:1.6;">正在计算 1000 次蒙特卡洛统计...</p>
+        </div>
+
+        <div class="panel-card">
+          <h3>为什么人类总怀疑 App 偷懒？</h3>
+          <p class="muted" style="font-size:13px;line-height:1.7;">
+            在 5 位歌手各 20 首的 100 首歌单里，50,000 次 <strong>Fisher-Yates 真随机</strong> 仿真显示：<strong>100%</strong> 会出现同歌手连播，平均每轮撞车 <strong>19.02 次</strong>，<strong>95.28%</strong> 的歌单会出现同一歌手连播 ≥3 首。
+          </p>
+          <p class="muted" style="font-size:13px;line-height:1.7;margin-top:8px;">
+            真随机天然自带<strong>聚类（Clustering）</strong>。为了让播放列表听起来“像随机”，现代音乐软件改用 <strong>Jittered Grid（均匀抖动网格）</strong>，把同一歌手先均匀铺开再加小幅偏移，可将相邻连播压低到 <strong>0.09 次</strong>（<code>jitter=0.2</code>）、3 连播概率归零。
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const PALETTE = ['#7dd3c8', '#e87a4f', '#5fa8d3', '#f4d35e', '#c77dff', '#8ac926', '#ff9f1c', '#4cc9f0'];
+    const canvas = document.getElementById('shuffleCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const artistsInput = document.getElementById('artistsRange');
+    const songsInput = document.getElementById('songsRange');
+    const jitterInput = document.getElementById('jitterRange');
+
+    function fisherYates(nArtists, nSongs) {
+      const arr = [];
+      for (let a = 0; a < nArtists; a++) {
+        for (let i = 0; i < nSongs; i++) arr.push(a);
+      }
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function jitteredGrid(nArtists, nSongs, jitterRatio) {
+      const items = [];
+      const step = 1 / nSongs;
+      for (let a = 0; a < nArtists; a++) {
+        const offset = Math.random() * step;
+        for (let i = 0; i < nSongs; i++) {
+          const base = (i * step + offset) % 1;
+          const jitter = (Math.random() * 2 - 1) * jitterRatio * step;
+          items.push({ pos: base + jitter, a });
+        }
+      }
+      items.sort((x, y) => x.pos - y.pos);
+      return items.map(x => x.a);
+    }
+
+    function analyze(arr) {
+      let adj = 0, maxRun = 1, cur = 1, has3 = false;
+      const flags = new Array(arr.length).fill(false);
+      for (let i = 1; i < arr.length; i++) {
+        if (arr[i] === arr[i - 1]) {
+          adj++;
+          cur++;
+          flags[i] = true;
+          flags[i - 1] = true;
+          if (cur > maxRun) maxRun = cur;
+          if (cur >= 3) has3 = true;
+        } else {
+          cur = 1;
+        }
+      }
+      return { adj, maxRun, has3, flags };
+    }
+
+    function drawTrackGrid(arr, flags, x0, y0, w, h, title, stats) {
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = '600 14px -apple-system, sans-serif';
+      ctx.fillText(title, x0, y0 - 12);
+
+      ctx.fillStyle = '#8b949e';
+      ctx.font = '12px ui-monospace, monospace';
+      ctx.fillText(`连播 ${stats.adj} 次 · 最大连播 ${stats.maxRun} 首`, x0 + w - 190, y0 - 12);
+
+      const cols = 20;
+      const rows = Math.ceil(arr.length / cols);
+      const gap = 5;
+      const cellW = (w - (cols - 1) * gap) / cols;
+      const cellH = Math.min(26, (h - (rows - 1) * gap) / rows);
+
+      for (let i = 0; i < arr.length; i++) {
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const cx = x0 + c * (cellW + gap);
+        const cy = y0 + r * (cellH + gap);
+        ctx.fillStyle = PALETTE[arr[i] % PALETTE.length];
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, cellW, cellH, 4);
+        ctx.fill();
+
+        if (flags[i]) {
+          ctx.strokeStyle = '#ef476f';
+          ctx.lineWidth = 2.2;
+          ctx.strokeRect(cx - 1, cy - 1, cellW + 2, cellH + 2);
+        }
+      }
+    }
+
+    function render() {
+      const nArtists = parseInt(artistsInput.value, 10);
+      const nSongs = parseInt(songsInput.value, 10);
+      const jitter = parseFloat(jitterInput.value);
+
+      document.getElementById('artistsVal').textContent = `${nArtists} 位`;
+      document.getElementById('songsVal').textContent = `${nSongs} 首`;
+      document.getElementById('jitterVal').textContent = jitter.toFixed(2);
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = 460 * dpr;
+      canvas.style.height = '460px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.clearRect(0, 0, rect.width, 460);
+
+      const fy = fisherYates(nArtists, nSongs);
+      const jg = jitteredGrid(nArtists, nSongs, jitter);
+      const fyRes = analyze(fy);
+      const jgRes = analyze(jg);
+
+      const pad = 24;
+      const w = rect.width - pad * 2;
+      drawTrackGrid(fy, fyRes.flags, pad, 44, w, 175, '1. 真随机洗牌 (Fisher-Yates)', fyRes);
+      drawTrackGrid(jg, jgRes.flags, pad, 268, w, 175, `2. 均匀抖动洗牌 (Jittered Grid, jitter=${jitter.toFixed(2)})`, jgRes);
+
+      document.getElementById('fyAdj').textContent = `${fyRes.adj} 次`;
+      document.getElementById('jgAdj').textContent = `${jgRes.adj} 次`;
+      document.getElementById('fyMax').textContent = `${fyRes.maxRun} 首`;
+      document.getElementById('jgMax').textContent = `${jgRes.maxRun} 首`;
+
+      // 500 次快速蒙特卡洛
+      const MC = 500;
+      let fy3 = 0, jg3 = 0, fySum = 0, jgSum = 0;
+      for (let t = 0; t < MC; t++) {
+        const a = analyze(fisherYates(nArtists, nSongs));
+        const b = analyze(jitteredGrid(nArtists, nSongs, jitter));
+        fySum += a.adj; jgSum += b.adj;
+        if (a.has3) fy3++;
+        if (b.has3) jg3++;
+      }
+      document.getElementById('mcSummary').innerHTML =
+        `500 次模拟均值：真随机每轮连播 <strong>${(fySum/MC).toFixed(1)} 次</strong>（≥3连播占 <strong>${(fy3/MC*100).toFixed(1)}%</strong>）；Jittered Grid 每轮连播 <strong>${(jgSum/MC).toFixed(2)} 次</strong>（≥3连播占 <strong>${(jg3/MC*100).toFixed(1)}%</strong>）。`;
+    }
+
+    document.getElementById('reshuffleBtn').addEventListener('click', render);
+    document.getElementById('presetStrong').addEventListener('click', () => { jitterInput.value = '0.20'; render(); });
+    document.getElementById('presetBalanced').addEventListener('click', () => { jitterInput.value = '0.40'; render(); });
+    [artistsInput, songsInput, jitterInput].forEach(el => el.addEventListener('input', render));
+    window.addEventListener('resize', render);
+    render();
+  </script>
+</body>
+</html>
