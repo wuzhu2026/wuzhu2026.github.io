@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>多梯调度与等梯三大反直觉 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .select-ctrl {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(125,211,200,0.22);
+      color: #e6edf3;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 13px;
+      margin-left: 6px;
+    }
+    .canvas-wrap { min-height: 460px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./vehicle-physics.html">回到 LAB 01 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 06 · MULTI-ELEVATOR DISPATCH &amp; QUEUEING PARADOX</div>
+        <h1>写字楼多梯调度与等梯三大反直觉</h1>
+      </div>
+      <span class="tag">DISCRETE EVENT SIM</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">
+        客流场景
+        <select id="scenario" class="select-ctrl">
+          <option value="up_peak">早高峰上行 (1F→2~20F)</option>
+          <option value="interfloor">平峰双向混杂 (层间往返)</option>
+        </select>
+      </label>
+      <label class="control">客流强度 <input id="rate" type="range" min="5" max="30" step="1" value="20"><output id="rateVal">20 人/分</output></label>
+      <label class="control">双键乱按比例 <input id="doubleProb" type="range" min="0" max="60" step="5" value="0"><output id="doubleVal">0%</output></label>
+      <label class="control">仿真倍速 <input id="speedMult" type="range" min="1" max="10" step="1" value="5"><output id="speedVal">5×</output></label>
+      <button class="btn" id="toggleBtn">暂停 / 继续</button>
+      <button class="btn ghost" id="resetBtn">重置大楼</button>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div class="canvas-wrap"><canvas id="simCanvas"></canvas></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#7dd3c8"></i>上行候梯 / 正常停站</span>
+          <span><i class="dot" style="background:#e87a4f"></i>下行候梯 / 满载或拥堵</span>
+          <span><i class="dot" style="background:#c084fc"></i>双键乱按造成的幽灵停站 (浪费 ~9s)</span>
+        </div>
+      </div>
+      <div class="readouts">
+        <div class="readout">
+          <small>A 楼 · 4 梯全停 平均等梯 / 滞留</small>
+          <strong id="allStopStat">-- s / -- 人</strong>
+        </div>
+        <div class="readout">
+          <small>B 楼 · 高低分区 (2+2) 平均等梯 / 滞留</small>
+          <strong id="zonedStat" style="color:var(--cyan)">-- s / -- 人</strong>
+        </div>
+        <div class="readout">
+          <small>平峰首遇“反方向电梯”占比 (A楼实测)</small>
+          <strong id="oppStat">--%</strong>
+        </div>
+        <div class="readout">
+          <small>幽灵空停次数 (A楼 / B楼)</small>
+          <strong id="ghostStat" style="color:#c084fc">0 / 0 次</strong>
+        </div>
+        <div class="readout">
+          <small>动态物理结论</small>
+          <p id="noteText" style="margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.55">
+            20 层写字楼，单次停站损耗 9s（加减速+开关门）。早高峰全停梯沦为“站站停绿皮车”，拆成高低区虽可选减半，但高区梯直飞 1~10F 周期暴降，等梯反而快约 3 倍。
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const NUM_FLOORS = 20;
+    const TRAVEL_PER_FLOOR = 1.4; // s
+    const STOP_OVERHEAD = 9.0;    // s
+    const BOARD_TIME = 0.8;       // s
+    const CAPACITY = 13;
+    const DT = 0.2;
+
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const scenarioEl = document.getElementById('scenario');
+    const rateEl = document.getElementById('rate');
+    const doubleEl = document.getElementById('doubleProb');
+    const speedEl = document.getElementById('speedMult');
+
+    let running = true;
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = r.width * dpr;
+      canvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Building {
+      constructor(mode) {
+        this.mode = mode;
+        this.time = 0;
+        const allF = new Set();
+        for (let f = 1; f <= NUM_FLOORS; f++) allF.add(f);
+        const lowF = new Set([1]);
+        for (let f = 2; f <= 10; f++) lowF.add(f);
+        const highF = new Set([1]);
+        for (let f = 11; f <= 20; f++) highF.add(f);
+
+        this.elevators = [0, 1, 2, 3].map(id => ({
+          id,
+          allowed: mode === 'all_stop' ? allF : (id < 2 ? lowF : highF),
+          floor: 1.0,
+          dir: 0,
+          passengers: [],
+          carCalls: new Set(),
+          stopTimer: 0,
+          ghostFlash: 0,
+          stops: 0,
+          ghostStops: 0
+        }));
+
+        this.waiting = {};
+        for (let f = 1; f <= NUM_FLOORS; f++) {
+          this.waiting[`${f},1`] = [];
+          this.waiting[`${f},-1`] = [];
+        }
+        this.ghostCalls = new Set();
+        this.completed = [];
+        this.nextPid = 0;
+        this.firstPassOpp = 0;
+        this.firstPassSame = 0;
+        this.trackedPass = new Set();
+      }
+
+      hasHallCall(e, f, d) {
+        if (!e.allowed.has(f)) return false;
+        if (this.ghostCalls.has(`${f},${d}`)) return true;
+        return this.waiting[`${f},${d}`].some(p => e.allowed.has(p.dest));
+      }
+
+      anyDemand(e, floors) {
+        for (const f of floors) {
+          if (!e.allowed.has(f)) continue;
+          if (e.carCalls.has(f) || this.hasHallCall(e, f, 1) || this.hasHallCall(e, f, -1)) return true;
+        }
+        return false;
+      }
+
+      serveFloor(e, curInt, boardDir) {
+        e.floor = curInt;
+        e.dir = boardDir;
+        e.stops++;
+        let handled = 0;
+        e.carCalls.delete(curInt);
+
+        const staying = [];
+        for (const p of e.passengers) {
+          if (p.dest === curInt) {
+            p.alightTime = this.time;
+            this.completed.push(p);
+            handled++;
+          } else {
+            staying.push(p);
+          }
+        }
+        e.passengers = staying;
+
+        const key = `${curInt},${boardDir}`;
+        const q = this.waiting[key];
+        const rem = [];
+        let boarded = 0;
+        for (const p of q) {
+          if (e.passengers.length < CAPACITY && e.allowed.has(p.dest)) {
+            p.boardTime = this.time;
+            e.passengers.push(p);
+            e.carCalls.add(p.dest);
+            handled++;
+            boarded++;
+          } else {
+            rem.push(p);
+          }
+        }
+        this.waiting[key] = rem;
+
+        let wasGhost = false;
+        if (this.ghostCalls.has(key)) {
+          this.ghostCalls.delete(key);
+          if (boarded === 0 && handled === 0) {
+            e.ghostStops++;
+            e.ghostFlash = 1.0;
+            wasGhost = true;
+          }
+        }
+
+        if (handled > 0 || wasGhost) {
+          e.stopTimer = STOP_OVERHEAD + handled * BOARD_TIME;
+        }
+      }
+
+      addPassenger(origin, dest, isDouble) {
+        const dir = dest > origin ? 1 : -1;
+        const p = {
+          pid: this.nextPid++,
+          arr: this.time,
+          origin,
+          dest,
+          dir,
+          boardTime: null,
+          alightTime: null
+        };
+        this.waiting[`${origin},${dir}`].push(p);
+        if (isDouble && origin > 1 && origin < NUM_FLOORS) {
+          this.ghostCalls.add(`${origin},${-dir}`);
+        }
+      }
+
+      step() {
+        this.time += DT;
+        const speed = DT / TRAVEL_PER_FLOOR;
+
+        for (const e of this.elevators) {
+          if (e.ghostFlash > 0) e.ghostFlash = Math.max(0, e.ghostFlash - DT * 0.45);
+          if (e.stopTimer > 0) {
+            e.stopTimer = Math.max(0, e.stopTimer - DT);
+            continue;
+          }
+
+          if (e.dir === 0) {
+            const cur = Math.round(e.floor);
+            if (e.carCalls.has(cur) || this.hasHallCall(e, cur, 1)) {
+              this.serveFloor(e, cur, 1);
+              continue;
+            }
+            if (this.hasHallCall(e, cur, -1)) {
+              this.serveFloor(e, cur, -1);
+              continue;
+            }
+            const up = [];
+            for (let f = cur + 1; f <= NUM_FLOORS; f++) up.push(f);
+            const dn = [];
+            for (let f = cur - 1; f >= 1; f--) dn.push(f);
+            if (this.anyDemand(e, up)) e.dir = 1;
+            else if (this.anyDemand(e, dn)) e.dir = -1;
+            continue;
+          }
+
+          const oldF = e.floor;
+          const newF = oldF + e.dir * speed;
+
+          // 记录擦肩而过（反方向/同向）
+          if (e.dir !== 0) {
+            const lo = Math.min(oldF, newF);
+            const hi = Math.max(oldF, newF);
+            for (let f = 1; f <= NUM_FLOORS; f++) {
+              if (f >= lo && f <= hi && e.allowed.has(f)) {
+                for (const d of [1, -1]) {
+                  for (const p of this.waiting[`${f},${d}`]) {
+                    if (!this.trackedPass.has(p.pid) && (this.time - p.arr) > 0.4) {
+                      this.trackedPass.add(p.pid);
+                      if (e.dir === p.dir) this.firstPassSame++;
+                      else this.firstPassOpp++;
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          let hit = null;
+          if (e.dir === 1) {
+            const nxt = Math.floor(oldF) + 1;
+            if (newF >= nxt && nxt <= NUM_FLOORS) hit = nxt;
+          } else {
+            const nxt = Math.ceil(oldF) - 1;
+            if (newF <= nxt && nxt >= 1) hit = nxt;
+          }
+
+          if (hit !== null && e.allowed.has(hit)) {
+            const ahead = [];
+            if (e.dir === 1) {
+              for (let f = hit + 1; f <= NUM_FLOORS; f++) ahead.push(f);
+            } else {
+              for (let f = hit - 1; f >= 1; f--) ahead.push(f);
+            }
+            const hasMoreAhead = this.anyDemand(e, ahead);
+
+            const hasAlight = e.carCalls.has(hit);
+            const hasSameHall = this.hasHallCall(e, hit, e.dir);
+            const hasOppHall = this.hasHallCall(e, hit, -e.dir);
+
+            if (hasAlight || hasSameHall) {
+              this.serveFloor(e, hit, e.dir);
+              if (e.stopTimer === 0 && !hasMoreAhead) {
+                e.dir = hasOppHall ? -e.dir : 0;
+              }
+              continue;
+            }
+            if (!hasMoreAhead) {
+              if (hasOppHall) {
+                this.serveFloor(e, hit, -e.dir);
+              } else {
+                e.floor = hit;
+                e.dir = 0;
+              }
+              continue;
+            }
+          }
+
+          e.floor = Math.max(1, Math.min(NUM_FLOORS, newF));
+          if (e.floor === NUM_FLOORS && e.dir === 1) e.dir = 0;
+          if (e.floor === 1 && e.dir === -1) e.dir = 0;
+        }
+      }
+
+      stats() {
+        let waitingNow = 0;
+        for (let f = 1; f <= NUM_FLOORS; f++) {
+          waitingNow += this.waiting[`${f},1`].length + this.waiting[`${f},-1`].length;
+        }
+        const recent = this.completed.slice(-300);
+        const avgWait = recent.length
+          ? recent.reduce((s, p) => s + (p.boardTime - p.arr), 0) / recent.length
+          : 0;
+        const ghostTotal = this.elevators.reduce((s, e) => s + e.ghostStops, 0);
+        const oppTotal = this.firstPassOpp + this.firstPassSame;
+        const oppPct = oppTotal > 0 ? (this.firstPassOpp / oppTotal) * 100 : 0;
+        return { avgWait, waitingNow, ghostTotal, oppPct };
+      }
+    }
+
+    let simA = new Building('all_stop');
+    let simB = new Building('zoned');
+    let spawnAcc = 0;
+
+    function resetSims() {
+      simA = new Building('all_stop');
+      simB = new Building('zoned');
+      spawnAcc = 0;
+      for (let i = 0; i < 180; i++) {
+        spawnStep();
+        simA.step();
+        simB.step();
+      }
+      updateReadouts();
+    }
+
+    function spawnStep() {
+      const rate = Number(rateEl.value); // 人/分
+      const prob = rate * (DT / 60);
+      spawnAcc += prob;
+      const sc = scenarioEl.value;
+      const dbl = Number(doubleEl.value) / 100;
+
+      while (spawnAcc >= 1 || Math.random() < spawnAcc) {
+        if (spawnAcc >= 1) spawnAcc -= 1;
+        else spawnAcc = 0;
+
+        let orig, dest;
+        if (sc === 'up_peak') {
+          if (Math.random() < 0.85) {
+            orig = 1;
+            dest = 2 + Math.floor(Math.random() * (NUM_FLOORS - 1));
+          } else {
+            orig = 2 + Math.floor(Math.random() * (NUM_FLOORS - 1));
+            dest = 1;
+          }
+        } else {
+          orig = 1 + Math.floor(Math.random() * NUM_FLOORS);
+          dest = 1 + Math.floor(Math.random() * NUM_FLOORS);
+          while (dest === orig) dest = 1 + Math.floor(Math.random() * NUM_FLOORS);
+        }
+        const isDbl = Math.random() < dbl;
+        simA.addPassenger(orig, dest, isDbl);
+        simB.addPassenger(orig, dest, isDbl);
+      }
+    }
+
+    function drawBuilding(b, x0, bw, h, title, accent) {
+      const topPad = 36;
+      const botPad = 24;
+      const usableH = h - topPad - botPad;
+      const floorH = usableH / NUM_FLOORS;
+
+      ctx.fillStyle = '#e6edf3';
+      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+      ctx.fillText(title, x0 + 6, 20);
+
+      // 楼层横线
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let f = 1; f <= NUM_FLOORS; f++) {
+        const y = h - botPad - (f - 0.5) * floorH;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 24, y);
+        ctx.lineTo(x0 + bw - 6, y);
+        ctx.stroke();
+
+        if (f === 1 || f === 10 || f === 11 || f === 20) {
+          ctx.fillStyle = '#7d8a97';
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.fillText(`${f}F`, x0, y + 3);
+        }
+      }
+
+      const shaftAreaW = bw - 82;
+      const shaftW = shaftAreaW / 4;
+
+      // 井道与轿厢
+      b.elevators.forEach((e, idx) => {
+        const sx = x0 + 26 + idx * shaftW + 4;
+        const cw = shaftW - 8;
+
+        // 井道背景
+        ctx.fillStyle = 'rgba(255,255,255,0.025)';
+        ctx.fillRect(sx, topPad, cw, usableH);
+
+        // 高区直飞区标示
+        if (b.mode === 'zoned' && idx >= 2) {
+          const y10 = h - botPad - 10 * floorH;
+          ctx.strokeStyle = 'rgba(125,211,200,0.18)';
+          ctx.setLineDash([3, 3]);
+          ctx.strokeRect(sx + 1, y10, cw - 2, 9 * floorH);
+          ctx.setLineDash([]);
+        }
+
+        const cy = h - botPad - (e.floor - 0.5) * floorH - (floorH * 0.44);
+        const ch = floorH * 0.88;
+
+        const full = e.passengers.length >= CAPACITY;
+        ctx.fillStyle = e.ghostFlash > 0.1
+          ? 'rgba(192,132,252,0.85)'
+          : e.stopTimer > 0
+            ? (full ? '#e87a4f' : '#7dd3c8')
+            : accent;
+        ctx.fillRect(sx + 2, cy, cw - 4, ch);
+
+        if (e.ghostFlash > 0.1) {
+          ctx.strokeStyle = `rgba(192,132,252,${e.ghostFlash})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx - 1, cy - 2, cw + 2, ch + 4);
+        }
+
+        // 轿厢内人数
+        ctx.fillStyle = '#0d1117';
+        ctx.font = 'bold 9px ui-monospace, monospace';
+        ctx.fillText(`${e.passengers.length}`, sx + cw / 2 - 4, cy + ch / 2 + 3);
+      });
+
+      // 右侧各层排队条
+      const qx = x0 + 26 + shaftAreaW + 6;
+      for (let f = 1; f <= NUM_FLOORS; f++) {
+        const y = h - botPad - (f - 0.5) * floorH;
+        const upCnt = b.waiting[`${f},1`].length;
+        const dnCnt = b.waiting[`${f},-1`].length;
+        if (upCnt > 0) {
+          ctx.fillStyle = '#7dd3c8';
+          ctx.fillRect(qx, y - 4, Math.min(46, upCnt * 2.2), 4);
+        }
+        if (dnCnt > 0) {
+          ctx.fillStyle = '#e87a4f';
+          ctx.fillRect(qx, y + 1, Math.min(46, dnCnt * 2.2), 4);
+        }
+      }
+    }
+
+    function updateReadouts() {
+      const sA = simA.stats();
+      const sB = simB.stats();
+      document.getElementById('allStopStat').textContent = `${sA.avgWait.toFixed(1)} s / ${sA.waitingNow} 人`;
+      document.getElementById('zonedStat').textContent = `${sB.avgWait.toFixed(1)} s / ${sB.waitingNow} 人`;
+      document.getElementById('oppStat').textContent = `${sA.oppPct.toFixed(1)}%`;
+      document.getElementById('ghostStat').textContent = `${sA.ghostTotal} / ${sB.ghostTotal} 次`;
+
+      const sc = scenarioEl.value;
+      const rate = Number(rateEl.value);
+      const dbl = Number(doubleEl.value);
+      let msg = '';
+      if (dbl >= 20) {
+        msg = `当前有 ${dbl}% 的人上下键一起按，已触发 ${sA.ghostTotal} 次幽灵空停（每次浪费 9s）。不仅拖慢全楼，乱按者自己也变得更慢。`;
+      } else if (sc === 'up_peak' && rate >= 16) {
+        msg = `早高峰高压客流（${rate} 人/分）：A 楼全停梯沦为站站停慢车，大堂积压严重；B 楼高低分区让高区梯直飞 1~10F，周转效率反杀约 2~3 倍。`;
+      } else if (rate <= 8) {
+        msg = `低谷闲时（${rate} 人/分）：停站本就很少，全停 4 选 1 池子更大的优势占上风，此时“全停”反而比分区略快。`;
+      } else {
+        msg = `平峰双向混杂流：由于同向未满梯经过即结束等待，反方向或满员梯则会从眼前划过，首遇反方向电梯占比稳定在 65%~70% 左右。`;
+      }
+      document.getElementById('noteText').textContent = msg;
+    }
+
+    let frameTick = 0;
+    function loop() {
+      if (running) {
+        const mult = Number(speedEl.value);
+        for (let i = 0; i < mult; i++) {
+          spawnStep();
+          simA.step();
+          simB.step();
+        }
+      }
+
+      const r = canvas.getBoundingClientRect();
+      const w = r.width || 680;
+      const h = r.height || 460;
+      ctx.clearRect(0, 0, w, h);
+
+      const mid = w / 2;
+      drawBuilding(simA, 12, mid - 22, h, 'A 楼 · 4 梯全停 (1-20F)', 'rgba(232,122,79,0.75)');
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.beginPath();
+      ctx.moveTo(mid, 14);
+      ctx.lineTo(mid, h - 14);
+      ctx.stroke();
+      drawBuilding(simB, mid + 14, mid - 24, h, 'B 楼 · 高低分区 (2低+2高)', 'rgba(125,211,200,0.82)');
+
+      frameTick++;
+      if (frameTick % 10 === 0) updateReadouts();
+      requestAnimationFrame(loop);
+    }
+
+    rateEl.oninput = () => document.getElementById('rateVal').textContent = `${rateEl.value} 人/分`;
+    doubleEl.oninput = () => document.getElementById('doubleVal').textContent = `${doubleEl.value}%`;
+    speedEl.oninput = () => document.getElementById('speedVal').textContent = `${speedEl.value}×`;
+    scenarioEl.onchange = resetSims;
+    document.getElementById('resetBtn').onclick = resetSims;
+    document.getElementById('toggleBtn').onclick = () => running = !running;
+
+    resetSims();
+    loop();
+  </script>
+</body>
+</html>
