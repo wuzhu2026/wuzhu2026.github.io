@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>37% 最优停止法则的现实修正 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .canvas-wrap { min-height: 460px; }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="../index.html">返回工作室</a>
+        <a href="./elevator-paradox.html">← LAB 06</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-main shell">
+    <div class="lab-title">
+      <div>
+        <div class="eyebrow">LAB 07 · OPTIMAL STOPPING IN THE REAL WORLD</div>
+        <h1>为什么“37% 法则”在现实中会让你滑到底捡漏？</h1>
+      </div>
+      <span class="tag">MONTE CARLO</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">样本总数 N <input id="nTotal" type="range" min="30" max="150" step="10" value="100"><output id="nVal">100</output></label>
+      <label class="control">观察比例 r <input id="rPct" type="range" min="1" max="55" step="1" value="37"><output id="rVal">37%</output></label>
+      <label class="control">单次时间成本 c <input id="costVal" type="range" min="0" max="1.0" step="0.1" value="0.0"><output id="costOut">0.0 分</output></label>
+      <label class="control">被抢/拒绝率 <input id="rejProb" type="range" min="0" max="60" step="5" value="0"><output id="rejOut">0%</output></label>
+      <div class="preset-row">
+        <button class="btn" id="runTrialBtn">抽一次序列</button>
+        <button class="btn ghost" id="preset37">经典 37%</button>
+        <button class="btn ghost" id="preset9">现实 9%</button>
+      </div>
+    </div>
+
+    <div class="lab-grid">
+      <div class="canvas-panel">
+        <div class="canvas-wrap"><canvas id="simCanvas"></canvas></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#5fa8d3"></i>观察期（只看不选，建基准线）</span>
+          <span><i class="dot" style="background:#7dd3c8"></i>命中平均净得分曲线 / 成功出手</span>
+          <span><i class="dot" style="background:#e87a4f"></i>第 1 名命中率 / 被拒滑过</span>
+          <span><i class="dot" style="background:#ef476f"></i>滑到底被迫捡漏率</span>
+        </div>
+      </div>
+
+      <div class="readouts">
+        <div class="readout">
+          <small>当前策略 (r=<span id="curRLabel">37%</span>) 平均净得分</small>
+          <strong id="avgScoreOut">-- 分</strong>
+        </div>
+        <div class="readout">
+          <small>选中“绝对第 1 名”的概率</small>
+          <strong id="bestProbOut" style="color:var(--amber)">-- %</strong>
+        </div>
+        <div class="readout">
+          <small>滑到底被迫捡漏（选最后一名）概率</small>
+          <strong id="lastProbOut" style="color:#ef476f">-- %</strong>
+        </div>
+        <div class="readout">
+          <small>当前摩擦下 · 最大化得分推荐观察比例</small>
+          <strong id="optROut">-- %</strong>
+        </div>
+        <div class="readout" style="background:var(--panel2)">
+          <small>单次序列推演结果</small>
+          <div id="trialLog" style="font:13px var(--mono);color:var(--ink);margin-top:6px;line-height:1.55">点击「抽一次序列」观察单个随机样本如何触发止步或捡漏。</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="section" style="padding-bottom:0">
+      <div class="panel">
+        <h3>模型说明与边界（对应 Exp 18 仿真）</h3>
+        <p style="color:var(--muted);margin:0;font-size:14px;line-height:1.75">
+          经典“秘书问题（37% 法则）”假设：<strong>非绝对第 1 名不要（第 2 名和最后一名一样算 0 分）</strong>，且看房/相亲零成本、零拒绝风险。在此极端前提下，跳过前 37% 建立基准确实能最大化抓到第 1 名的概率（37.4%），但代价是有约 <strong>37.4% 的概率直接滑到底被迫捡漏最后一名</strong>。<br>
+          一旦把目标切换成现实中的<strong>“最大化最终得分”</strong>（例如 95 分和 99 分都很满意，得分服从 0~100 均匀分布），最优观察比例在 N=100 时立刻坍缩至 <strong>9%</strong>（平均分 90.45 分，比照搬 37% 高出 10.5 分，捡漏率骤降至 9%）；若再叠加时间精力成本 c 与被抢走风险，最优观察比例进一步收窄至 <strong>3%~7%</strong>。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="shell">无住 Wuzhu · Digital Studio &amp; Interactive Atelier · Built with native web primitives.</div></footer>
+
+  <script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const nSlider = document.getElementById('nTotal');
+    const rSlider = document.getElementById('rPct');
+    const cSlider = document.getElementById('costVal');
+    const rejSlider = document.getElementById('rejProb');
+
+    let sweepData = [];
+    let bestOptR = 9;
+    let currentTrial = null;
+
+    function runMonteCarlo() {
+      const N = +nSlider.value;
+      const cost = +cSlider.value;
+      const rej = +rejSlider.value / 100;
+      const trials = 3500;
+      const steps = [];
+      for (let rPct = 1; rPct <= 55; rPct += 2) {
+        steps.push(rPct);
+      }
+      if (!steps.includes(+rSlider.value)) {
+        steps.push(+rSlider.value);
+        steps.sort((a, b) => a - b);
+      }
+
+      sweepData = [];
+      let maxNetScore = -Infinity;
+      bestOptR = 1;
+
+      for (const rPct of steps) {
+        const k = Math.max(1, Math.min(N - 1, Math.round(N * rPct / 100)));
+        let sumScore = 0;
+        let bestHits = 0;
+        let lastHits = 0;
+
+        for (let t = 0; t < trials; t++) {
+          let maxObs = -1;
+          let globalMax = -1;
+          let globalMaxIdx = -1;
+          const arr = new Float64Array(N);
+          for (let i = 0; i < N; i++) {
+            const s = Math.random() * 100;
+            arr[i] = s;
+            if (s > globalMax) {
+              globalMax = s;
+              globalMaxIdx = i;
+            }
+          }
+          for (let i = 0; i < k; i++) {
+            if (arr[i] > maxObs) maxObs = arr[i];
+          }
+          let chosenIdx = N - 1;
+          let accepted = false;
+          for (let i = k; i < N - 1; i++) {
+            if (arr[i] > maxObs) {
+              if (Math.random() >= rej) {
+                chosenIdx = i;
+                accepted = true;
+                break;
+              }
+            }
+          }
+          if (!accepted) chosenIdx = N - 1;
+
+          const net = arr[chosenIdx] - (chosenIdx + 1) * cost;
+          sumScore += net;
+          if (chosenIdx === globalMaxIdx) bestHits++;
+          if (chosenIdx === N - 1) lastHits++;
+        }
+
+        const avgNet = sumScore / trials;
+        const bestProb = (bestHits / trials) * 100;
+        const lastProb = (lastHits / trials) * 100;
+        sweepData.push({ rPct, avgNet, bestProb, lastProb });
+        if (avgNet > maxNetScore) {
+          maxNetScore = avgNet;
+          bestOptR = rPct;
+        }
+      }
+      updateReadouts();
+      draw();
+    }
+
+    function generateSingleTrial() {
+      const N = +nSlider.value;
+      const rPct = +rSlider.value;
+      const cost = +cSlider.value;
+      const rej = +rejSlider.value / 100;
+      const k = Math.max(1, Math.min(N - 1, Math.round(N * rPct / 100)));
+
+      const scores = [];
+      let globalMax = -1, globalMaxIdx = -1;
+      for (let i = 0; i < N; i++) {
+        const s = Math.random() * 100;
+        scores.push(s);
+        if (s > globalMax) {
+          globalMax = s;
+          globalMaxIdx = i;
+        }
+      }
+
+      let maxObs = -1;
+      for (let i = 0; i < k; i++) {
+        if (scores[i] > maxObs) maxObs = scores[i];
+      }
+
+      const rejectedIdx = [];
+      let chosenIdx = N - 1;
+      let hit = false;
+      for (let i = k; i < N - 1; i++) {
+        if (scores[i] > maxObs) {
+          if (Math.random() >= rej) {
+            chosenIdx = i;
+            hit = true;
+            break;
+          } else {
+            rejectedIdx.push(i);
+          }
+        }
+      }
+
+      const rawScore = scores[chosenIdx];
+      const netScore = rawScore - (chosenIdx + 1) * cost;
+      currentTrial = { N, k, rPct, scores, maxObs, globalMaxIdx, chosenIdx, rejectedIdx, hit, rawScore, netScore };
+
+      const logEl = document.getElementById('trialLog');
+      const statusText = hit
+        ? `<span style="color:#7dd3c8">在第 ${chosenIdx + 1} 位果断出手</span>`
+        : `<span style="color:#ef476f">无人过线/全被拒，滑到底捡漏第 ${N} 位</span>`;
+      logEl.innerHTML =
+        `前 ${k} 位基准线: <b>${maxObs.toFixed(1)} 分</b><br>` +
+        `${statusText}：原始分 <b>${rawScore.toFixed(1)}</b>，净得分 <b>${netScore.toFixed(1)}</b>` +
+        (rejectedIdx.length ? `<br><span style="color:#e87a4f">途中遇到 ${rejectedIdx.length} 次心仪但被抢/拒绝</span>` : '');
+      draw();
+    }
+
+    function updateReadouts() {
+      const rPct = +rSlider.value;
+      document.getElementById('nVal').textContent = nSlider.value;
+      document.getElementById('rVal').textContent = rPct + '%';
+      document.getElementById('costOut').textContent = (+cSlider.value).toFixed(1) + ' 分';
+      document.getElementById('rejOut').textContent = rejSlider.value + '%';
+      document.getElementById('curRLabel').textContent = rPct + '%';
+
+      let closest = sweepData[0];
+      let minDiff = Infinity;
+      for (const d of sweepData) {
+        const diff = Math.abs(d.rPct - rPct);
+        if (diff < minDiff) {
+          minDiff = diff;
+          closest = d;
+        }
+      }
+      if (closest) {
+        document.getElementById('avgScoreOut').textContent = closest.avgNet.toFixed(2) + ' 分';
+        document.getElementById('bestProbOut').textContent = closest.bestProb.toFixed(1) + ' %';
+        document.getElementById('lastProbOut').textContent = closest.lastProb.toFixed(1) + ' %';
+      }
+      document.getElementById('optROut').textContent = bestOptR + ' %';
+    }
+
+    function draw() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width || 720;
+      const h = rect.height || 460;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 46, padR = 20;
+      const topH = h * 0.36;
+      const botY0 = h * 0.45;
+      const botH = h * 0.46;
+      const plotW = w - padL - padR;
+
+      // --- TOP PANEL: Single Trial Sequence ---
+      ctx.fillStyle = '#0e141b';
+      ctx.fillRect(padL, 12, plotW, topH);
+      ctx.strokeStyle = '#202b36';
+      ctx.strokeRect(padL, 12, plotW, topH);
+
+      ctx.fillStyle = '#9298a0';
+      ctx.font = '11px monospace';
+      ctx.fillText('SINGLE SEQUENCE TRACE (0 ~ 100 SCORE)', padL + 8, 28);
+
+      if (currentTrial) {
+        const { N, k, scores, maxObs, chosenIdx, rejectedIdx, hit } = currentTrial;
+        const bw = plotW / N;
+        // observation zone bg
+        ctx.fillStyle = 'rgba(95,168,211,0.08)';
+        ctx.fillRect(padL, 12, k * bw, topH);
+
+        for (let i = 0; i < N; i++) {
+          const bh = (scores[i] / 100) * (topH - 28);
+          const bx = padL + i * bw;
+          const by = 12 + topH - bh;
+          if (i < k) {
+            ctx.fillStyle = 'rgba(95,168,211,0.65)';
+          } else if (i === chosenIdx) {
+            ctx.fillStyle = hit ? '#7dd3c8' : '#ef476f';
+          } else if (rejectedIdx.includes(i)) {
+            ctx.fillStyle = '#e87a4f';
+          } else {
+            ctx.fillStyle = 'rgba(230,228,221,0.18)';
+          }
+          ctx.fillRect(bx + 0.5, by, Math.max(1.5, bw - 1), bh);
+        }
+
+        // threshold line
+        const thY = 12 + topH - (maxObs / 100) * (topH - 28);
+        ctx.strokeStyle = '#5fa8d3';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, thY);
+        ctx.lineTo(padL + plotW, thY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#5fa8d3';
+        ctx.fillText(`基准线 ${maxObs.toFixed(1)}`, padL + plotW - 86, thY - 5);
+      } else {
+        ctx.fillStyle = '#5c6670';
+        ctx.fillText('点击上方「抽一次序列」观察前 r% 建基准与后续止步过程', padL + 8, 12 + topH / 2);
+      }
+
+      // --- BOTTOM PANEL: Monte Carlo Curves across r (1%..55%) ---
+      ctx.fillStyle = '#0e141b';
+      ctx.fillRect(padL, botY0, plotW, botH);
+      ctx.strokeStyle = '#202b36';
+      ctx.strokeRect(padL, botY0, plotW, botH);
+
+      // grid lines
+      ctx.fillStyle = '#6c7782';
+      ctx.font = '10px monospace';
+      for (const val of [0, 25, 50, 75, 100]) {
+        const y = botY0 + botH - (val / 100) * botH;
+        ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillText(val, 12, y + 3);
+      }
+
+      if (sweepData.length > 1) {
+        const xOf = (r) => padL + ((r - 1) / 54) * plotW;
+        const yOf = (v) => botY0 + botH - (Math.max(0, Math.min(100, v)) / 100) * botH;
+
+        // 1. Avg Net Score (cyan)
+        ctx.strokeStyle = '#7dd3c8';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        sweepData.forEach((d, i) => {
+          const x = xOf(d.rPct), y = yOf(d.avgNet);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // 2. Best Hit Prob (amber)
+        ctx.strokeStyle = '#e87a4f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        sweepData.forEach((d, i) => {
+          const x = xOf(d.rPct), y = yOf(d.bestProb);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        // 3. Last-resort fallback Prob (red dashed)
+        ctx.strokeStyle = '#ef476f';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        sweepData.forEach((d, i) => {
+          const x = xOf(d.rPct), y = yOf(d.lastProb);
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Optimal r marker
+        const optX = xOf(bestOptR);
+        ctx.strokeStyle = 'rgba(125,211,200,0.35)';
+        ctx.beginPath();
+        ctx.moveTo(optX, botY0);
+        ctx.lineTo(optX, botY0 + botH);
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3c8';
+        ctx.fillText(`现实最优 r=${bestOptR}%`, Math.min(padL + plotW - 92, optX + 4), botY0 + 14);
+
+        // Current r cursor
+        const curR = +rSlider.value;
+        const curX = xOf(curR);
+        ctx.strokeStyle = '#e6e4dd';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(curX, botY0);
+        ctx.lineTo(curX, botY0 + botH);
+        ctx.stroke();
+        ctx.fillStyle = '#e6e4dd';
+        ctx.fillText(`当前 r=${curR}%`, Math.min(padL + plotW - 65, curX + 4), botY0 + botH - 8);
+      }
+
+      // X-axis labels
+      ctx.fillStyle = '#9298a0';
+      for (const rTick of [1, 9, 20, 37, 50]) {
+        const tx = padL + ((rTick - 1) / 54) * plotW;
+        ctx.fillText(rTick + '%', tx - 8, botY0 + botH + 15);
+      }
+    }
+
+    nSlider.oninput = () => { runMonteCarlo(); generateSingleTrial(); };
+    rSlider.oninput = () => { updateReadouts(); generateSingleTrial(); };
+    cSlider.oninput = () => { runMonteCarlo(); generateSingleTrial(); };
+    rejSlider.oninput = () => { runMonteCarlo(); generateSingleTrial(); };
+    document.getElementById('runTrialBtn').onclick = generateSingleTrial;
+    document.getElementById('preset37').onclick = () => { rSlider.value = 37; updateReadouts(); generateSingleTrial(); };
+    document.getElementById('preset9').onclick = () => { rSlider.value = 9; updateReadouts(); generateSingleTrial(); };
+    window.onresize = draw;
+
+    runMonteCarlo();
+    generateSingleTrial();
+  </script>
+</body>
+</html>
