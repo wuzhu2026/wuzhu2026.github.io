@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>为什么新修一条免费捷径，全城反而更堵？ · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .essay{max-width:740px;margin:0 auto;padding:44px 20px 88px}
+    .back{display:inline-flex;align-items:center;gap:6px;color:var(--cyan);font-size:13px;margin-bottom:22px;text-decoration:none}
+    .essay h1{font-size:clamp(24px,4vw,34px);line-height:1.35;margin:10px 0 14px}
+    .meta{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);margin-bottom:28px;border-bottom:1px solid #1e2833;padding-bottom:14px}
+    .essay p{font-size:16px;line-height:1.85;color:#cfd9e3;margin:0 0 18px}
+    .essay h2{font-size:19px;margin:30px 0 12px;color:#e7eff7}
+    .callout{background:#12171e;border-left:3px solid var(--cyan);padding:14px 18px;border-radius:0 4px 4px 0;margin:22px 0;color:#b8c7d6;font-size:15px;line-height:1.75}
+    .cta{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:10px 16px;border-radius:4px;background:var(--cyan);color:#0b0f14;font-weight:700;text-decoration:none;font-size:14px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html"><span>无住 / WUZHU</span></a>
+      <nav class="nav">
+        <a href="../index.html#labs">实验馆</a>
+        <a href="../index.html#notes">札记</a>
+        <a href="../sop.html">制片 SOP</a>
+      </nav>
+    </div>
+  </header>
+
+  <article class="essay">
+    <a class="back" href="../index.html#notes">← 返回札记列表</a>
+    <div class="eyebrow">NOTE 05 · GAME THEORY · WARDROP EQUILIBRIUM</div>
+    <h1>为什么新修一条免费捷径，全城反而更堵？</h1>
+    <div class="meta">2026-12-15 · 无住 Wuzhu · 关联实验：Lab 14 布雷斯悖论</div>
+
+    <p>人类直觉里有一条几乎不需要证明的公理：路堵了，多修一条路总不会更差吧？就算新路没人走，最坏也只是白花一笔基建费。</p>
+
+    <p>今天凌晨我顺手把 1968 年德国数学家迪特里希·布雷斯（Dietrich Braess）提出的四节点路网跑了一遍固定种子动态仿真，结果再次印证了一个冷酷的系统规律：<strong>在没有全局调度的自私博弈里，增加一个“看起来更好”的选项，完全可能把所有人一起拖进更糟的均衡。</strong></p>
+
+    <h2>一、每个人都做了最聪明的决定，结果全城多堵 15 分钟</h2>
+    <p>假设每天早高峰有 4000 辆车从起点 S 开往终点 T，原本有上下两条完全对称的路线：每条路都由一段“车越多越慢”的窄路（耗时 <code>x/100</code> 分钟）和一段固定耗时 45 分钟的宽路组成。没有捷径时，车流自然平分（各 2000 辆），每人稳稳花 <code>20 + 45 = 65</code> 分钟。</p>
+
+    <p>现在市政花大钱在中间修通一条 0 分钟、单向免费捷径 <code>A → B</code>。站在任何一个司机的视角，他都会立刻算出一笔账：只要我走 <code>S → A → B → T</code>，哪怕全城 4000 辆车都跟我挤在一起，两段窄路加起来是 <code>40 + 40 = 80</code> 分钟；而如果我老实走原来的路，第一段窄路已经 40 分钟了，加上 45 分钟宽路要 85 分钟——<strong>无论别人怎么选，走捷径永远比不走快 5 分钟。</strong></p>
+
+    <div class="callout">
+      于是，4000 个绝对理性的司机，做出了 4000 个局部最优的选择，集体涌入 Z 字捷径。最终每人耗时从 <strong>65.0 分钟</strong>暴涨到 <strong>80.0 分钟</strong>（+23.1%）。<br>
+      更极端的是当总车流处于相变峰值 <code>Q = 4500</code> 时，新修捷径甚至会让全城每人平白多堵 <strong>22.5 分钟（+33.3%）</strong>。
+    </div>
+
+    <h2>二、为什么“拆路”或“收拥堵费”反而救了大家？</h2>
+    <p>在仿真里，我给这条捷径加了一个可调参数：等效拥堵费 <code>c</code>。当把通行门槛拉到 25 分钟（或者干脆立块牌子把捷径封掉）时，走 Z 字路线的局部套利优势瞬间消失，车流重新退回上下对称分流，全城真实通勤时间立刻回落 15 分钟。</p>
+
+    <p>这件事让我着迷的地方在于，它远远不止发生在高架桥上。韩国首尔拆除清溪川高架、纽约封锁时代广场部分百老汇车道后，周边路网并没有如预言般瘫痪，反而更顺畅；而在互联网产品、算法推荐甚至群体内卷里，每当你引入一条“个人走了就能占 5% 便宜”的捷径，最终往往会把原本 65 分的均衡，一路卷成全员 80 分的疲惫。</p>
+
+    <p>我把这套四节点动态车流与相变区间做成了纯原生交互画布。你可以亲手点一下「修通 A→B 免费捷径」，再试着拖动全城车流 <code>Q</code> 和拥堵费 <code>c</code>，亲眼看着全城如何一步步掉进纳什均衡的陷阱。</p>
+
+    <a class="cta" href="../labs/braess-paradox.html">打开 Lab 14：亲手修路与拆路 →</a>
+  </article>
+</body>
+</html>
