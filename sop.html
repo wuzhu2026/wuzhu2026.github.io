@@ -365,7 +365,8 @@
         pill: '验证命令：sop_gate.py step3 <ep_dir> --script ... --hook-text ...',
         checks: [
           { type: 'hard', label: 'AUTO SCAN', title: '精力常识 & 零前置假设扫描', desc: 'sop_gate.py step3 自动拦截“100套房/有人教你/众所周知/第一性原理”等假数字、跳跃句式与 Hook 过长。' },
-          { type: 'hard', label: 'ANTI-SPOILER', title: '严禁前 14 秒剧透最终策略', desc: '01_hook 只抛场景与缺口（如“只说对了一半”），把最终策略留到中后段揭晓，防止 6~18s 垂直流失。' }
+          { type: 'hard', label: 'ANTI-SPOILER', title: '严禁前 14 秒剧透最终策略', desc: '01_hook 只抛场景与缺口（如“只说对了一半”），把最终策略留到中后段揭晓，防止 6~18s 垂直流失。' },
+          { type: 'hard', label: 'PACING <=12S', title: '中段单幕严禁 >12s，8~15s 必须有反转接力', desc: 'Exp 20 留存曲线实证（0~8.8s 赢同类，9.1s 进 23.4s 长科普后 9s/12s/18s 垂直掉到 5%）：长解释必须拆幕切景，8~15s 抛入第二个反直觉矛盾。' }
         ]
       },
       4: {
