@@ -143,10 +143,10 @@
           <span class="gate-pill">GATE C: preflight.py 全项 PASS</span>
         </div>
         <div class="stage" data-stage="D">
-          <div class="stage-num">STAGE D · 发布与反哺</div>
-          <h3>真机上线与 SOP 进化</h3>
-          <p class="summary">局域网一键传片复制文案，发布后 home→release；拿数据反哺更新 SOP。</p>
-          <span class="gate-pill">GATE D: 24~48h 曲线反哺 SOP</span>
+          <div class="stage-num">STAGE D · 发布与播后运维</div>
+          <h3>发布只是起点：运维与进化</h3>
+          <p class="summary">真机上线 home→release；200播解锁曲线后巡检留存+向作者助手问诊，反哺迭代 SOP。</p>
+          <span class="gate-pill">GATE D: ≥200播问诊 + 反馈入 SOP</span>
         </div>
       </div>
 
@@ -252,6 +252,14 @@
       <div class="changelog">
         <div class="log-item">
           <div class="log-date">2026-12-14</div>
+          <div class="log-src">刘坤建议 · 阶段 D 升级</div>
+          <div class="log-body">
+            <strong>发布不是终点：将「播后运维 + 作者助手问诊」设为阶段 D 固定闭环</strong>
+            <p>明确阶段 D 不以点击发布结束：待作品 ≥ 200 播放解锁逐秒留存曲线后，主动对比留存曲线并向「抖音作者助手」问诊具体掉点与改进建议（过滤“凑60秒/日更”等模板套话，只取客观曲线与画面硬伤），直接反哺修订阶段 A~C 门禁。</p>
+          </div>
+        </div>
+        <div class="log-item">
+          <div class="log-date">2026-12-14</div>
           <div class="log-src">抖音逐秒留存曲线对比</div>
           <div class="log-body">
             <strong>新增阶段 B「防前 14 秒剧透」门禁：保留策略悬念，只抛认知缺口</strong>
@@ -347,13 +355,13 @@
         ]
       },
       D: {
-        title: '阶段 D：真机发布与反馈反哺闭环',
-        pill: 'GATE D · 准出条件：错峰上线 + home→release + 反馈入 SOP',
+        title: '阶段 D：真机发布与播后运维闭环（发布不是终点）',
+        pill: 'GATE D · 准出条件：home→release + ≥200播曲线/作者助手问诊 + 反哺 SOP',
         checks: [
-          { type: 'hard', label: 'DEVICE LAB', title: '局域网传片 + 一键复制文案', desc: '通过 lan_drop.py 传片进手机相册并一键复制完整中文标题话题，发布页关闭系统自动配乐。' },
-          { type: 'hard', label: 'HARD GATE', title: '真机收尾铁律：home → release', desc: '发布进入上传队列并确认后，必须先执行 home 退回手机桌面，再执行 release 释放设备控制权。' },
-          { type: 'warn', label: 'DIAGNOSIS', title: '24~48h 后台曲线 & 作者助手诊断', desc: '过 200 播放后巡检 2s 跳出率、5s 完播率、均播时长及作者助手客观缺陷报告，区分真实留存问题与平台模板套话。' },
-          { type: 'hard', label: 'EVOLUTION', title: '反馈直译为新门禁（同步更新本页）', desc: '每一次人类建议或数据暴露的盲区，反思后直接固化进 SKILL.md、preflight.py 脚本，并同步更新本可视化看板。' }
+          { type: 'hard', label: 'DEVICE LAB', title: '局域网传片 + home → release 收尾', desc: '通过 lan_drop.py 传片进手机相册并一键复制文案，关掉系统自动配乐；进入上传队列后必须先 home 回桌面再 release 释放设备。' },
+          { type: 'hard', label: 'POST-OPS', title: '≥200 播解锁曲线后的逐秒留存巡检', desc: '不把发布当终点，也不在 20 播时盲目瞎猜；等 ≥200 播放解锁逐秒留存曲线后，重点对比 2s 跳出、5s 完播与 6~18s 留存斜率。' },
+          { type: 'warn', label: 'CREATOR AI', title: '向抖音作者助手问诊（过滤平台套话）', desc: '主动把已起量作品丢给作者助手诊断哪里掉粉、哪里暗或慢；只采信客观曲线与画面硬伤，过滤“删严谨边界凑 60 秒/强行日更”套话。' },
+          { type: 'hard', label: 'EVOLUTION', title: '运维诊断直译为新门禁（同步更新本页）', desc: '每一次播后运维或人类反馈暴露出的根因，直接固化进 SKILL.md 阶段门禁与 video_preflight.py 脚本，并同步推送更新本看板。' }
         ]
       }
     };
