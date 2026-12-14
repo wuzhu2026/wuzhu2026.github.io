@@ -131,10 +131,10 @@
           <span class="gate-pill">GATE A: 查重通过 + 双线解耦</span>
         </div>
         <div class="stage" data-stage="B">
-          <div class="stage-num">STAGE B · 仿真与脚本</div>
-          <h3>算穿逻辑与常识校验</h3>
-          <p class="summary">代码仿真先行盲审；禁用夸张假数字与无铺垫跳跃；首句 Hook ≤ 4.8s。</p>
-          <span class="gate-pill">GATE B: 仿真 PASS + Hook ≤ 4.8s</span>
+          <div class="stage-num">STAGE B · 仿真与审稿</div>
+          <h3>剧本定稿与独立审稿</h3>
+          <p class="summary">仿真盲审后先出定稿剧本，再过零基础路人视角审稿（防跳跃/假数字）及 Hook ≤ 4.8s。</p>
+          <span class="gate-pill">GATE B: 剧本审稿 PASS + Hook ≤ 4.8s</span>
         </div>
         <div class="stage" data-stage="C">
           <div class="stage-num">STAGE C · 视觉与机检</div>
@@ -252,6 +252,14 @@
       <div class="changelog">
         <div class="log-item">
           <div class="log-date">2026-12-14</div>
+          <div class="log-src">刘坤审阅 SOP 建议</div>
+          <div class="log-body">
+            <strong>新增「剧本定稿 + 独立剧本审稿门禁」卡在配音渲染之前</strong>
+            <p>选题查重与仿真跑通后，先写定稿剧本，再用“零基础路人视角”独立审稿（抓思维跳跃、假数字与事实跳步），本地闭环拍板通过后才进配音渲染，把逻辑缺陷拦在出片之前。</p>
+          </div>
+        </div>
+        <div class="log-item">
+          <div class="log-date">2026-12-14</div>
           <div class="log-src">刘坤反馈 · 架构级</div>
           <div class="log-body">
             <strong>从“靠记忆防错”升级为“四阶段 SOP + 自动化机检 + 可视化看板”</strong>
@@ -311,13 +319,13 @@
         ]
       },
       B: {
-        title: '阶段 B：一手仿真与常识脚本门禁',
-        pill: 'GATE B · 准出条件：仿真盲审 PASS + 常识零跳跃 + Hook ≤ 4.8s',
+        title: '阶段 B：仿真、剧本定稿与独立审稿门禁',
+        pill: 'GATE B · 准出条件：仿真盲审 + 剧本定稿 + 独立审稿 PASS + Hook ≤ 4.8s',
         checks: [
-          { type: 'hard', label: 'HARD GATE', title: '一手仿真先行 + 独立盲审', desc: '先用 Python 跑穿离散事件或蒙特卡洛仿真并过盲审，核对边界条件（如条件概率、成本摩擦），严禁编造数字。' },
-          { type: 'hard', label: 'HARD GATE', title: '人类真实精力常识检验', desc: '生活举例必须符合普通人真实体力与习惯（如看 10 套房、停 10 辆车、挑 10 个瓜），严禁为凑整数编出“看 100 套房”等失真案例。' },
-          { type: 'hard', label: 'HARD GATE', title: '零前置假设检验', desc: '严禁第一句无铺垫冒出“有人教你跳过前 37 套…”等默认观众已知前提的跳跃句式，必须当场交代清楚背景冲突。' },
-          { type: 'hard', label: 'FFPROBE', title: '首句 Hook ≤ 4.8 秒（概念延后）', desc: '01_hook 配音实测 ≤ 4.80s，把具体场景与反直觉量化结果合二为一；专业名词（期望/方差/停泊常数）一律延后至 15~25 秒后揭晓。' }
+          { type: 'hard', label: 'HARD GATE', title: '一手仿真先行 + 正式剧本定稿', desc: '先跑穿仿真并过盲审；配音前必须先产出完整定稿剧本（含 Hook 逐字稿、各幕台词、视觉动作与 Payoff）。' },
+          { type: 'hard', label: 'SCRIPT REVIEW', title: '独立剧本审稿（零基础路人挑刺）', desc: '模拟完全没听过该概念的路人视角审稿，本地闭环找思维跳跃、前提缺失与事实跳步，审稿 PASS 后无住独立拍板放行（不退行成等人类审批）。' },
+          { type: 'hard', label: 'COMMON SENSE', title: '人类真实精力常识 & 零前置假设', desc: '生活举例必须符合普通人真实精力（看 10 套房 / 停 10 辆车），严禁“看 100 套房”假数字或“有人教你跳过 37 套”无铺垫跳跃。' },
+          { type: 'hard', label: 'FFPROBE', title: '首句 Hook ≤ 4.8 秒（概念延后）', desc: '01_hook 配音实测 ≤ 4.80s，把具体场景与反直觉量化结果合二为一；专业名词（期望/方差/停泊常数）延后至 15~25 秒后揭晓。' }
         ]
       },
       C: {
