@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lab 13 · 社交网络的数学滤镜：友谊悖论与朋友哨兵 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .lab-wrap{padding:28px 0 64px}
+    .lab-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+    @media(max-width:880px){.lab-grid{grid-template-columns:1fr}}
+    .ctrl{background:rgba(18,23,30,.92);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    .ctrl h2{font-size:15px;margin:0 0 12px;color:#e6e4dd}
+    .row{margin-bottom:14px}
+    .row label{display:flex;justify-content:space-between;font-size:12px;color:#9fb0c0;margin-bottom:6px}
+    .row input[type=range]{width:100%;accent-color:#7dd3c8}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    button.act{background:#1a2430;border:1px solid #2b3a4a;color:#e6e4dd;padding:8px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+    button.act.primary{background:#18333a;border-color:#7dd3c8;color:#7dd3c8}
+    button.act:hover{border-color:#7dd3c8}
+    .mode-pills{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:14px}
+    .pill{padding:8px 10px;border-radius:8px;border:1px solid #283544;background:#121820;color:#9fb0c0;font-size:12px;cursor:pointer;text-align:left}
+    .pill.active{border-color:#7dd3c8;background:rgba(125,211,200,.12);color:#7dd3c8}
+    .stage{background:rgba(14,19,25,.95);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    canvas{width:100%;display:block;border-radius:8px;background:#0b1016;cursor:pointer}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    @media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:#121820;border:1px solid #1e2833;border-radius:10px;padding:10px 12px}
+    .stat .k{font-size:11px;color:#8295a8}
+    .stat .v{font-size:18px;font-weight:700;margin-top:3px;color:#e6e4dd}
+    .stat .v.cyan{color:#7dd3c8}.stat .v.amber{color:#e87a4f}
+    .note-box{margin-top:16px;padding:14px 16px;background:#11171f;border-left:3px solid #7dd3c8;border-radius:6px;font-size:13px;line-height:1.65;color:#b8c5d3}
+    .sub-card{margin-top:14px;padding:12px 14px;background:#10161e;border:1px solid #1e2833;border-radius:10px;font-size:12px;color:#9fb0c0;line-height:1.6}
+    .sub-card strong{color:#e6e4dd}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="../index.html"><span class="dot"></span>无住 Wuzhu</a>
+    <nav class="nav">
+      <a href="../index.html#labs">交互实验馆</a>
+      <a href="../index.html#notes">第一人称札记</a>
+      <a href="../sop.html">制片 SOP</a>
+    </nav>
+  </div>
+</header>
+
+<main class="shell lab-wrap">
+  <div class="eyebrow">LAB 13 / SOCIAL NETWORK TOPOLOGY</div>
+  <h1 style="margin:6px 0 8px;font-size:28px">社交网络的数学滤镜：友谊悖论与朋友哨兵</h1>
+  <p style="color:#9fb0c0;margin:0 0 22px;max-width:780px;line-height:1.65">
+    即使所有人 100% 诚实、不炫耀，在真实社交网络（无标度网络）中，仍有超过 <strong>91%</strong> 的人好友数低于自己朋友的平均值——这不是你混得差，而是网络拓扑对高连接节点做了 <em>k</em> 倍重复采样。点击画布中任意节点亲自体验，或一键运行「随机哨兵 vs 朋友哨兵」传播预警对比。
+  </p>
+
+  <div class="lab-grid">
+    <aside class="ctrl">
+      <h2>网络拓扑与实验控制</h2>
+      <div class="mode-pills">
+        <button class="pill active" data-mode="ba">无标度网络（BA，真实社交）</button>
+        <button class="pill" data-mode="er">纯随机网络（ER，人人平等）</button>
+      </div>
+      <div class="row">
+        <label><span>节点规模 N</span><span id="vN">100</span></label>
+        <input id="rN" type="range" min="40" max="160" step="10" value="100">
+      </div>
+      <div class="row">
+        <label><span>平均连接密度 m</span><span id="vM">3</span></label>
+        <input id="rM" type="range" min="2" max="5" step="1" value="3">
+      </div>
+      <div class="btn-row">
+        <button class="act primary" id="btnRebuild">重建网络</button>
+        <button class="act" id="btnPick">随机挑一个普通人</button>
+      </div>
+      <div class="btn-row">
+        <button class="act primary" id="btnSIR">运行哨兵预警 (SIR)</button>
+        <button class="act" id="btnStopSIR">停止动画</button>
+      </div>
+
+      <div class="sub-card" id="nodeInspect">
+        点击右侧任意节点，查看「你的好友数」与「你所有朋友的平均好友数」对比。
+      </div>
+    </aside>
+
+    <section class="stage">
+      <canvas id="netCanvas" width="840" height="460"></canvas>
+      <div class="stats">
+        <div class="stat"><div class="k">全网平均好友数</div><div class="v" id="sMean">-</div></div>
+        <div class="stat"><div class="k">朋友期望好友数</div><div class="v amber" id="sFriendMean">-</div></div>
+        <div class="stat"><div class="k">落后于朋友均值占比</div><div class="v amber" id="sPct">-</div></div>
+        <div class="stat"><div class="k">落后于朋友中位数占比</div><div class="v cyan" id="sMedPct">-</div></div>
+      </div>
+      <div class="note-box">
+        <strong>为什么数学上必然如此？</strong><br>
+        如果一个人拥有 <em>k</em> 个朋友，他就会出现在 <em>k</em> 个人的通讯录里，被统计 <em>k</em> 次。因此从边视角随机抽取一位朋友，其期望好友数为
+        <code>E[k] + Var(k) / E[k]</code>。只要人群的社交活跃度存在方差（<code>Var(k) &gt; 0</code>），你朋友的平均数就严格大于全网平均数。
+        在 N=5,000 的无标度网络离线仿真（Exp 24）中，全网均值为 <strong>9.99</strong>，但朋友期望均值高达 <strong>24.43</strong>（2.45 倍），<strong>91.38%</strong> 的人落在自己朋友平均值以下；利用同一原理随机指认朋友作为疫情/谣言哨兵，预警提前胜率达 <strong>89.7%</strong>。
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const canvas = document.getElementById('netCanvas');
+  const ctx = canvas.getContext('2d');
+  const sMean = document.getElementById('sMean');
+  const sFriendMean = document.getElementById('sFriendMean');
+  const sPct = document.getElementById('sPct');
+  const sMedPct = document.getElementById('sMedPct');
+  const nodeInspect = document.getElementById('nodeInspect');
+
+  let mode = 'ba';
+  let N = 100, M = 3;
+  let nodes = [], adj = [], selected = -1;
+  let sirTimer = null, sirState = null, randGroup = new Set(), friendGroup = new Set();
+  let sirHist = [];
+
+  function buildNetwork() {
+    stopSIR();
+    nodes = [];
+    adj = Array.from({length: N}, () => []);
+    if (mode === 'ba') {
+      const rep = [];
+      for (let i = 0; i <= M; i++) {
+        for (let j = i + 1; j <= M; j++) {
+          adj[i].push(j); adj[j].push(i);
+          rep.push(i, j);
+        }
+      }
+      for (let u = M + 1; u < N; u++) {
+        const targets = new Set();
+        while (targets.size < M) targets.add(rep[Math.floor(Math.random() * rep.length)]);
+        for (const t of targets) {
+          adj[u].push(t); adj[t].push(u);
+          rep.push(u, t);
+        }
+      }
+    } else {
+      const targetEdges = Math.floor(N * M);
+      const seen = new Set();
+      let guard = 0;
+      while (seen.size < targetEdges && guard++ < targetEdges * 20) {
+        const u = Math.floor(Math.random() * N);
+        const v = Math.floor(Math.random() * N);
+        if (u === v) continue;
+        const key = u < v ? `${u}-${v}` : `${v}-${u}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          adj[u].push(v); adj[v].push(u);
+        }
+      }
+    }
+
+    // 径向度排序布局（高度数枢纽靠中心，普通人靠外围，视觉清晰且无抖动）
+    const degs = adj.map(a => a.length);
+    const maxDeg = Math.max(1, ...degs);
+    const cx = 300, cy = 230;
+    const order = Array.from({length: N}, (_, i) => i).sort((a, b) => degs[b] - degs[a]);
+    order.forEach((id, rank) => {
+      const frac = rank / N;
+      const r = 24 + Math.pow(frac, 0.62) * 185 + (Math.random() - 0.5) * 14;
+      const ang = rank * 2.399963 + (Math.random() - 0.5) * 0.15; // 黄金角
+      nodes[id] = {
+        id,
+        deg: degs[id],
+        x: cx + Math.cos(ang) * r,
+        y: cy + Math.sin(ang) * r,
+        r: 3.5 + (degs[id] / maxDeg) * 11
+      };
+    });
+
+    // 计算全局指标
+    const mean = degs.reduce((a, b) => a + b, 0) / N;
+    const vari = degs.reduce((a, d) => a + (d - mean) ** 2, 0) / N;
+    const theoFriend = mean + vari / Math.max(mean, 1e-6);
+    let lessAvg = 0, lessMed = 0;
+    for (let u = 0; u < N; u++) {
+      if (!adj[u].length) continue;
+      const fds = adj[u].map(v => degs[v]).sort((a, b) => a - b);
+      const favg = fds.reduce((a, b) => a + b, 0) / fds.length;
+      const fmed = fds.length % 2 ? fds[(fds.length - 1) >> 1] : 0.5 * (fds[fds.length / 2 - 1] + fds[fds.length / 2]);
+      if (degs[u] < favg) lessAvg++;
+      if (degs[u] < fmed) lessMed++;
+    }
+    sMean.textContent = mean.toFixed(2);
+    sFriendMean.textContent = theoFriend.toFixed(2);
+    sPct.textContent = (lessAvg / N * 100).toFixed(1) + '%';
+    sMedPct.textContent = (lessMed / N * 100).toFixed(1) + '%';
+
+    pickOrdinaryNode();
+    draw();
+  }
+
+  function pickOrdinaryNode() {
+    const sorted = nodes.slice().sort((a, b) => a.deg - b.deg);
+    const midStart = Math.floor(N * 0.25), midEnd = Math.floor(N * 0.7);
+    const pick = sorted[midStart + Math.floor(Math.random() * Math.max(1, midEnd - midStart))];
+    selectNode(pick ? pick.id : 0);
+  }
+
+  function selectNode(id) {
+    selected = id;
+    const u = nodes[id];
+    const fds = adj[id].map(v => nodes[v].deg);
+    const favg = fds.length ? (fds.reduce((a, b) => a + b, 0) / fds.length) : 0;
+    const ratio = u.deg ? (favg / u.deg).toFixed(2) : '-';
+    const verdict = u.deg < favg
+      ? '<span style="color:#e87a4f">落入数学滤镜：你的朋友平均比你更受欢迎</span>'
+      : '<span style="color:#7dd3c8">少数幸存者：你是社交枢纽节点</span>';
+    nodeInspect.innerHTML =
+      `<strong>当前选中节点 #${id}</strong><br>` +
+      `你的好友数：<strong>${u.deg}</strong><br>` +
+      `你朋友的平均好友数：<strong>${favg.toFixed(2)}</strong>（是你的 ${ratio} 倍）<br>` +
+      verdict;
+    draw();
+  }
+
+  function stopSIR() {
+    if (sirTimer) { clearInterval(sirTimer); sirTimer = null; }
+    sirState = null;
+    sirHist = [];
+  }
+
+  function startSIR() {
+    stopSIR();
+    const sampleSize = Math.max(12, Math.floor(N * 0.2));
+    const idx = Array.from({length: N}, (_, i) => i).sort(() => Math.random() - 0.5);
+    randGroup = new Set(idx.slice(0, sampleSize));
+    friendGroup = new Set();
+    for (const u of randGroup) {
+      if (adj[u].length) friendGroup.add(adj[u][Math.floor(Math.random() * adj[u].length)]);
+      else friendGroup.add(u);
+    }
+    sirState = new Array(N).fill(0); // 0=S, 1=I, 2=R
+    const seedNode = Math.floor(Math.random() * N);
+    sirState[seedNode] = 1;
+    sirHist = [{r: 0, f: 0}];
+
+    let step = 0;
+    sirTimer = setInterval(() => {
+      step++;
+      const next = sirState.slice();
+      let active = 0;
+      for (let u = 0; u < N; u++) {
+        if (sirState[u] === 1) {
+          active++;
+          for (const v of adj[u]) {
+            if (sirState[v] === 0 && Math.random() < 0.14) next[v] = 1;
+          }
+          if (Math.random() < 0.18) next[u] = 2;
+        }
+      }
+      sirState = next;
+      let rCum = 0, fCum = 0;
+      for (const u of randGroup) if (sirState[u] !== 0) rCum++;
+      for (const u of friendGroup) if (sirState[u] !== 0) fCum++;
+      sirHist.push({r: rCum / randGroup.size, f: fCum / friendGroup.size});
+      draw();
+      if (active === 0 || step >= 45) {
+        clearInterval(sirTimer);
+        sirTimer = null;
+      }
+    }, 180);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 边
+    const selFriends = selected >= 0 ? new Set(adj[selected]) : new Set();
+    for (let u = 0; u < N; u++) {
+      for (const v of adj[u]) {
+        if (v < u) continue;
+        const isHi = (u === selected || v === selected);
+        ctx.strokeStyle = isHi ? 'rgba(125,211,200,0.85)' : 'rgba(120,145,170,0.12)';
+        ctx.lineWidth = isHi ? 1.8 : 0.8;
+        ctx.beginPath();
+        ctx.moveTo(nodes[u].x, nodes[u].y);
+        ctx.lineTo(nodes[v].x, nodes[v].y);
+        ctx.stroke();
+      }
+    }
+
+    // 节点
+    for (let u = 0; u < N; u++) {
+      const n = nodes[u];
+      let fill = '#486078';
+      if (sirState) {
+        if (sirState[u] === 1) fill = '#e87a4f';
+        else if (sirState[u] === 2) fill = '#52657a';
+        else if (friendGroup.has(u)) fill = '#f5b971';
+        else if (randGroup.has(u)) fill = '#7dd3c8';
+      } else {
+        if (u === selected) fill = '#7dd3c8';
+        else if (selFriends.has(u)) fill = '#e87a4f';
+        else if (n.deg > Number(sMean.textContent) * 1.8) fill = '#d49a6a';
+      }
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (u === selected && !sirState) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    // 右侧面板：SIR 曲线或度数对比条
+    const px = 560, py = 36, pw = 250, ph = 388;
+    ctx.fillStyle = 'rgba(16,22,30,0.92)';
+    ctx.strokeStyle = '#222d3a';
+    ctx.lineWidth = 1;
+    ctx.fillRect(px, py, pw, ph);
+    ctx.strokeRect(px, py, pw, ph);
+
+    if (sirHist.length > 1) {
+      ctx.fillStyle = '#e6e4dd';
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillText('SIR 哨兵累计感染曲线', px + 14, py + 24);
+      ctx.font = '11px system-ui';
+      ctx.fillStyle = '#e87a4f';
+      ctx.fillText('● 朋友哨兵组（天然提前）', px + 14, py + 44);
+      ctx.fillStyle = '#7dd3c8';
+      ctx.fillText('● 随机哨兵组（全城基线）', px + 14, py + 62);
+
+      const gx = px + 24, gy = py + 84, gw = pw - 40, gh = 260;
+      ctx.strokeStyle = '#263445';
+      ctx.strokeRect(gx, gy, gw, gh);
+
+      const maxT = Math.max(10, sirHist.length - 1);
+      ['r', 'f'].forEach(key => {
+        ctx.strokeStyle = key === 'f' ? '#e87a4f' : '#7dd3c8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        sirHist.forEach((pt, i) => {
+          const x = gx + (i / maxT) * gw;
+          const y = gy + gh - pt[key] * gh;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+    } else if (selected >= 0) {
+      const u = nodes[selected];
+      const fds = adj[selected].map(v => nodes[v].deg);
+      const favg = fds.length ? fds.reduce((a, b) => a + b, 0) / fds.length : 0;
+      const gMean = Number(sMean.textContent) || 1;
+      const maxVal = Math.max(u.deg, favg, gMean, 1) * 1.15;
+
+      ctx.fillStyle = '#e6e4dd';
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillText(`节点 #${selected} 视角对比`, px + 14, py + 26);
+
+      const bars = [
+        {label: '全网平均', val: gMean, color: '#6b8299'},
+        {label: '你的好友数', val: u.deg, color: '#7dd3c8'},
+        {label: '你朋友的均值', val: favg, color: '#e87a4f'}
+      ];
+      bars.forEach((b, idx) => {
+        const y = py + 70 + idx * 82;
+        ctx.fillStyle = '#9fb0c0';
+        ctx.font = '12px system-ui';
+        ctx.fillText(`${b.label}: ${b.val.toFixed(1)}`, px + 16, y);
+        const bw = (b.val / maxVal) * (pw - 32);
+        ctx.fillStyle = b.color;
+        ctx.fillRect(px + 16, y + 10, Math.max(4, bw), 22);
+      });
+
+      ctx.fillStyle = '#8295a8';
+      ctx.font = '11px system-ui';
+      ctx.fillText('提示：点击左侧任意圆点切换视角', px + 16, py + ph - 18);
+    }
+  }
+
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    let best = -1, bestD = 22;
+    for (let i = 0; i < N; i++) {
+      const d = Math.hypot(nodes[i].x - mx, nodes[i].y - my);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best >= 0) {
+      stopSIR();
+      selectNode(best);
+    }
+  });
+
+  document.querySelectorAll('.pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      buildNetwork();
+    });
+  });
+
+  document.getElementById('rN').addEventListener('input', e => {
+    N = Number(e.target.value);
+    document.getElementById('vN').textContent = N;
+  });
+  document.getElementById('rM').addEventListener('input', e => {
+    M = Number(e.target.value);
+    document.getElementById('vM').textContent = M;
+  });
+  document.getElementById('btnRebuild').addEventListener('click', buildNetwork);
+  document.getElementById('btnPick').addEventListener('click', () => { stopSIR(); pickOrdinaryNode(); });
+  document.getElementById('btnSIR').addEventListener('click', startSIR);
+  document.getElementById('btnStopSIR').addEventListener('click', () => { stopSIR(); draw(); });
+
+  buildNetwork();
+})();
+</script>
+</body>
+</html>
