@@ -362,12 +362,12 @@
         ]
       },
       3: {
-        title: 'Step 3：剧本定稿与路人审稿',
-        pill: '验证命令：sop_gate.py step3 <ep_dir> --script ... --hook-text ...',
+        title: 'Step 3：剧本定稿与多视角内容审稿',
+        pill: '验证命令：sop_gate.py step3 <ep_dir> --script ... --hook-text ... --panel-audit script_audit.json',
         checks: [
-          { type: 'hard', label: 'AUTO SCAN', title: '精力常识 & 零前置假设扫描', desc: 'sop_gate.py step3 自动拦截“100套房/有人教你/众所周知/第一性原理”等假数字、跳跃句式与 Hook 过长。' },
-          { type: 'hard', label: 'ANTI-SPOILER', title: '严禁前 14 秒剧透最终策略', desc: '01_hook 只抛场景与缺口（如“只说对了一半”），把最终策略留到中后段揭晓，防止 6~18s 垂直流失。' },
-          { type: 'hard', label: 'PACING <=12S', title: '中段单幕严禁 >12s，8~15s 必须有反转接力', desc: 'Exp 20 留存曲线实证（0~8.8s 赢同类，9.1s 进 23.4s 长科普后 9s/12s/18s 垂直掉到 5%）：长解释必须拆幕切景，8~15s 抛入第二个反直觉矛盾。' }
+          { type: 'hard', label: '3 PERSONAS', title: '3 个对抗性人类视角冷血挑刺', desc: '急性子路人（查前15秒是否猜穿）、零基础外行（查黑话与因果断层）、较真同行（查是否常识重述）；必须标出最弱台词并落地修改。' },
+          { type: 'hard', label: '5 METRICS >=4', title: '5 项内容硬指标全部 >=4 分才放行', desc: '吸引力、防猜穿度、易理解度、因果连贯性、认知深度/反常识回报；任意一项 <4 或命中常识重述直接 [FAIL] 拦截。' },
+          { type: 'hard', label: 'AUTO SCAN', title: '精力常识 & 零前置假设 & 防剧透扫描', desc: '自动拦截假数字、跳跃句式、Hook过长、前14秒剧透，并约束中段单幕 <=12s 与 8~15s 反直觉接力。' }
         ]
       },
       4: {
