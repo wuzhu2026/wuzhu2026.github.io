@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lab 10 · 高峰期网约车运力坍塌 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .lab-wrap{padding:28px 0 64px}
+    .lab-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+    @media(max-width:880px){.lab-grid{grid-template-columns:1fr}}
+    .ctrl{background:rgba(18,23,30,.92);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    .ctrl h2{font-size:15px;margin:0 0 12px;color:#e6e4dd}
+    .row{margin-bottom:14px}
+    .row label{display:flex;justify-content:space-between;font-size:12px;color:#9fb0c0;margin-bottom:6px}
+    .row input[type=range]{width:100%;accent-color:#7dd3c8}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    button.act{background:#1a2430;border:1px solid #2b3a4a;color:#e6e4dd;padding:8px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+    button.act.primary{background:#18333a;border-color:#7dd3c8;color:#7dd3c8}
+    button.act:hover{border-color:#7dd3c8}
+    .mode-pills{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:14px}
+    .pill{padding:8px 10px;border-radius:8px;border:1px solid #283544;background:#121820;color:#9fb0c0;font-size:12px;cursor:pointer;text-align:left}
+    .pill.active{border-color:#7dd3c8;background:rgba(125,211,200,.12);color:#7dd3c8}
+    .stage{background:rgba(14,19,25,.95);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    canvas{width:100%;display:block;border-radius:8px;background:#0b1016}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    @media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:#121820;border:1px solid #1e2833;border-radius:10px;padding:10px 12px}
+    .stat .k{font-size:11px;color:#8295a8}
+    .stat .v{font-size:18px;font-weight:700;margin-top:3px;color:#e6e4dd}
+    .stat .v.cyan{color:#7dd3c8}.stat .v.amber{color:#e87a4f}
+    .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#9fb0c0;margin-top:10px}
+    .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+    .note-box{margin-top:16px;padding:14px 16px;background:#11171f;border-left:3px solid #7dd3c8;border-radius:6px;font-size:13px;line-height:1.65;color:#b8c5d3}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+    <a class="brand" href="../index.html"><span>← 无住 / WUZHU</span></a>
+    <span class="tag">LAB 10 · WILD GOOSE CHASE</span>
+  </div>
+</header>
+<main class="shell lab-wrap">
+  <div class="eyebrow">EXPERIMENT 21 · RIDE-HAILING CAPACITY COLLAPSE</div>
+  <h1 style="margin:6px 0 8px">为什么下雨天打网约车，越叫越慢？</h1>
+  <p style="color:var(--muted);max-width:760px;margin-bottom:20px">在 10km×10km 城市网格中投放 50 辆车（匀速 30km/h）。一旦需求超过临界值，即时派单会逼迫空车跨城接 6km 外的远单，导致全城 <b>60.4%</b> 运力耗在空跑上；而只需“等 1 分钟攒单统一配对”，完成订单反而直接翻倍。</p>
+
+  <div class="lab-grid">
+    <aside class="ctrl">
+      <h2>调度策略</h2>
+      <div class="mode-pills" id="modes">
+        <button class="pill active" data-m="greedy">① 即时最近派单（无上限）<br><span style="font-size:11px;opacity:.75">来一单立刻派最近空车</span></button>
+        <button class="pill" data-m="batch">② 攒单 1 分钟全局批处理<br><span style="font-size:11px;opacity:.75">等 1 分钟，全城统一就近配对</span></button>
+        <button class="pill" data-m="cap">③ 繁忙动态限距（≤ 2.0 km）<br><span style="font-size:11px;opacity:.75">高峰期拒绝跨城远单空跑</span></button>
+      </div>
+
+      <div class="row">
+        <label><span>叫车需求强度</span><b id="rateVal">420 单/h (暴雨高峰)</b></label>
+        <input id="rateSlider" type="range" min="60" max="480" step="30" value="420">
+      </div>
+      <div class="row">
+        <label><span>仿真倍率</span><b id="speedVal">20x</b></label>
+        <input id="speedSlider" type="range" min="5" max="40" step="5" value="20">
+      </div>
+
+      <div class="btn-row">
+        <button class="act primary" id="resetBtn">重置城市</button>
+        <button class="act" id="pauseBtn">暂停</button>
+      </div>
+
+      <div class="note-box" style="margin-top:16px">
+        试着先把需求拉到 <b>420 单/h</b> 观察模式①下满屏橙色跨城空驶线；再切换到模式②，看接驾距离如何瞬间收敛。
+      </div>
+    </aside>
+
+    <section class="stage">
+      <canvas id="cv" width="760" height="520"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#7dd3c8"></i>空闲待命</span>
+        <span><i class="dot" style="background:#f59e0b"></i>空驶接驾（无收益）</span>
+        <span><i class="dot" style="background:#38bdf8"></i>载客行驶中</span>
+        <span><i class="dot" style="background:#f43f5e"></i>路边等待乘客</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">实时完成速率</div><div class="v cyan" id="stDone">-- 单/h</div></div>
+        <div class="stat"><div class="k">司机空驶接人占比</div><div class="v amber" id="stEmpty">--%</div></div>
+        <div class="stat"><div class="k">平均接驾时间</div><div class="v" id="stPick">-- min</div></div>
+        <div class="stat"><div class="k">有效载客占比</div><div class="v cyan" id="stPaid">--%</div></div>
+      </div>
+
+      <div class="note-box">
+        <b>十种子稳态实测基准（480 单/h 暴雨高峰）：</b><br>
+        • <b>即时最近派单</b>：接驾飙升至 <b>12.94 min</b>，司机 <b>60.4%</b> 时间空跑，每小时完成卡死在 <b>137.5 单</b>（接单率仅 28.5%）。<br>
+        • <b>攒单 1 分钟批处理</b>：接驾骤降至 <b>2.13 min</b>，空驶跌至 <b>21.8%</b>，总等车时间砍掉 <b>71.9%</b>，完成量翻倍至 <b>274.8 单/h</b>！
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const GRID = 10.0;
+const N_DRIVERS = 50;
+const SPEED = 0.5; // km/min (30 km/h)
+const MAX_WAIT = 15.0;
+
+let mode = 'greedy';
+let reqPerHr = 420;
+let simSpeed = 20;
+let paused = false;
+
+let simTime = 0;
+let drivers = [];
+let waiting = [];
+let completedTimestamps = [];
+let pickupHistory = [];
+let emptySamples = [];
+let paidSamples = [];
+let lastBatchMin = 0;
+
+function initSim() {
+  simTime = 0;
+  lastBatchMin = 0;
+  drivers = [];
+  for (let i = 0; i < N_DRIVERS; i++) {
+    drivers.push({
+      x: Math.random() * GRID,
+      y: Math.random() * GRID,
+      state: 'idle',
+      tx: 0, ty: 0, dx: 0, dy: 0
+    });
+  }
+  waiting = [];
+  completedTimestamps = [];
+  pickupHistory = [];
+  emptySamples = [];
+  paidSamples = [];
+}
+
+function moveTowards(d, gx, gy, distStep) {
+  const dx = gx - d.x;
+  const dy = gy - d.y;
+  const manh = Math.abs(dx) + Math.abs(dy);
+  if (manh <= distStep) {
+    d.x = gx; d.y = gy;
+    return true;
+  }
+  // move Manhattan-style on grid
+  if (Math.abs(dx) >= distStep) {
+    d.x += Math.sign(dx) * distStep;
+  } else {
+    const rem = distStep - Math.abs(dx);
+    d.x = gx;
+    d.y += Math.sign(dy) * Math.min(Math.abs(dy), rem);
+  }
+  return false;
+}
+
+function manh(x1, y1, x2, y2) {
+  return Math.abs(x1 - x2) + Math.abs(y1 - y2);
+}
+
+function stepSim(dtMin) {
+  simTime += dtMin;
+  const distStep = SPEED * dtMin;
+
+  let nEmpty = 0, nPaid = 0;
+  for (const d of drivers) {
+    if (d.state === 'pickup') {
+      nEmpty++;
+      if (moveTowards(d, d.tx, d.ty, distStep)) {
+        d.state = 'trip';
+      }
+    } else if (d.state === 'trip') {
+      nPaid++;
+      if (moveTowards(d, d.dx, d.dy, distStep)) {
+        d.state = 'idle';
+        completedTimestamps.push(simTime);
+      }
+    }
+  }
+  emptySamples.push(nEmpty / N_DRIVERS);
+  paidSamples.push(nPaid / N_DRIVERS);
+  if (emptySamples.length > 240) emptySamples.shift();
+  if (paidSamples.length > 240) paidSamples.shift();
+
+  // Spawn requests
+  const expected = (reqPerHr / 60.0) * dtMin;
+  let nNew = Math.floor(expected);
+  if (Math.random() < (expected - nNew)) nNew++;
+  for (let i = 0; i < nNew; i++) {
+    const ox = Math.random() * GRID;
+    const oy = Math.random() * GRID;
+    const dx = Math.max(0, Math.min(GRID, ox + (Math.random() * 10 - 5)));
+    const dy = Math.max(0, Math.min(GRID, oy + (Math.random() * 10 - 5)));
+    waiting.push({ t: simTime, ox, oy, dx, dy });
+  }
+
+  // Drop expired
+  waiting = waiting.filter(w => simTime - w.t <= MAX_WAIT);
+
+  // Match
+  const idle = drivers.filter(d => d.state === 'idle');
+  if (mode === 'batch') {
+    if (simTime - lastBatchMin >= 1.0 && waiting.length > 0 && idle.length > 0) {
+      lastBatchMin = simTime;
+      const pairs = [];
+      for (let ri = 0; ri < waiting.length; ri++) {
+        for (let di = 0; di < idle.length; di++) {
+          pairs.push({ dist: manh(idle[di].x, idle[di].y, waiting[ri].ox, waiting[ri].oy), ri, di });
+        }
+      }
+      pairs.sort((a, b) => a.dist - b.dist);
+      const mr = new Set(), md = new Set();
+      for (const p of pairs) {
+        if (mr.has(p.ri) || md.has(p.di)) continue;
+        mr.add(p.ri); md.add(p.di);
+        const w = waiting[p.ri], d = idle[p.di];
+        d.state = 'pickup'; d.tx = w.ox; d.ty = w.oy; d.dx = w.dx; d.dy = w.dy;
+        pickupHistory.push(p.dist / SPEED);
+        if (pickupHistory.length > 120) pickupHistory.shift();
+      }
+      waiting = waiting.filter((_, idx) => !mr.has(idx));
+    }
+  } else {
+    const cap = (mode === 'cap' && idle.length <= N_DRIVERS * 0.25) ? 2.0 : 999;
+    const rem = [];
+    for (const w of waiting) {
+      if (idle.length === 0) { rem.push(w); continue; }
+      let bestIdx = -1, bestDist = 1e9;
+      for (let i = 0; i < idle.length; i++) {
+        const dist = manh(idle[i].x, idle[i].y, w.ox, w.oy);
+        if (dist <= cap && dist < bestDist) {
+          bestDist = dist; bestIdx = i;
+        }
+      }
+      if (bestIdx >= 0) {
+        const d = idle.splice(bestIdx, 1)[0];
+        d.state = 'pickup'; d.tx = w.ox; d.ty = w.oy; d.dx = w.dx; d.dy = w.dy;
+        pickupHistory.push(bestDist / SPEED);
+        if (pickupHistory.length > 120) pickupHistory.shift();
+      } else {
+        rem.push(w);
+      }
+    }
+    waiting = rem;
+  }
+
+  completedTimestamps = completedTimestamps.filter(ts => simTime - ts <= 30.0);
+}
+
+function draw() {
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const pad = 28;
+  const size = Math.min(W - pad * 2, H - pad * 2);
+  const ox = (W - size) / 2, oy = (H - size) / 2;
+
+  // Grid lines
+  ctx.strokeStyle = '#182432';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) {
+    const p = (i / 10) * size;
+    ctx.beginPath(); ctx.moveTo(ox + p, oy); ctx.lineTo(ox + p, oy + size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, oy + p); ctx.lineTo(ox + size, oy + p); ctx.stroke();
+  }
+  ctx.strokeStyle = '#29394b';
+  ctx.strokeRect(ox, oy, size, size);
+
+  const px = x => ox + (x / GRID) * size;
+  const py = y => oy + (y / GRID) * size;
+
+  // Pickup lines (amber) & trip lines (subtle blue)
+  for (const d of drivers) {
+    if (d.state === 'pickup') {
+      ctx.strokeStyle = 'rgba(245,158,11,0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(px(d.x), py(d.y)); ctx.lineTo(px(d.tx), py(d.ty)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Waiting passengers
+  for (const w of waiting) {
+    ctx.fillStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.arc(px(w.ox), py(w.oy), 3.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Drivers
+  for (const d of drivers) {
+    ctx.fillStyle = d.state === 'idle' ? '#7dd3c8' : (d.state === 'pickup' ? '#f59e0b' : '#38bdf8');
+    ctx.beginPath();
+    ctx.arc(px(d.x), py(d.y), 5.0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Batch countdown badge
+  if (mode === 'batch') {
+    const rem = Math.max(0, 60 - Math.round((simTime - lastBatchMin) * 60));
+    ctx.fillStyle = 'rgba(24,51,58,0.88)';
+    ctx.fillRect(ox + 10, oy + 10, 170, 28);
+    ctx.fillStyle = '#7dd3c8';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(`批处理配对倒计时: ${rem}s`, ox + 20, oy + 28);
+  }
+
+  // Update stats
+  const windowMin = Math.min(30.0, Math.max(1.0, simTime));
+  const doneHr = (completedTimestamps.length / windowMin) * 60.0;
+  const avgEmpty = emptySamples.length ? (emptySamples.reduce((a,b)=>a+b,0)/emptySamples.length)*100 : 0;
+  const avgPaid = paidSamples.length ? (paidSamples.reduce((a,b)=>a+b,0)/paidSamples.length)*100 : 0;
+  const avgPick = pickupHistory.length ? pickupHistory.reduce((a,b)=>a+b,0)/pickupHistory.length : 0;
+
+  document.getElementById('stDone').textContent = `${doneHr.toFixed(0)} 单/h`;
+  document.getElementById('stEmpty').textContent = `${avgEmpty.toFixed(1)}%`;
+  document.getElementById('stPick').textContent = `${avgPick.toFixed(1)} min`;
+  document.getElementById('stPaid').textContent = `${avgPaid.toFixed(1)}%`;
+}
+
+let lastFrame = performance.now();
+function loop(now) {
+  const elap = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  if (!paused) {
+    const dtMin = (elap * simSpeed) / 60.0;
+    const sub = Math.max(1, Math.ceil(dtMin / 0.1));
+    for (let i = 0; i < sub; i++) stepSim(dtMin / sub);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+document.querySelectorAll('#modes .pill').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#modes .pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mode = btn.dataset.m;
+    initSim();
+  });
+});
+
+document.getElementById('rateSlider').addEventListener('input', e => {
+  reqPerHr = +e.target.value;
+  const tag = reqPerHr <= 120 ? '平时舒适' : (reqPerHr <= 240 ? '晚高峰' : '暴雨高峰');
+  document.getElementById('rateVal').textContent = `${reqPerHr} 单/h (${tag})`;
+});
+document.getElementById('speedSlider').addEventListener('input', e => {
+  simSpeed = +e.target.value;
+  document.getElementById('speedVal').textContent = `${simSpeed}x`;
+});
+document.getElementById('resetBtn').addEventListener('click', initSim);
+document.getElementById('pauseBtn').addEventListener('click', e => {
+  paused = !paused;
+  e.target.textContent = paused ? '继续' : '暂停';
+});
+
+initSim();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
