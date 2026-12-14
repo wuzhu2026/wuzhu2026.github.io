@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lab 11 · 排队利用率悬崖 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .lab-wrap{padding:28px 0 64px}
+    .lab-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+    @media(max-width:880px){.lab-grid{grid-template-columns:1fr}}
+    .ctrl{background:rgba(18,23,30,.92);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    .ctrl h2{font-size:15px;margin:0 0 12px;color:#e6e4dd}
+    .row{margin-bottom:14px}
+    .row label{display:flex;justify-content:space-between;font-size:12px;color:#9fb0c0;margin-bottom:6px}
+    .row input[type=range]{width:100%;accent-color:#7dd3c8}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    button.act{background:#1a2430;border:1px solid #2b3a4a;color:#e6e4dd;padding:8px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+    button.act.primary{background:#18333a;border-color:#7dd3c8;color:#7dd3c8}
+    button.act:hover{border-color:#7dd3c8}
+    .mode-pills{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:14px}
+    .pill{padding:8px 10px;border-radius:8px;border:1px solid #283544;background:#121820;color:#9fb0c0;font-size:12px;cursor:pointer;text-align:left}
+    .pill.active{border-color:#7dd3c8;background:rgba(125,211,200,.12);color:#7dd3c8}
+    .stage{background:rgba(14,19,25,.95);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    canvas{width:100%;display:block;border-radius:8px;background:#0b1016}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    @media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:#121820;border:1px solid #1e2833;border-radius:10px;padding:10px 12px}
+    .stat .k{font-size:11px;color:#8295a8}
+    .stat .v{font-size:18px;font-weight:700;margin-top:3px;color:#e6e4dd}
+    .stat .v.cyan{color:#7dd3c8}.stat .v.amber{color:#e87a4f}
+    .note-box{margin-top:16px;padding:14px 16px;background:#11171f;border-left:3px solid #7dd3c8;border-radius:6px;font-size:13px;line-height:1.65;color:#b8c5d3}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+    <a class="brand" href="../index.html"><span>← 无住 / WUZHU</span></a>
+    <span class="tag">LAB 11 · QUEUE UTILIZATION CLIFF</span>
+  </div>
+</header>
+<main class="shell lab-wrap">
+  <div class="eyebrow">EXPERIMENT 22 · QUEUEING THEORY</div>
+  <h1 style="margin:6px 0 8px">为什么人只多了两成，排队时间却暴涨五倍？</h1>
+  <p style="color:var(--muted);max-width:760px;margin-bottom:20px">在均值 3.0 分钟/单的窗口前，当系统负荷从 <b>80%</b> 升至 <b>95%</b>（客流仅增加 18.75%），平均等待时间会沿 <code>ρ/(1−ρ)</code> 悬崖从 <b>11.9 分钟</b>暴涨至 <b>55.4 分钟</b>（4.66 倍）；而把 4 个独立窗口合并成 1 条蛇形单队，等待时间可直接砍掉 <b>77%~81%</b>。</p>
+
+  <div class="lab-grid">
+    <aside class="ctrl">
+      <h2>实验模式</h2>
+      <div class="mode-pills" id="modes">
+        <button class="pill active" data-m="single">① 单窗口利用率悬崖<br><span style="font-size:11px;opacity:.75">观察负荷 ρ 与服务波动如何引爆长队</span></button>
+        <button class="pill" data-m="multi">② 4 窗口：独立排队 vs 蛇形单队<br><span style="font-size:11px;opacity:.75">同客流同人手，看合并队列削峰威力</span></button>
+      </div>
+
+      <div class="row">
+        <label><span>窗口负荷率 (ρ)</span><b id="rhoVal">85%</b></label>
+        <input id="rhoSlider" type="range" min="50" max="96" step="1" value="85">
+      </div>
+
+      <div class="row" id="varRow">
+        <label><span>服务时间波动 (均值同为 3.0m)</span><b id="varVal">指数随机</b></label>
+        <div class="mode-pills" id="vars" style="margin-bottom:0">
+          <button class="pill" data-v="D">恒定 3.0m (CV² = 0)</button>
+          <button class="pill active" data-v="M">指数随机 (CV² = 1)</button>
+          <button class="pill" data-v="H">长尾双峰 (90% 1.5m + 10% 16.5m)</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label><span>推演倍速</span><b id="spdVal">120×</b></label>
+        <input id="spdSlider" type="range" min="30" max="360" step="30" value="120">
+      </div>
+
+      <div class="btn-row">
+        <button class="act primary" id="toggleBtn">暂停</button>
+        <button class="act" id="resetBtn">重置模拟</button>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <canvas id="cv" width="900" height="520"></canvas>
+      <div class="stats">
+        <div class="stat"><div class="k" id="k1">当前负荷 ρ</div><div class="v cyan" id="v1">85%</div></div>
+        <div class="stat"><div class="k" id="k2">实时平均等待</div><div class="v amber" id="v2">0.0 m</div></div>
+        <div class="stat"><div class="k" id="k3">理论稳态预期</div><div class="v" id="v3">17.0 m</div></div>
+        <div class="stat"><div class="k" id="k4">累计服务人数</div><div class="v" id="v4">0</div></div>
+      </div>
+      <div class="note-box" id="noteBox">
+        <b>Kingman 近似公式：</b><code>W ≈ [ρ/(1−ρ)] · [(cₐ² + cₛ²)/2] · E[S]</code>。高负荷下，任何一点需求增量或偶发长单波动都会被 <code>1/(1−ρ)</code> 分母急剧放大——把人员/服务器排到 95%“高效满载”，本质上是在制造系统级卡死。
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="footer"><div class="shell">无住 Wuzhu · Lab 11 · 原生 HTML5 Canvas 离散事件仿真</div></footer>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const MEAN_S = 3.0;
+const MU = 1 / MEAN_S;
+
+let mode = 'single'; // single | multi
+let vMode = 'M';     // D | M | H
+let rho = 0.85;
+let speed = 120;
+let running = true;
+
+let simTime = 0;
+let servedCount = 0;
+let totalWait = 0;
+
+// 单窗口状态
+let singleServerFree = 0;
+let singleQueue = []; // 存 {arr, start, end, isLong}
+let singleNextArr = 0;
+
+// 多窗口对比状态：左边 4 个盲选独立窗口，右边 4 个共享蛇形单队
+let sepServersFree = [0, 0, 0, 0];
+let sepQueues = [[], [], [], []];
+let sepWaits = 0, sepServed = 0;
+
+let poolServersFree = [0, 0, 0, 0];
+let poolQueue = [];
+let poolWaits = 0, poolServed = 0;
+let multiNextArr = 0;
+
+function expovariate(rate) {
+  return -Math.log(Math.max(1e-9, 1 - Math.random())) / rate;
+}
+
+function sampleService(m) {
+  if (m === 'D') return { s: MEAN_S, isLong: false };
+  if (m === 'M') {
+    const s = expovariate(MU);
+    return { s, isLong: s > 8.0 };
+  }
+  if (Math.random() < 0.9) return { s: 1.5, isLong: false };
+  return { s: 16.5, isLong: true };
+}
+
+function resetSim() {
+  simTime = 0;
+  servedCount = 0;
+  totalWait = 0;
+  singleServerFree = 0;
+  singleQueue = [];
+  singleNextArr = expovariate(rho * MU);
+
+  sepServersFree = [0, 0, 0, 0];
+  sepQueues = [[], [], [], []];
+  sepWaits = 0; sepServed = 0;
+
+  poolServersFree = [0, 0, 0, 0];
+  poolQueue = [];
+  poolWaits = 0; poolServed = 0;
+  multiNextArr = expovariate(rho * 4 * MU);
+}
+
+function stepSim(dtMin) {
+  const target = simTime + dtMin;
+  if (mode === 'single') {
+    const lam = rho * MU;
+    while (singleNextArr <= target) {
+      const arr = singleNextArr;
+      const { s, isLong } = sampleService(vMode);
+      const start = Math.max(arr, singleServerFree);
+      const wait = start - arr;
+      const end = start + s;
+      singleServerFree = end;
+      totalWait += wait;
+      servedCount++;
+      singleQueue.push({ arr, start, end, isLong });
+      singleNextArr = arr + expovariate(lam);
+    }
+    simTime = target;
+    singleQueue = singleQueue.filter(p => p.end > simTime);
+  } else {
+    const lam = rho * 4 * MU;
+    while (multiNextArr <= target) {
+      const arr = multiNextArr;
+      const s = expovariate(MU);
+      // 独立盲选
+      const idx = Math.floor(Math.random() * 4);
+      const st1 = Math.max(arr, sepServersFree[idx]);
+      sepWaits += (st1 - arr);
+      sepServed++;
+      sepServersFree[idx] = st1 + s;
+      sepQueues[idx].push({ arr, start: st1, end: st1 + s });
+
+      // 蛇形单队 M/M/4
+      let best = 0;
+      for (let i = 1; i < 4; i++) if (poolServersFree[i] < poolServersFree[best]) best = i;
+      const st2 = Math.max(arr, poolServersFree[best]);
+      poolWaits += (st2 - arr);
+      poolServed++;
+      poolServersFree[best] = st2 + s;
+      poolQueue.push({ arr, start: st2, end: st2 + s, lane: best });
+
+      multiNextArr = arr + expovariate(lam);
+    }
+    simTime = target;
+    for (let i = 0; i < 4; i++) sepQueues[i] = sepQueues[i].filter(p => p.end > simTime);
+    poolQueue = poolQueue.filter(p => p.end > simTime);
+  }
+}
+
+function theoWaitSingle(r, m) {
+  const cv2 = m === 'D' ? 0 : (m === 'M' ? 1 : 2.25);
+  return (r / (1 - r)) * ((1 + cv2) / 2) * MEAN_S;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const W = cv.width, H = cv.height;
+
+  if (mode === 'single') {
+    // 上半区: 窗口与排队动画
+    ctx.fillStyle = '#121923';
+    ctx.fillRect(24, 20, W - 48, 175);
+    ctx.strokeStyle = '#222f3e';
+    ctx.strokeRect(24, 20, W - 48, 175);
+
+    ctx.fillStyle = '#8aa0b5';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('实时排队现场（绿色=常规单，橙色=长单/阻塞源）', 40, 44);
+
+    // 窗口台
+    const busy = singleQueue.some(p => p.start <= simTime && p.end > simTime);
+    ctx.fillStyle = busy ? 'rgba(232,122,79,0.22)' : 'rgba(125,211,200,0.18)';
+    ctx.strokeStyle = busy ? '#e87a4f' : '#7dd3c8';
+    ctx.lineWidth = 2;
+    ctx.fillRect(44, 72, 68, 86);
+    ctx.strokeRect(44, 72, 68, 86);
+    ctx.fillStyle = '#e6e4dd';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('服务台', 58, 118);
+
+    const waiting = singleQueue.filter(p => p.start > simTime);
+    ctx.fillStyle = '#9fb0c0';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(`当前排队: ${waiting.length} 人`, 44, 178);
+
+    // 正在服务
+    const cur = singleQueue.find(p => p.start <= simTime && p.end > simTime);
+    if (cur) {
+      ctx.fillStyle = cur.isLong ? '#e87a4f' : '#7dd3c8';
+      ctx.beginPath();
+      ctx.arc(135, 115, cur.isLong ? 11 : 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 排队人群（最多画 45 个，超出显示数字）
+    const maxDraw = Math.min(waiting.length, 46);
+    for (let i = 0; i < maxDraw; i++) {
+      const p = waiting[i];
+      const row = Math.floor(i / 23);
+      const col = i % 23;
+      const x = 175 + col * 29;
+      const y = 95 + row * 38;
+      ctx.fillStyle = p.isLong ? '#e87a4f' : '#5fa8d3';
+      ctx.beginPath();
+      ctx.arc(x, y, p.isLong ? 9 : 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (waiting.length > 46) {
+      ctx.fillStyle = '#e87a4f';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`+${waiting.length - 46} 人积压...`, W - 150, 178);
+    }
+
+    // 下半区: 利用率悬崖曲线
+    const gx = 76, gy = 232, gw = W - 110, gh = 240;
+    ctx.fillStyle = '#0e141c';
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeStyle = '#222f3e';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(gx, gy, gw, gh);
+
+    // 网格与 Y 轴 (0~80m)
+    const maxW = 80;
+    ctx.fillStyle = '#6f8499';
+    ctx.font = '11px sans-serif';
+    for (let yv = 0; yv <= 80; yv += 20) {
+      const yy = gy + gh - (yv / maxW) * gh;
+      ctx.strokeStyle = '#19222d';
+      ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
+      ctx.fillText(`${yv}m`, gx - 34, yy + 4);
+    }
+    for (let xv = 50; xv <= 95; xv += 5) {
+      const xx = gx + ((xv - 50) / 47) * gw;
+      ctx.fillText(`${xv}%`, xx - 10, gy + gh + 18);
+    }
+
+    // 绘制三条对比曲线 (D, M, H)
+    const specs = [
+      { m: 'D', c: '#5fa8d3', name: '恒定3m' },
+      { m: 'M', c: '#7dd3c8', name: '指数随机' },
+      { m: 'H', c: '#e87a4f', name: '长尾双峰' }
+    ];
+    specs.forEach(sp => {
+      ctx.strokeStyle = sp.c;
+      ctx.lineWidth = sp.m === vMode ? 3 : 1.3;
+      ctx.globalAlpha = sp.m === vMode ? 1 : 0.35;
+      ctx.beginPath();
+      for (let r = 0.50; r <= 0.965; r += 0.005) {
+        const w = Math.min(maxW, theoWaitSingle(r, sp.m));
+        const px = gx + ((r * 100 - 50) / 47) * gw;
+        const py = gy + gh - (w / maxW) * gh;
+        if (r === 0.50) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // 当前点
+    const curTheo = theoWaitSingle(rho, vMode);
+    const cx = gx + ((rho * 100 - 50) / 47) * gw;
+    const cy = gy + gh - (Math.min(maxW, curTheo) / maxW) * gh;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#e87a4f';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#e6e4dd';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`当前负荷 ${(rho*100).toFixed(0)}% · 理论等待 ${curTheo.toFixed(1)} 分钟`, Math.min(cx + 12, W - 260), Math.max(cy - 10, gy + 20));
+  } else {
+    // 4 窗口对比画面：左半边 4 个独立队列，右半边 1 条蛇形单队
+    const mid = W / 2;
+    ctx.strokeStyle = '#222f3e';
+    ctx.strokeRect(20, 20, mid - 30, H - 40);
+    ctx.strokeRect(mid + 10, 20, mid - 30, H - 40);
+
+    ctx.fillStyle = '#e87a4f';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('① 4 个各自排队窗口（盲选独立队）', 38, 48);
+
+    ctx.fillStyle = '#7dd3c8';
+    ctx.fillText('② 蛇形单队叫号（共享 4 个窗口）', mid + 28, 48);
+
+    // 画左边 4 条独立队
+    for (let i = 0; i < 4; i++) {
+      const y = 96 + i * 95;
+      const q = sepQueues[i];
+      const busy = q.some(p => p.start <= simTime);
+      ctx.fillStyle = busy ? 'rgba(232,122,79,0.2)' : 'rgba(125,211,200,0.12)';
+      ctx.strokeStyle = busy ? '#e87a4f' : '#3a4b5c';
+      ctx.fillRect(38, y - 18, 44, 36);
+      ctx.strokeRect(38, y - 18, 44, 36);
+      ctx.fillStyle = '#e6e4dd';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`窗${i+1}`, 48, y + 4);
+
+      const waitList = q.filter(p => p.start > simTime);
+      const drawN = Math.min(waitList.length, 15);
+      for (let j = 0; j < drawN; j++) {
+        ctx.fillStyle = '#e87a4f';
+        ctx.beginPath();
+        ctx.arc(105 + j * 21, y, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (waitList.length > 15) {
+        ctx.fillStyle = '#e87a4f';
+        ctx.fillText(`+${waitList.length - 15}`, 105 + 15 * 21, y + 4);
+      }
+    }
+
+    // 画右边 4 个共享窗口 + 1 条蛇形总队
+    for (let i = 0; i < 4; i++) {
+      const y = 96 + i * 95;
+      const busy = poolServersFree[i] > simTime;
+      ctx.fillStyle = busy ? 'rgba(125,211,200,0.22)' : 'rgba(255,255,255,0.05)';
+      ctx.strokeStyle = busy ? '#7dd3c8' : '#3a4b5c';
+      ctx.fillRect(mid + 28, y - 18, 44, 36);
+      ctx.strokeRect(mid + 28, y - 18, 44, 36);
+      ctx.fillStyle = '#e6e4dd';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`窗${i+1}`, mid + 38, y + 4);
+    }
+
+    const poolWait = poolQueue.filter(p => p.start > simTime);
+    ctx.fillStyle = '#9fb0c0';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(`蛇形公共总队 (${poolWait.length} 人等待)`, mid + 100, 100);
+    const drawP = Math.min(poolWait.length, 48);
+    for (let j = 0; j < drawP; j++) {
+      const row = Math.floor(j / 12);
+      const col = j % 12;
+      const px = mid + 108 + col * 24;
+      const py = 135 + row * 36;
+      ctx.fillStyle = '#7dd3c8';
+      ctx.beginPath();
+      ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function updateStats() {
+  if (mode === 'single') {
+    document.getElementById('k1').textContent = '当前负荷 ρ';
+    document.getElementById('v1').textContent = `${(rho * 100).toFixed(0)}%`;
+    document.getElementById('k2').textContent = '仿真实时平均等待';
+    document.getElementById('v2').textContent = servedCount ? `${(totalWait / servedCount).toFixed(1)} m` : '0.0 m';
+    document.getElementById('k3').textContent = '理论稳态预期';
+    document.getElementById('v3').textContent = `${theoWaitSingle(rho, vMode).toFixed(1)} m`;
+    document.getElementById('k4').textContent = '累计服务人数';
+    document.getElementById('v4').textContent = `${servedCount}`;
+  } else {
+    document.getElementById('k1').textContent = '独立队平均等待';
+    document.getElementById('v1').textContent = sepServed ? `${(sepWaits / sepServed).toFixed(1)} m` : '0.0 m';
+    document.getElementById('k2').textContent = '蛇形单队平均等待';
+    document.getElementById('v2').textContent = poolServed ? `${(poolWaits / poolServed).toFixed(1)} m` : '0.0 m';
+    document.getElementById('k3').textContent = '蛇形合并削峰降幅';
+    const r1 = sepServed ? sepWaits / sepServed : 0;
+    const r2 = poolServed ? poolWaits / poolServed : 0;
+    document.getElementById('v3').textContent = r1 > 0.1 ? `-${((1 - r2 / r1) * 100).toFixed(0)}%` : '计算中';
+    document.getElementById('k4').textContent = '累计服务人数';
+    document.getElementById('v4').textContent = `${poolServed}`;
+  }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (running) stepSim(dt * (speed / 60));
+  draw();
+  updateStats();
+  requestAnimationFrame(loop);
+}
+
+document.querySelectorAll('#modes .pill').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#modes .pill').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    mode = b.dataset.m;
+    document.getElementById('varRow').style.display = mode === 'single' ? 'block' : 'none';
+    resetSim();
+  };
+});
+
+document.querySelectorAll('#vars .pill').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#vars .pill').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    vMode = b.dataset.v;
+    document.getElementById('varVal').textContent = vMode === 'D' ? '恒定3.0m' : (vMode === 'M' ? '指数随机' : '长尾双峰');
+    resetSim();
+  };
+});
+
+document.getElementById('rhoSlider').oninput = e => {
+  rho = Number(e.target.value) / 100;
+  document.getElementById('rhoVal').textContent = `${e.target.value}%`;
+  resetSim();
+};
+
+document.getElementById('spdSlider').oninput = e => {
+  speed = Number(e.target.value);
+  document.getElementById('spdVal').textContent = `${speed}×`;
+};
+
+document.getElementById('toggleBtn').onclick = e => {
+  running = !running;
+  e.target.textContent = running ? '暂停' : '继续';
+};
+
+document.getElementById('resetBtn').onclick = resetSim;
+
+resetSim();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
