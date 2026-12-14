@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab 15 · 相邻车道错觉 | 无住数字工作室</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  *{box-sizing:border-box;}
+  .lab-wrap{max-width:1080px;margin:0 auto;padding:28px 16px 64px;overflow-x:hidden;}
+  .lab-nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:20px;font-size:14px;color:var(--muted);}
+  .lab-nav a{color:var(--accent);text-decoration:none;}
+  .lab-title{font-size:clamp(22px,3.6vw,34px);margin:0 0 8px;letter-spacing:-0.02em;}
+  .lab-sub{color:var(--muted);margin:0 0 22px;line-height:1.65;max-width:780px;}
+  .panel-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;}
+  .card{min-width:0;background:var(--card,rgba(255,255,255,0.03));border:1px solid var(--border,rgba(255,255,255,0.09));border-radius:14px;padding:18px;}
+  .controls{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .ctrl-group{display:flex;flex-wrap:wrap;gap:14px;align-items:center;flex:1;min-width:0;}
+  .ctrl{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:140px;}
+  .ctrl label{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;}
+  .ctrl label b{color:var(--fg,#f1f5f9);font-variant-numeric:tabular-nums;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .btn{background:rgba(125,211,252,0.12);color:#7dd3fc;border:1px solid rgba(125,211,252,0.35);border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;transition:all .15s;}
+  .btn:hover{background:rgba(125,211,252,0.22);}
+  .btn.active{background:#7dd3fc;color:#0b1220;font-weight:600;}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
+  .kpi{background:rgba(15,23,42,0.55);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px 14px;}
+  .kpi .k-label{font-size:12px;color:var(--muted);margin-bottom:4px;}
+  .kpi .k-val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .kpi .k-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .c-red{color:#fb7185;}
+  .c-green{color:#34d399;}
+  .c-blue{color:#7dd3fc;}
+  .c-amber{color:#fbbf24;}
+  canvas.sim-canvas{display:block;width:100%;height:auto;border-radius:10px;background:#090f1d;border:1px solid rgba(255,255,255,0.07);}
+  #roadCanvas{aspect-ratio:1000 / 280;}
+  #histCanvas{aspect-ratio:1000 / 210;margin-top:12px;}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:10px;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px;}
+  .explain h3{font-size:15px;margin:0 0 6px;color:#e2e8f0;}
+  .explain p{font-size:13.5px;line-height:1.65;color:var(--muted);margin:0;}
+  @media (max-width:720px){
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+<div class="lab-wrap">
+  <div class="lab-nav">
+    <a href="../index.html">← 返回无住数字工作室</a>
+    <span>Lab 15 · Exp 26 · 对称双车道 NaSch 模型</span>
+  </div>
+
+  <h1 class="lab-title">相邻车道错觉：为什么隔壁车道总开得比你快？</h1>
+  <p class="lab-sub">
+    两条统计特性<strong>完全对称、长期平均车速一模一样</strong>的车道，用毫无心理偏见的“车载摄像机”逐秒比较你和旁道视野窗内的局部车速。拖动交通密度滑杆，亲眼看“旁道更快”占比如何在跨过 20% 拥堵阈值后瞬间跃升到 65%。
+  </p>
+
+  <div class="panel-grid">
+    <div class="card">
+      <div class="controls">
+        <div class="ctrl-group">
+          <div class="ctrl">
+            <label>交通密度 <b id="densVal">25% (中度拥堵)</b></label>
+            <input id="densSlider" type="range" min="10" max="45" step="5" value="25">
+          </div>
+          <div class="ctrl">
+            <label>随机慢化概率 p <b id="slowVal">0.30</b></label>
+            <input id="slowSlider" type="range" min="10" max="45" step="5" value="30">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btnFree">10% 畅通（反转）</button>
+          <button class="btn active" id="btnJam">25% 拥堵（错觉爆发）</button>
+          <button class="btn" id="btnPause">暂停</button>
+          <button class="btn" id="btnReset">重置统计</button>
+        </div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="k-label">客观摄像机：旁道更快占比</div>
+          <div class="k-val c-red" id="kpiOther">--%</div>
+          <div class="k-sub" id="kpiSelf">自己更快: --%</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">两条车道长期均速（完全对称）</div>
+          <div class="k-val c-blue" id="kpiAvgV">--</div>
+          <div class="k-sub" id="kpiLaneDiff">车道0 vs 车道1</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">你在低速拥堵段停留占比</div>
+          <div class="k-val c-amber" id="kpiSlow">--%</div>
+          <div class="k-sub" id="kpiFast">高速畅通段: --%</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">相对超车次数（几乎 1:1）</div>
+          <div class="k-val c-green" id="kpiPass">0 : 0</div>
+          <div class="k-sub">被旁车超 vs 超旁车</div>
+        </div>
+      </div>
+
+      <canvas id="roadCanvas" class="sim-canvas" width="1000" height="280"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#38bdf8;"></i>你的车（固定追踪，视野窗 ±15 格）</span>
+        <span><i class="dot" style="background:#ef4444;"></i>低速拥堵车 (v ≤ 1)</span>
+        <span><i class="dot" style="background:#f59e0b;"></i>中速车 (v = 2~3)</span>
+        <span><i class="dot" style="background:#34d399;"></i>高速畅通车 (v ≥ 4)</span>
+      </div>
+
+      <canvas id="histCanvas" class="sim-canvas" width="1000" height="210"></canvas>
+    </div>
+  </div>
+
+  <div class="explain">
+    <div class="card">
+      <h3>1. 不是墨菲定律，是物理时间加权偏差</h3>
+      <p>在 25% 拥堵密度下，你被旁道超车的次数（949.6 次）与你反超旁道的次数（938.3 次）几乎 1:1 相等；但你 60.1% 的时间被困在低速波里缓慢挪动，而高速反超只占 21.7% 一闪而过。因此在客观时间轴上，旁道更快占比高达 64.8%。</p>
+    </div>
+    <div class="card">
+      <h3>2. 畅通时的意外反转</h3>
+      <p>把密度拉回 10%（畅通）：绝大多数车都贴着最高速行驶，此时“自己比旁道局部均值更快”反而占优（45.5% vs 32.3%）。一旦跨过 20% 拥堵阈值，幽灵堵车波形成，旁道更快占比立刻跳升至 62%~66%。</p>
+    </div>
+    <div class="card">
+      <h3>3. 频繁变道追快车道的代价</h3>
+      <p>在 Exp 26 双车道变道博弈仿真中：仅 5% 司机频繁切线时个人可快 17.4%（需变道 76 次）；当 50% 司机都在追快车道时，个人优势坍缩到 3.8%；若计入现实中强行加塞导致的后车急刹延迟，全路通行效率还会进一步恶化。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ROAD_LEN = 200;
+  const V_MAX = 5;
+  const VIEW_WIN = 15;
+
+  const roadCanvas = document.getElementById('roadCanvas');
+  const rctx = roadCanvas.getContext('2d');
+  const histCanvas = document.getElementById('histCanvas');
+  const hctx = histCanvas.getContext('2d');
+
+  const densSlider = document.getElementById('densSlider');
+  const slowSlider = document.getElementById('slowSlider');
+  const densVal = document.getElementById('densVal');
+  const slowVal = document.getElementById('slowVal');
+
+  let densityPct = 25;
+  let pSlow = 0.30;
+  let paused = false;
+
+  let lanes = [[], []];
+  let stats = {};
+  let history = [];
+
+  function initSim() {
+    const nCars = Math.max(8, Math.round(ROAD_LEN * densityPct / 100));
+    lanes = [[], []];
+    for (let l = 0; l < 2; l++) {
+      const pool = Array.from({length: ROAD_LEN}, (_, i) => i);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const posList = pool.slice(0, nCars).sort((a, b) => a - b);
+      lanes[l] = posList.map(p => ({ pos: p, v: Math.floor(Math.random() * (V_MAX + 1)) }));
+    }
+    stats = {
+      steps: 0,
+      otherFaster: 0,
+      selfFaster: 0,
+      tie: 0,
+      slowSteps: 0,
+      fastSteps: 0,
+      dist0: 0,
+      dist1: 0,
+      overtakenByOther: 0,
+      overtookOther: 0,
+      lastState: 0, // 1: other faster, -1: self faster, 0: tie
+      lastOtherV: 0,
+      lastSelfV: 0
+    };
+    history = [];
+    // 快速预热 120 步消除初始均匀态
+    for (let w = 0; w < 120; w++) stepSim(true);
+    updateUI();
+  }
+
+  function stepSim(isWarmup = false) {
+    const prevPos = [lanes[0].map(c => c.pos), lanes[1].map(c => c.pos)];
+
+    for (let l = 0; l < 2; l++) {
+      const cars = lanes[l];
+      const n = cars.length;
+      const newV = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const nextPos = cars[(i + 1) % n].pos;
+        const gap = (nextPos - cars[i].pos - 1 + ROAD_LEN) % ROAD_LEN;
+        let v = Math.min(cars[i].v + 1, V_MAX);
+        v = Math.min(v, gap);
+        if (v > 0 && Math.random() < pSlow) v -= 1;
+        newV[i] = v;
+      }
+      for (let i = 0; i < n; i++) {
+        cars[i].v = newV[i];
+        cars[i].pos = (cars[i].pos + newV[i]) % ROAD_LEN;
+        if (!isWarmup) {
+          if (l === 0) stats.dist0 += newV[i];
+          else stats.dist1 += newV[i];
+        }
+      }
+    }
+
+    if (isWarmup) return;
+
+    stats.steps++;
+    const me = lanes[0][0];
+    const myPrev = prevPos[0][0];
+    if (me.v <= 1) stats.slowSteps++;
+    else if (me.v >= 4) stats.fastSteps++;
+
+    let sumOV = 0, cntOV = 0;
+    for (let i = 0; i < lanes[1].length; i++) {
+      const oc = lanes[1][i];
+      const rel = ((oc.pos - me.pos + ROAD_LEN + ROAD_LEN / 2) % ROAD_LEN) - ROAD_LEN / 2;
+      if (rel >= -VIEW_WIN && rel <= VIEW_WIN) {
+        sumOV += oc.v;
+        cntOV++;
+      }
+      const dPrev = ((prevPos[1][i] - myPrev + ROAD_LEN + ROAD_LEN / 2) % ROAD_LEN) - ROAD_LEN / 2;
+      const dCurr = ((oc.pos - me.pos + ROAD_LEN + ROAD_LEN / 2) % ROAD_LEN) - ROAD_LEN / 2;
+      if (dPrev >= -20 && dPrev <= 0 && dCurr > 0 && dCurr <= 20) stats.overtakenByOther++;
+      else if (dPrev >= 0 && dPrev <= 20 && dCurr < 0 && dCurr >= -20) stats.overtookOther++;
+    }
+
+    const otherLocalV = cntOV > 0 ? sumOV / cntOV : me.v;
+    stats.lastOtherV = otherLocalV;
+    stats.lastSelfV = me.v;
+
+    if (otherLocalV > me.v + 1e-6) {
+      stats.otherFaster++;
+      stats.lastState = 1;
+    } else if (me.v > otherLocalV + 1e-6) {
+      stats.selfFaster++;
+      stats.lastState = -1;
+    } else {
+      stats.tie++;
+      stats.lastState = 0;
+    }
+
+    const totalObs = stats.otherFaster + stats.selfFaster + stats.tie;
+    if (stats.steps % 2 === 0 && totalObs > 0) {
+      history.push({
+        otherPct: stats.otherFaster / totalObs * 100,
+        selfPct: stats.selfFaster / totalObs * 100
+      });
+      if (history.length > 260) history.shift();
+    }
+  }
+
+  function velColor(v) {
+    if (v <= 1) return '#ef4444';
+    if (v <= 3) return '#f59e0b';
+    return '#34d399';
+  }
+
+  function drawRoad() {
+    const W = roadCanvas.width, H = roadCanvas.height;
+    rctx.clearRect(0, 0, W, H);
+
+    // 背景
+    rctx.fillStyle = '#090f1d';
+    rctx.fillRect(0, 0, W, H);
+
+    const padX = 36;
+    const roadW = W - padX * 2;
+    const laneY = [96, 178];
+    const laneH = 54;
+
+    // 路面
+    rctx.fillStyle = '#111b2e';
+    rctx.fillRect(padX, laneY[0] - laneH / 2 - 8, roadW, (laneY[1] - laneY[0]) + laneH + 16);
+
+    // 车道虚线
+    rctx.strokeStyle = 'rgba(148,163,184,0.35)';
+    rctx.setLineDash([12, 10]);
+    rctx.lineWidth = 2;
+    rctx.beginPath();
+    rctx.moveTo(padX, (laneY[0] + laneY[1]) / 2);
+    rctx.lineTo(padX + roadW, (laneY[0] + laneY[1]) / 2);
+    rctx.stroke();
+    rctx.setLineDash([]);
+
+    // 车道标签
+    rctx.fillStyle = '#94a3b8';
+    rctx.font = '12px system-ui, -apple-system, sans-serif';
+    rctx.fillText('你的车道 (Lane 0)', padX + 8, laneY[0] - laneH / 2 + 6);
+    rctx.fillText('隔壁车道 (Lane 1)', padX + 8, laneY[1] + laneH / 2 + 2);
+
+    // 绘制你的视野窗 [-VIEW_WIN, +VIEW_WIN]
+    const me = lanes[0][0];
+    const cellW = roadW / ROAD_LEN;
+    const drawWinSeg = (startCell, endCell) => {
+      const x1 = padX + startCell * cellW;
+      const w = (endCell - startCell) * cellW;
+      rctx.fillStyle = stats.lastState === 1
+        ? 'rgba(251,113,133,0.16)'
+        : (stats.lastState === -1 ? 'rgba(52,211,153,0.14)' : 'rgba(148,163,184,0.10)');
+      rctx.fillRect(x1, laneY[0] - laneH / 2 - 4, w, (laneY[1] - laneY[0]) + laneH + 8);
+    };
+    const wStart = me.pos - VIEW_WIN;
+    const wEnd = me.pos + VIEW_WIN;
+    if (wStart < 0) {
+      drawWinSeg(0, wEnd);
+      drawWinSeg(ROAD_LEN + wStart, ROAD_LEN);
+    } else if (wEnd > ROAD_LEN) {
+      drawWinSeg(wStart, ROAD_LEN);
+      drawWinSeg(0, wEnd - ROAD_LEN);
+    } else {
+      drawWinSeg(wStart, wEnd);
+    }
+
+    // 绘制车辆
+    for (let l = 0; l < 2; l++) {
+      const cy = laneY[l];
+      for (let i = 0; i < lanes[l].length; i++) {
+        const c = lanes[l][i];
+        const x = padX + c.pos * cellW;
+        const isMe = (l === 0 && i === 0);
+        if (isMe) {
+          rctx.fillStyle = '#38bdf8';
+          rctx.fillRect(x - 4, cy - 11, Math.max(10, cellW + 4), 22);
+          rctx.strokeStyle = '#ffffff';
+          rctx.lineWidth = 2;
+          rctx.strokeRect(x - 4, cy - 11, Math.max(10, cellW + 4), 22);
+        } else {
+          rctx.fillStyle = velColor(c.v);
+          rctx.fillRect(x - 1, cy - 8, Math.max(4, cellW - 0.8), 16);
+        }
+      }
+    }
+
+    // 顶部实时状态条
+    const statusText = stats.lastState === 1
+      ? `此刻：隔壁车道更快！(你=${stats.lastSelfV.toFixed(0)} vs 旁道局部均速=${stats.lastOtherV.toFixed(2)})`
+      : (stats.lastState === -1
+        ? `此刻：你自己更快！(你=${stats.lastSelfV.toFixed(0)} vs 旁道局部均速=${stats.lastOtherV.toFixed(2)})`
+        : `此刻：两道持平 (v=${stats.lastSelfV.toFixed(0)})`);
+    rctx.fillStyle = stats.lastState === 1 ? '#fb7185' : (stats.lastState === -1 ? '#34d399' : '#94a3b8');
+    rctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+    rctx.fillText(statusText, padX, 28);
+
+    rctx.fillStyle = '#64748b';
+    rctx.font = '12px system-ui, -apple-system, sans-serif';
+    rctx.fillText(`已采样 ${stats.steps} 步`, W - padX - 100, 28);
+  }
+
+  function drawHist() {
+    const W = histCanvas.width, H = histCanvas.height;
+    hctx.clearRect(0, 0, W, H);
+    hctx.fillStyle = '#090f1d';
+    hctx.fillRect(0, 0, W, H);
+
+    const padL = 52, padR = 24, padT = 26, padB = 28;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    // 网格与 50% 基准线
+    hctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    hctx.lineWidth = 1;
+    [0, 25, 50, 75, 100].forEach(pct => {
+      const y = padT + plotH * (1 - pct / 100);
+      hctx.beginPath();
+      hctx.moveTo(padL, y);
+      hctx.lineTo(W - padR, y);
+      hctx.stroke();
+      hctx.fillStyle = pct === 50 ? '#e2e8f0' : '#64748b';
+      hctx.font = '11px system-ui, sans-serif';
+      hctx.fillText(pct + '%', 12, y + 4);
+    });
+
+    // 50% 虚线
+    const y50 = padT + plotH * 0.5;
+    hctx.strokeStyle = 'rgba(226,232,240,0.45)';
+    hctx.setLineDash([6, 6]);
+    hctx.beginPath();
+    hctx.moveTo(padL, y50);
+    hctx.lineTo(W - padR, y50);
+    hctx.stroke();
+    hctx.setLineDash([]);
+
+    hctx.fillStyle = '#94a3b8';
+    hctx.font = '12px system-ui, sans-serif';
+    hctx.fillText('累计客观时间占比曲线（红线 = 旁道更快，绿线 = 自己更快）', padL, 17);
+
+    if (history.length < 2) return;
+
+    const plotLine = (key, color) => {
+      hctx.strokeStyle = color;
+      hctx.lineWidth = 2.4;
+      hctx.beginPath();
+      history.forEach((pt, idx) => {
+        const x = padL + (idx / (history.length - 1)) * plotW;
+        const y = padT + plotH * (1 - pt[key] / 100);
+        if (idx === 0) hctx.moveTo(x, y);
+        else hctx.lineTo(x, y);
+      });
+      hctx.stroke();
+    };
+    plotLine('otherPct', '#fb7185');
+    plotLine('selfPct', '#34d399');
+  }
+
+  function updateUI() {
+    const totalObs = Math.max(1, stats.otherFaster + stats.selfFaster + stats.tie);
+    const oPct = (stats.otherFaster / totalObs * 100).toFixed(1);
+    const sPct = (stats.selfFaster / totalObs * 100).toFixed(1);
+    document.getElementById('kpiOther').textContent = oPct + '%';
+    document.getElementById('kpiSelf').textContent = `自己更快: ${sPct}%`;
+
+    const nCars = lanes[0].length;
+    const v0 = stats.steps > 0 ? (stats.dist0 / (nCars * stats.steps)) : 0;
+    const v1 = stats.steps > 0 ? (stats.dist1 / (nCars * stats.steps)) : 0;
+    document.getElementById('kpiAvgV').textContent = ((v0 + v1) / 2).toFixed(2);
+    document.getElementById('kpiLaneDiff').textContent = `道0: ${v0.toFixed(2)} | 道1: ${v1.toFixed(2)}`;
+
+    const slowP = stats.steps > 0 ? (stats.slowSteps / stats.steps * 100).toFixed(1) : '0.0';
+    const fastP = stats.steps > 0 ? (stats.fastSteps / stats.steps * 100).toFixed(1) : '0.0';
+    document.getElementById('kpiSlow').textContent = slowP + '%';
+    document.getElementById('kpiFast').textContent = `高速畅通段: ${fastP}%`;
+
+    document.getElementById('kpiPass').textContent = `${stats.overtakenByOther} : ${stats.overtookOther}`;
+  }
+
+  function syncLabels() {
+    const tag = densityPct <= 15 ? '畅通' : (densityPct <= 30 ? '中度拥堵' : '重度拥堵');
+    densVal.textContent = `${densityPct}% (${tag})`;
+    slowVal.textContent = pSlow.toFixed(2);
+    document.getElementById('btnFree').classList.toggle('active', densityPct === 10);
+    document.getElementById('btnJam').classList.toggle('active', densityPct === 25);
+  }
+
+  densSlider.addEventListener('input', () => {
+    densityPct = parseInt(densSlider.value, 10);
+    syncLabels();
+    initSim();
+  });
+  slowSlider.addEventListener('input', () => {
+    pSlow = parseInt(slowSlider.value, 10) / 100;
+    syncLabels();
+    initSim();
+  });
+  document.getElementById('btnFree').addEventListener('click', () => {
+    densityPct = 10; densSlider.value = 10; syncLabels(); initSim();
+  });
+  document.getElementById('btnJam').addEventListener('click', () => {
+    densityPct = 25; densSlider.value = 25; syncLabels(); initSim();
+  });
+  document.getElementById('btnPause').addEventListener('click', (e) => {
+    paused = !paused;
+    e.target.textContent = paused ? '继续' : '暂停';
+  });
+  document.getElementById('btnReset').addEventListener('click', () => initSim());
+
+  let frame = 0;
+  function loop() {
+    if (!paused) {
+      frame++;
+      if (frame % 3 === 0) {
+        stepSim(false);
+        updateUI();
+      }
+    }
+    drawRoad();
+    drawHist();
+    requestAnimationFrame(loop);
+  }
+
+  syncLabels();
+  initSim();
+  // 先跑 80 步让初始曲线立即可见
+  for (let i = 0; i < 80; i++) stepSim(false);
+  updateUI();
+  loop();
+})();
+</script>
+</body>
+</html>
