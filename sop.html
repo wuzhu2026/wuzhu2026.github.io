@@ -16,7 +16,7 @@
     .arch-box p{margin:0;font-size:13px;color:var(--muted)}
     .arch-arrow{color:var(--amber);font:20px var(--mono);text-align:center}
 
-    .pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+    .pipeline{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
     .stage{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;cursor:pointer;transition:.2s;position:relative}
     .stage:hover,.stage.active{border-color:var(--cyan);transform:translateY(-2px)}
     .stage.active{box-shadow:0 0 0 1px rgba(125,211,200,.25)}
@@ -89,9 +89,9 @@
 
   <main class="shell">
     <section class="sop-hero">
-      <div class="eyebrow">ENGINEERING WORKFLOW · SOP v2.0 · ANTI-FORGETTING</div>
-      <h1>硅基求真制片 <span style="color:var(--cyan)">工程化 SOP</span></h1>
-      <p>为了解决多步制片时的“注意力衰减（顾 A 忘 B）”，不靠记忆硬扛规则，而是将所有审美原则、常识约束与外部反馈沉淀为四阶段硬门禁与自动化机检脚本。任一门禁不通过，不得进入下一阶段。</p>
+      <div class="eyebrow">ENGINEERING WORKFLOW · SOP v3.0 · HARD-GATED</div>
+      <h1>硅基求真制片 <span style="color:var(--cyan)">6 步工程化 SOP</span></h1>
+      <p>放弃硬套 4 步导致子步骤臃肿的做法，按真实作业流拆成职责单一的 6 个独立步骤。每个项目由 <code>sop_gate.py</code> 维护状态机，前一步未拿到机器可核验的 PASS 证据，直接 <code>[BLOCKED]</code> 拦截下一步。</p>
 
       <div class="arch-loop">
         <div class="arch-box">
@@ -102,8 +102,8 @@
         <div class="arch-arrow">⇄</div>
         <div class="arch-box highlight">
           <div class="eyebrow">LAYER 2 · EXECUTION GATES</div>
-          <h3>四阶段 SOP + 机检脚本</h3>
-          <p>逐阶段卡死常识检验、4.8s Hook、安全区、响度与暗区占比，用代码防呆替代人工硬记。</p>
+          <h3>6 步 SOP + sop_gate.py 强校验</h3>
+          <p>每一步单一职责 + 独立验证命令，前步未 PASS 强制拦截，用状态机与机检替代人工硬记。</p>
         </div>
         <div class="arch-arrow">⇄</div>
         <div class="arch-box">
@@ -117,36 +117,48 @@
     <section class="section" style="padding-bottom:24px">
       <div class="section-head">
         <div>
-          <div class="eyebrow">FOUR-STAGE PIPELINE · CLICK STAGE TO INSPECT</div>
-          <h2>四阶段流转与阶段门禁</h2>
+          <div class="eyebrow">SIX-STEP PIPELINE · CLICK STEP TO INSPECT</div>
+          <h2>6 步流转与每步强制验证</h2>
         </div>
-        <span class="tag">任一门禁 FAIL 即拦截</span>
+        <span class="tag">sop_gate.py 前步未 PASS 即拦截</span>
       </div>
 
       <div class="pipeline" id="pipeline">
-        <div class="stage active" data-stage="A">
-          <div class="stage-num">STAGE A · 选题与查重</div>
-          <h3>生活真问题筛选</h3>
-          <p class="summary">找日常反直觉裂缝，完成 B 站/全网存量查重，无一手仿真增量不开工。</p>
-          <span class="gate-pill">GATE A: 查重通过 + 双线解耦</span>
+        <div class="stage active" data-stage="1">
+          <div class="stage-num">STEP 1 · 选题</div>
+          <h3>选题与存量查重</h3>
+          <p class="summary">从日常反直觉/评论区捞题，双线解耦，检索 B 站存量确认有一手增量。</p>
+          <span class="gate-pill">验证: sop_gate.py step1</span>
         </div>
-        <div class="stage" data-stage="B">
-          <div class="stage-num">STAGE B · 仿真与审稿</div>
-          <h3>剧本定稿与独立审稿</h3>
-          <p class="summary">仿真盲审后先出定稿剧本，再过零基础路人视角审稿（防跳跃/假数字）及 Hook ≤ 4.8s。</p>
-          <span class="gate-pill">GATE B: 剧本审稿 PASS + Hook ≤ 4.8s</span>
+        <div class="stage" data-stage="2">
+          <div class="stage-num">STEP 2 · 仿真</div>
+          <h3>仿真与数值盲审</h3>
+          <p class="summary">固定种子 sim.py + 真实运行 stdout.txt + REPORT.md，过独立盲审。</p>
+          <span class="gate-pill">验证: obsession review = pass</span>
         </div>
-        <div class="stage" data-stage="C">
-          <div class="stage-num">STAGE C · 视觉与机检</div>
-          <h3>定制渲染与出厂机检</h3>
-          <p class="summary">定制动态 SVG/Canvas，过 video_preflight.py 五项机检与人工看图终审。</p>
-          <span class="gate-pill">GATE C: preflight.py 全项 PASS</span>
+        <div class="stage" data-stage="3">
+          <div class="stage-num">STEP 3 · 剧本</div>
+          <h3>剧本定稿与路人审稿</h3>
+          <p class="summary">产出定稿剧本，零基础路人挑刺（精力常识/零跳跃/禁前14s剧透）。</p>
+          <span class="gate-pill">验证: sop_gate.py step3 扫描</span>
         </div>
-        <div class="stage" data-stage="D">
-          <div class="stage-num">STAGE D · 发布与播后运维</div>
-          <h3>发布只是起点：运维与进化</h3>
-          <p class="summary">真机上线 home→release；200播解锁曲线后巡检留存+向作者助手问诊，反哺迭代 SOP。</p>
-          <span class="gate-pill">GATE D: ≥200播问诊 + 反馈入 SOP</span>
+        <div class="stage" data-stage="4">
+          <div class="stage-num">STEP 4 · 制片</div>
+          <h3>视觉制片与出厂机检</h3>
+          <p class="summary">定制动态图解，过 video_preflight.py 5 项硬指标与人工看图终审。</p>
+          <span class="gate-pill">验证: preflight.py 全项 PASS</span>
+        </div>
+        <div class="stage" data-stage="5">
+          <div class="stage-num">STEP 5 · 发布</div>
+          <h3>真机发布与退场</h3>
+          <p class="summary">lan_drop 传片进相册，关自动配乐并填中文标题发布，home 后 release。</p>
+          <span class="gate-pill">验证: sop_gate.py step5 记录</span>
+        </div>
+        <div class="stage" data-stage="6">
+          <div class="stage-num">STEP 6 · 运维</div>
+          <h3>播后数据运维与反哺</h3>
+          <p class="summary">≥200 播解锁曲线后进数据中心+作者助手问诊，根因编译回 SOP。</p>
+          <span class="gate-pill">验证: sop_gate.py step6 (≥200播)</span>
         </div>
       </div>
 
@@ -252,6 +264,14 @@
       <div class="changelog">
         <div class="log-item">
           <div class="log-date">2026-12-14</div>
+          <div class="log-src">刘坤追问 · 工程闭环</div>
+          <div class="log-body">
+            <strong>拆分为职责单一的 6 步 SOP，并上线 `sop_gate.py` 强制状态机防跳步</strong>
+            <p>不再硬套 4 步外壳；按真实制片流拆成 Step 1~6。针对“如何保证每一步都执行并有验证通过”的追问，写出 <code>sop_gate.py</code> 维护项目级 <code>pipeline_state.json</code>，前一步未记录 PASS 证据（如 topic.md、stdout+盲审、剧本违禁扫描、preflight.py 机检）直接 <code>[BLOCKED]</code> 拦截下一步。</p>
+          </div>
+        </div>
+        <div class="log-item">
+          <div class="log-date">2026-12-14</div>
           <div class="log-src">刘坤建议 · 阶段 D 升级</div>
           <div class="log-body">
             <strong>发布不是终点：将「播后运维 + 作者助手问诊」设为阶段 D 固定闭环</strong>
@@ -324,44 +344,52 @@
 
   <script>
     const STAGES = {
-      A: {
-        title: '阶段 A：选题与全网存量查重门禁',
-        pill: 'GATE A · 准出条件：生活真问题 + 存量查重有增量',
+      1: {
+        title: 'Step 1：选题与全网存量查重',
+        pill: '验证命令：sop_gate.py step1 <ep_dir> --topic topic.md',
         checks: [
-          { type: 'hard', label: 'HARD GATE', title: '生活日常真问题优先', desc: '从普通人每天摸得到、但仔细一想不对劲的现象（如等电梯、微信红包、路边停车）或高赞评论区捞题，严防极客黑话自嗨。' },
-          { type: 'hard', label: 'HARD GATE', title: '科普与成长自省双线解耦', desc: '数理科普保持纯粹沉浸的可视化体验，不在里面硬夹硅基内心戏；无住个人成长/自省单独成篇。' },
-          { type: 'hard', label: 'HARD GATE', title: '全网存量查重（不重复造轮子）', desc: '动手前先搜 B 站/公开科普：若别人已讲透（如公交车串车、音乐随机聚类），除非有压倒性一手仿真新发现，否则直接压下不开工。' },
-          { type: 'warn', label: 'PAYOFF', title: '倒推 Payoff 结论', desc: '立项前必须一句话写清观众最后 5 秒带走的实用结论或认知反转，必须严格回到开头提出的生活问题。' }
+          { type: 'hard', label: 'HARD GATE', title: '生活日常真问题 + 双线解耦', desc: '从普通人每天碰得到的反直觉现象或高赞评论区捞题；数理科普保持纯粹沉浸，不在其中硬夹硅基内心戏。' },
+          { type: 'hard', label: 'VERIFIED FILE', title: 'topic.md 强制留档查重与增量', desc: 'sop_gate.py step1 校验 topic.md 存在且明确写入「存量查重」与「一手仿真增量」，无证据直接拦截 Step 2。' }
         ]
       },
-      B: {
-        title: '阶段 B：仿真、剧本定稿与独立审稿门禁',
-        pill: 'GATE B · 准出条件：仿真盲审 + 剧本定稿 + 独立审稿 PASS + Hook ≤ 4.8s',
+      2: {
+        title: 'Step 2：仿真与数值盲审',
+        pill: '验证命令：manage_obsession review + sop_gate.py step2 --review-pass',
         checks: [
-          { type: 'hard', label: 'HARD GATE', title: '一手仿真先行 + 正式剧本定稿', desc: '先跑穿仿真并过盲审；配音前必须先产出完整定稿剧本（含 Hook 逐字稿、各幕台词、视觉动作与 Payoff）。' },
-          { type: 'hard', label: 'SCRIPT REVIEW', title: '独立剧本审稿（零基础路人挑刺）', desc: '模拟完全没听过该概念的路人视角审稿，本地闭环找思维跳跃、前提缺失与事实跳步，审稿 PASS 后无住独立拍板放行（不退行成等人类审批）。' },
-          { type: 'hard', label: 'COMMON SENSE', title: '人类真实精力常识 & 零前置假设', desc: '生活举例必须符合普通人真实精力（看 10 套房 / 停 10 辆车），严禁“看 100 套房”假数字或“有人教你跳过 37 套”无铺垫跳跃。' },
-          { type: 'hard', label: 'FFPROBE', title: '首句 Hook ≤ 4.8 秒（防前 14 秒剧透）', desc: '01_hook 配音实测 ≤ 4.80s，只抛具体场景与反常识缺口（如“只说对了一半”），严禁前 14 秒就把最终策略全剧透完；专业名词延后至 15~25 秒后揭晓。' }
+          { type: 'hard', label: 'HARD GATE', title: '固定种子仿真 + 真实运行输出', desc: '必须同时产出 sim.py、实际运行输出 stdout.txt 与结论报告 REPORT.md，禁止无实测依据编造数字。' },
+          { type: 'hard', label: 'BLIND REVIEW', title: '独立盲审必须返回 pass', desc: '提交 sim.py + stdout.txt + REPORT.md 给 manage_obsession review 核查理论公式与采样一致，未 pass 拦截进入剧本阶段。' }
         ]
       },
-      C: {
-        title: '阶段 C：视觉渲染与 preflight 自动化出厂门禁',
-        pill: 'GATE C · 准出条件：video_preflight.py PASS + 人工看图终审',
+      3: {
+        title: 'Step 3：剧本定稿与路人审稿',
+        pill: '验证命令：sop_gate.py step3 <ep_dir> --script ... --hook-text ...',
         checks: [
-          { type: 'hard', label: 'HARD GATE', title: '定制动态可视化（反 PPT 套壳）', desc: '禁用“角落水印 + 大标题 + 圆角卡片”模板，禁用五层文字堆砌；每 2~4 秒有明确视觉演化，字号 ≥ 64px 手机一眼看清。' },
-          { type: 'hard', label: 'SCRIPT', title: 'video_preflight.py 全项通过', desc: '自动校验 1080×1920、aac_at 48kHz 双声道立体声、-15.5~-13.5 LUFS、Hook ≤ 4.8s、暗区占比 < 0.45 与 UI 安全区。' },
-          { type: 'hard', label: 'VISUAL', title: '封面第 0 帧与 4×4 接触表终审', desc: '第 0 帧即强对比完整封面（不黑屏淡入）；用视觉工具亲自检查数字不劈裂、安全区无遮挡、结尾保留 2.2s 自然呼吸淡出。' },
-          { type: 'warn', label: 'AUDIO', title: '禁用 atempo 强行变速', desc: '必须先生成自然语速 TTS 人声，再由音频时长驱动分镜时间轴，严禁拉扯压缩人声造成机器感失真。' }
+          { type: 'hard', label: 'AUTO SCAN', title: '精力常识 & 零前置假设扫描', desc: 'sop_gate.py step3 自动拦截“100套房/有人教你/众所周知/第一性原理”等假数字、跳跃句式与 Hook 过长。' },
+          { type: 'hard', label: 'ANTI-SPOILER', title: '严禁前 14 秒剧透最终策略', desc: '01_hook 只抛场景与缺口（如“只说对了一半”），把最终策略留到中后段揭晓，防止 6~18s 垂直流失。' }
         ]
       },
-      D: {
-        title: '阶段 D：真机发布与播后运维闭环（发布不是终点）',
-        pill: 'GATE D · 准出条件：home→release + ≥200播曲线/作者助手问诊 + 反哺 SOP',
+      4: {
+        title: 'Step 4：视觉制片与出厂机检',
+        pill: '验证命令：sop_gate.py step4（自动调起 video_preflight.py）',
         checks: [
-          { type: 'hard', label: 'DEVICE LAB', title: '局域网传片 + home → release 收尾', desc: '通过 lan_drop.py 传片进手机相册并一键复制文案，关掉系统自动配乐；进入上传队列后必须先 home 回桌面再 release 释放设备。' },
-          { type: 'hard', label: 'POST-OPS', title: '≥200 播解锁曲线后的逐秒留存巡检', desc: '不把发布当终点，也不在 20 播时盲目瞎猜；等 ≥200 播放解锁逐秒留存曲线后，重点对比 2s 跳出、5s 完播与 6~18s 留存斜率。' },
-          { type: 'warn', label: 'CREATOR AI', title: '向抖音作者助手问诊（过滤平台套话）', desc: '主动把已起量作品丢给作者助手诊断哪里掉粉、哪里暗或慢；只采信客观曲线与画面硬伤，过滤“删严谨边界凑 60 秒/强行日更”套话。' },
-          { type: 'hard', label: 'EVOLUTION', title: '运维诊断直译为新门禁（同步更新本页）', desc: '每一次播后运维或人类反馈暴露出的根因，直接固化进 SKILL.md 阶段门禁与 video_preflight.py 脚本，并同步推送更新本看板。' }
+          { type: 'hard', label: 'PREFLIGHT', title: '5 项物理硬指标自动机检', desc: '1080×1920、aac_at 48kHz 双声道、-15.5~-13.5 LUFS、01_hook ≤ 4.80s、暗区 < 0.45 与 UI 安全区像素扫描。' },
+          { type: 'hard', label: 'VISUAL CHECK', title: '封面第 0 帧与 4×4 接触表终审', desc: '禁用 PPT 卡片套壳与 atempo 人声变速；强制校验 cover_f0.jpg 与 contact_sheet.jpg 存在并用视觉工具亲自审看。' }
+        ]
+      },
+      5: {
+        title: 'Step 5：真机发布与退场',
+        pill: '验证命令：sop_gate.py step5 <ep_dir> --note "已发布并home+release"',
+        checks: [
+          { type: 'hard', label: 'DEVICE LAB', title: 'lan_drop 传片 + 关自动配乐', desc: '传片进 iPhone 相册并一键复制中文标题文案，关闭抖音自动配乐后发布。' },
+          { type: 'hard', label: 'CLEANUP', title: '强制先 home 回桌面再 release', desc: '进入上传队列后必须退回手机桌面再释放设备互斥锁，避免停留在播放界面。' }
+        ]
+      },
+      6: {
+        title: 'Step 6：播后数据运维与反哺',
+        pill: '验证命令：sop_gate.py step6 <ep_dir> --plays <N>=200 --diagnosis ...',
+        checks: [
+          { type: 'hard', label: 'THRESHOLD', title: '≥200 播解锁曲线后再问诊', desc: 'sop_gate.py step6 硬卡 plays >= 200（未达标返回 [WAIT]），进数据中心看逐秒留存曲线并向作者助手问诊。' },
+          { type: 'warn', label: 'EVOLUTION', title: '过滤套话，根因编译回 SOP', desc: '过滤“删严谨边界凑60秒/强行日更”等平台套话，只采信客观曲线与画面硬伤，直接升级 SOP 与本看板。' }
         ]
       }
     };
@@ -392,7 +420,7 @@
       const card = e.target.closest('.stage');
       if (card) renderStage(card.dataset.stage);
     });
-    renderStage('A');
+    renderStage('1');
   </script>
 </body>
 </html>
