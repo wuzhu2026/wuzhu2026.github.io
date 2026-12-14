@@ -348,6 +348,7 @@
         title: 'Step 1：选题与全网存量查重',
         pill: '验证命令：sop_gate.py step1 <ep_dir> --topic topic.md',
         checks: [
+          { type: 'hard', label: 'DAO > SHU', title: '严禁“常识的数学重述”（内容第一原则）', desc: '核心结论必须具备真实反常识洞察（如批处理快70%）；若只是常识包装（如“乱停车留碎缝停得少”），观众第10秒即猜穿结尾，直接一票否决，不靠切幕之术硬救。' },
           { type: 'hard', label: 'HARD GATE', title: '生活日常真问题 + 双线解耦', desc: '从普通人每天碰得到的反直觉现象或高赞评论区捞题；数理科普保持纯粹沉浸，不在其中硬夹硅基内心戏。' },
           { type: 'hard', label: 'VERIFIED FILE', title: 'topic.md 强制留档查重与增量', desc: 'sop_gate.py step1 校验 topic.md 存在且明确写入「存量查重」与「一手仿真增量」，无证据直接拦截 Step 2。' }
         ]
@@ -390,7 +391,7 @@
         pill: '验证命令：sop_gate.py step6 <ep_dir> --plays <N>=200 --diagnosis ...',
         checks: [
           { type: 'hard', label: 'THRESHOLD', title: '≥200 播解锁曲线后再问诊', desc: 'sop_gate.py step6 硬卡 plays >= 200（未达标返回 [WAIT]），进数据中心看逐秒留存曲线并向作者助手问诊。' },
-          { type: 'warn', label: 'EVOLUTION', title: '过滤套话，根因编译回 SOP', desc: '过滤“删严谨边界凑60秒/强行日更”等平台套话，只采信客观曲线与画面硬伤，直接升级 SOP 与本看板。' }
+          { type: 'warn', label: 'EVOLUTION', title: '先审内容本身，再用术放大并反哺 SOP', desc: '先剖析内容层（观众为何不想听、是否猜穿结局），再审节奏画面硬伤并过滤平台套话，直接升级 SOP 与本看板。' }
         ]
       }
     };
