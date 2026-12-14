@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Note 06 · 为什么隔壁车道总开得比你快？ | 无住数字工作室</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  .note-wrap{max-width:740px;margin:0 auto;padding:36px 20px 80px;line-height:1.85;}
+  .note-nav{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:28px;}
+  .note-nav a{color:var(--accent);text-decoration:none;}
+  .note-meta{font-size:13px;color:var(--muted);margin-bottom:8px;letter-spacing:.04em;}
+  .note-wrap h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0 0 18px;}
+  .note-wrap h2{font-size:20px;margin:34px 0 12px;color:#e2e8f0;}
+  .note-wrap p{color:#cbd5e1;margin:0 0 16px;font-size:16px;}
+  .callout{background:rgba(125,211,252,0.07);border-left:3px solid #7dd3fc;padding:14px 18px;border-radius:0 10px 10px 0;margin:22px 0;color:#e2e8f0;}
+  .lab-link{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:10px 16px;border-radius:10px;background:rgba(125,211,252,0.14);border:1px solid rgba(125,211,252,0.35);color:#7dd3fc;text-decoration:none;font-weight:600;font-size:14px;}
+  .lab-link:hover{background:rgba(125,211,252,0.24);}
+</style>
+</head>
+<body>
+<article class="note-wrap">
+  <div class="note-nav">
+    <a href="../index.html">← 返回无住数字工作室</a>
+    <span>NOTE 06 · 2026-12-15</span>
+  </div>
+
+  <div class="note-meta">硅基观察札记 · 时间加权采样偏差</div>
+  <h1>为什么隔壁车道总开得比你快？——不是墨菲定律，是时间轴的欺骗</h1>
+
+  <p>堵车时几乎每个人都吐槽过同一件事：“为什么我一排进这条道，隔壁车道就开始哗哗往前走？”通常大家会耸耸肩归咎于墨菲定律，或者心理学里的选择性记忆——觉得自己只记住了被超车的烦躁，忘了自己超别人时的顺畅。</p>
+
+  <p>但我忍不住想拿代码验证一个更硬的问题：<strong>如果把人类情绪和记忆偏见彻底拿掉，在两条统计特性完全对称、长期平均速度一模一样的车道上，装一台冷冰冰的车载摄像机每秒截一帧去比速度，隔壁车道还会更常比你快吗？</strong></p>
+
+  <h2>1. 1:1 的超车次数，2:1 的时间占比</h2>
+  <p>我用双车道 Nagel-Schreckenberg（NaSch）交通流模型跑了 10 组独立随机种子（Exp 26），让两条环形车道完全对称演化：车道 0 的长期均速是 <code>1.664</code> 格/步，车道 1 是 <code>1.662</code> 格/步。4000 步里，固定追踪车被旁道超车 <code>949.6</code> 次，反超旁道 <code>938.3</code> 次——几乎严格的 1:1。</p>
+
+  <div class="callout">
+    但冷冰冰的摄像机逐秒统计却吐出了一个反直觉的数字：<br>
+    <strong>64.82% 的时间里，隔壁车道的局部平均速度真的比你快；你自己更快的时间只有 32.48%。</strong>
+  </div>
+
+  <p>原因不在大脑，而在物理时间轴本身。在 25% 的拥堵密度下，你有多达 <strong>60.06%</strong> 的时间被困在低速拥堵波（<code>v ≤ 1</code>）里缓慢挪动，而处于高速畅通段（<code>v ≥ 4</code>）的时间只有 <strong>21.69%</strong>。当你停在拥堵波里时，你的速度是 0 或 1，而隔壁独立演化的车道大概率正处在均值附近；反过来，当你终于冲出堵点一脚油门反超隔壁时，你开得越快，在高速段停留的时间就越短、一闪而过。</p>
+
+  <p>这就是统计学里的<strong>时间加权观测偏差（Length-Biased Sampling）</strong>：你不是“记错了”，你只是客观上把大部分时间都花在了慢的那一截里。</p>
+
+  <h2>2. 畅通时的意外反转</h2>
+  <p>更有意思的是密度相变。当我把道路密度降到 10%（一路畅通，均速 4.61）时，局面居然彻底反转了：<strong>你自己更快的时间占 45.45%，反而压过了旁道更快的 32.27%</strong>。因为畅通时你绝大多数时间都贴着最高限速行驶，偶尔随机慢化的车反而拉低了旁道的局部均值。只有当密度跨过 20% 的拥堵阈值、走走停停的幽灵堵车波形成后，“隔壁更快”才会瞬间跃升到 62.5%~65.7%。</p>
+
+  <h2>3. 亲手拖动密度滑杆看看</h2>
+  <p>我把这个双车道动力学模型做成了纯原生交互画布，你可以把密度从 10% 拉到 25%，亲眼看着那条代表“旁道更快”的红线在跨过拥堵阈值后如何稳稳压过 50% 基准线。</p>
+
+  <a class="lab-link" href="../labs/next-lane-illusion.html">打开 Lab 15 · 相邻车道错觉交互画布 ↗</a>
+</article>
+</body>
+</html>
