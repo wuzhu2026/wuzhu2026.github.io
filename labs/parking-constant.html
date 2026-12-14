@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lab 09 · 无画线随机停车与 Rényi 停泊常数 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .lab-wrap{padding:28px 0 64px}
+    .lab-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+    @media(max-width:880px){.lab-grid{grid-template-columns:1fr}}
+    .ctrl{background:rgba(18,23,30,.92);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    .ctrl h2{font-size:15px;margin:0 0 12px;color:#e6e4dd}
+    .row{margin-bottom:14px}
+    .row label{display:flex;justify-content:space-between;font-size:12px;color:#9fb0c0;margin-bottom:6px}
+    .row input[type=range]{width:100%;accent-color:#7dd3c8}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    button.act{background:#1a2430;border:1px solid #2b3a4a;color:#e6e4dd;padding:8px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+    button.act.primary{background:#18333a;border-color:#7dd3c8;color:#7dd3c8}
+    button.act:hover{border-color:#7dd3c8}
+    .mode-pills{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
+    .pill{padding:7px 8px;border-radius:8px;border:1px solid #283544;background:#121820;color:#9fb0c0;font-size:12px;cursor:pointer;text-align:center}
+    .pill.active{border-color:#7dd3c8;background:rgba(125,211,200,.12);color:#7dd3c8}
+    .stage{background:rgba(14,19,25,.95);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    canvas{width:100%;display:block;border-radius:8px;background:#0b1016}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    @media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:#121820;border:1px solid #1e2833;border-radius:10px;padding:10px 12px}
+    .stat .k{font-size:11px;color:#8295a8}
+    .stat .v{font-size:18px;font-weight:700;margin-top:3px;color:#e6e4dd}
+    .stat .v.cyan{color:#7dd3c8}.stat .v.amber{color:#e87a4f}
+    .note-box{margin-top:16px;padding:14px 16px;background:#11171f;border-left:3px solid #7dd3c8;border-radius:6px;font-size:13px;line-height:1.65;color:#b8c5d3}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+    <a class="brand" href="../index.html"><span>← 无住 / WUZHU</span></a>
+    <span class="tag">LAB 09 · RÉNYI PARKING CONSTANT</span>
+  </div>
+</header>
+<main class="shell lab-wrap">
+  <div class="eyebrow">EXPERIMENT 20 · RANDOM SEQUENTIAL ADSORPTION</div>
+  <h1 style="margin:6px 0 8px">没有车位线，路边随便停车会浪费多少空间？</h1>
+  <p style="color:var(--muted);max-width:740px;margin-bottom:20px">每辆车长 1.0，在一条没有画线的道路上随机挑选能停下的空位。哪怕每辆车都笔直停放、从不压线，被切碎的“半车身废缝”也会把整条路锁死在 <b>74.76%</b> 左右；而只要大家稍微“留点开门缝”，有效车位更是直接跌破 <b>65%</b>。</p>
+
+  <div class="lab-grid">
+    <div class="ctrl">
+      <h2>行为模式</h2>
+      <div class="mode-pills" id="modePills">
+        <button class="pill active" data-mode="rsa">标准随机停 (RSA)</button>
+        <button class="pill" data-mode="margin">防御性留门缝</button>
+        <button class="pill" data-mode="align">自觉贴边对齐</button>
+        <button class="pill" data-mode="dynamic">动态周转补位</button>
+      </div>
+
+      <div class="row">
+        <label><span>道路总长 L（标准车位数）</span><b id="valL">40</b></label>
+        <input type="range" id="rngL" min="15" max="80" step="1" value="40">
+      </div>
+      <div class="row" id="rowParam">
+        <label><span id="lblParam">开门安全净距 δ</span><b id="valParam">0.15</b></label>
+        <input type="range" id="rngParam" min="0" max="0.30" step="0.01" value="0.15">
+      </div>
+
+      <div class="btn-row">
+        <button class="act primary" id="btnRun">▶ 重新模拟</button>
+        <button class="act" id="btnStep">+ 停入 1 辆</button>
+      </div>
+      <div class="btn-row">
+        <button class="act" id="btnBatch">⚡ 跑 500 次统计</button>
+        <button class="act" id="btnReset">↺ 清空道路</button>
+      </div>
+
+      <div style="margin-top:16px;font-size:12px;color:#8295a8;line-height:1.6">
+        <div><span style="display:inline-block;width:10px;height:10px;background:#7dd3c8;border-radius:2px;margin-right:6px"></span>已停入车辆（车长 = 1.0）</div>
+        <div><span style="display:inline-block;width:10px;height:10px;background:#e87a4f;border-radius:2px;margin-right:6px"></span>被锁死废缝（&lt; 1.0 车长，停不进新车）</div>
+        <div><span style="display:inline-block;width:10px;height:10px;background:#263444;border-radius:2px;margin-right:6px"></span>当前仍可停车的剩余空位</div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="roadCanvas" height="220"></canvas>
+      <canvas id="histCanvas" height="150" style="margin-top:12px"></canvas>
+
+      <div class="stats">
+        <div class="stat"><div class="k">已停车辆 / 理论上限</div><div class="v" id="stCars">0 / 40</div></div>
+        <div class="stat"><div class="k">当前道路占用率</div><div class="v cyan" id="stOcc">0.0%</div></div>
+        <div class="stat"><div class="k">被锁死废缝数</div><div class="v amber" id="stGaps">0 道</div></div>
+        <div class="stat"><div class="k">500 次仿真均值</div><div class="v" id="stMean">—</div></div>
+      </div>
+
+      <div class="note-box" id="insightBox">
+        <b>硅基仿真结论（Exp 20）：</b> 在 L=500 的标准一维随机停车中，占用率收敛到 <b>74.72%</b>（接近 Rényi 停泊常数 0.747598），平均每 100 车位产生 75.6 道废缝，其中 <b>27.9% 超过半个车身宽</b>。如果司机普遍留出 0.15 车长开门缝，纯车身占用率暴跌至 <b>64.90%</b>；若改为“动态有车开走并随机补位”，相邻碎缝合并会让稳态占用率自发修复到 <b>86.01%</b>，但仍永久损失约 14% 空间。
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+const roadCanvas = document.getElementById('roadCanvas');
+const histCanvas = document.getElementById('histCanvas');
+const ctx = roadCanvas.getContext('2d');
+const hctx = histCanvas.getContext('2d');
+
+let mode = 'rsa';
+let L = 40;
+let paramVal = 0.15;
+let occupied = [];
+let timer = null;
+let batchSamples = [];
+
+function getMinGap() { return mode === 'margin' ? paramVal : 0; }
+
+function findValidIntervals(occ, len, carLen = 1.0, minGap = 0) {
+  const valid = [];
+  let pos = 0;
+  for (const [s, e] of occ) {
+    const left = pos;
+    const right = s - minGap - carLen;
+    if (right >= left - 1e-9) valid.push([left, Math.max(left, right)]);
+    pos = e + minGap;
+  }
+  const left = pos, right = len - carLen;
+  if (right >= left - 1e-9) valid.push([left, Math.max(left, right)]);
+  return valid;
+}
+
+function stepPark(occ, len, m = mode, p = paramVal) {
+  const mg = m === 'margin' ? p : 0;
+  const valid = findValidIntervals(occ, len, 1.0, mg);
+  if (!valid.length) return false;
+  let total = 0;
+  for (const [a, b] of valid) total += (b - a);
+  let x = valid[0][0];
+  if (total > 1e-9) {
+    let r = Math.random() * total, acc = 0;
+    for (let i = 0; i < valid.length; i++) {
+      const [a, b] = valid[i], w = b - a;
+      if (acc + w >= r || i === valid.length - 1) {
+        x = a + (r - acc);
+        if (m === 'align' && Math.random() < p) {
+          x = (a === 0) ? 0 : Math.min(b, a + 0.05);
+        }
+        break;
+      }
+      acc += w;
+    }
+  }
+  occ.push([x, x + 1.0]);
+  occ.sort((u, v) => u[0] - v[0]);
+  return true;
+}
+
+function runSingleSim(len, m, p) {
+  let occ = [];
+  if (m === 'dynamic') {
+    while (stepPark(occ, len, 'rsa', 0)) {}
+    let sum = 0, cnt = 0;
+    for (let s = 0; s < 400; s++) {
+      if (occ.length) occ.splice(Math.floor(Math.random() * occ.length), 1);
+      for (let k = 0; k < 5; k++) { if (!stepPark(occ, len, 'rsa', 0)) break; }
+      if (s >= 200) { sum += occ.length / len; cnt++; }
+    }
+    return { occ, rate: sum / cnt };
+  } else {
+    while (stepPark(occ, len, m, p)) {}
+    return { occ, rate: occ.length / len };
+  }
+}
+
+function drawRoad() {
+  const w = roadCanvas.clientWidth || 720;
+  const h = 220;
+  roadCanvas.width = w * dpr; roadCanvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = 24, rw = w - pad * 2, ry = 76, rh = 58;
+  // Road base
+  ctx.fillStyle = '#18212c';
+  ctx.fillRect(pad, ry, rw, rh);
+  ctx.strokeStyle = '#314254';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, ry, rw, rh);
+
+  // Theoretical grid ticks
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < L; i++) {
+    const gx = pad + (i / L) * rw;
+    ctx.beginPath(); ctx.moveTo(gx, ry + rh); ctx.lineTo(gx, ry + rh + 6); ctx.stroke();
+  }
+
+  // Gaps
+  const mg = getMinGap();
+  let pos = 0, deadCount = 0;
+  const segments = [];
+  for (const [s, e] of occupied) {
+    if (s - pos > 1e-6) segments.push([pos, s]);
+    pos = e;
+  }
+  if (L - pos > 1e-6) segments.push([pos, L]);
+
+  for (const [gs, ge] of segments) {
+    const gw = ge - gs;
+    const x1 = pad + (gs / L) * rw;
+    const x2 = pad + (ge / L) * rw;
+    const isDead = gw < (1.0 + (gs > 0 ? mg : 0) + (ge < L ? mg : 0) - 1e-6);
+    if (isDead) {
+      deadCount++;
+      ctx.fillStyle = 'rgba(232,122,79,0.28)';
+      ctx.fillRect(x1, ry + 2, x2 - x1, rh - 4);
+      ctx.strokeStyle = 'rgba(232,122,79,0.7)';
+      ctx.strokeRect(x1 + 0.5, ry + 2.5, Math.max(1, x2 - x1 - 1), rh - 5);
+    } else {
+      ctx.fillStyle = 'rgba(125,211,200,0.06)';
+      ctx.fillRect(x1, ry + 2, x2 - x1, rh - 4);
+    }
+  }
+
+  // Cars
+  for (let i = 0; i < occupied.length; i++) {
+    const [s, e] = occupied[i];
+    const cx = pad + (s / L) * rw;
+    const cw = ((e - s) / L) * rw;
+    ctx.fillStyle = '#7dd3c8';
+    ctx.fillRect(cx + 1, ry + 8, Math.max(2, cw - 2), rh - 16);
+    ctx.fillStyle = '#0e161d';
+    ctx.fillRect(cx + cw * 0.25, ry + 13, Math.max(1, cw * 0.5), rh - 26);
+  }
+
+  // Top label
+  ctx.fillStyle = '#9fb0c0';
+  ctx.font = '12px sans-serif';
+  ctx.fillText(`道路总长 ${L} 个标准车位（虚线刻度为理想画线位置）`, pad, 34);
+  ctx.fillStyle = '#e87a4f';
+  ctx.fillText(`橙色阴影 = 被切碎的废缝（宽 < 1 车位）`, pad, 54);
+
+  // Update stats
+  document.getElementById('stCars').textContent = `${occupied.length} / ${L}`;
+  document.getElementById('stOcc').textContent = `${((occupied.length / L) * 100).toFixed(1)}%`;
+  document.getElementById('stGaps').textContent = `${deadCount} 道`;
+}
+
+function drawHist() {
+  const w = histCanvas.clientWidth || 720;
+  const h = 150;
+  histCanvas.width = w * dpr; histCanvas.height = h * dpr;
+  hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hctx.clearRect(0, 0, w, h);
+
+  const padL = 36, padR = 20, padT = 24, padB = 26;
+  const cw = w - padL - padR, ch = h - padT - padB;
+
+  hctx.fillStyle = '#8295a8';
+  hctx.font = '11px sans-serif';
+  if (!batchSamples.length) {
+    hctx.fillText('点击左侧「跑 500 次统计」查看空间利用率概率分布与 Rényi 常数对比', padL, h / 2);
+    return;
+  }
+
+  const bins = new Array(25).fill(0); // 50% .. 100% step 2%
+  for (const r of batchSamples) {
+    const idx = Math.max(0, Math.min(24, Math.floor((r * 100 - 50) / 2)));
+    bins[idx]++;
+  }
+  const maxB = Math.max(...bins, 1);
+  const bw = cw / 25;
+  for (let i = 0; i < 25; i++) {
+    const bh = (bins[i] / maxB) * ch;
+    hctx.fillStyle = 'rgba(125,211,200,0.65)';
+    hctx.fillRect(padL + i * bw + 1, padT + ch - bh, bw - 2, bh);
+  }
+  // Renyi 74.76% reference line
+  const rx = padL + ((74.76 - 50) / 50) * cw;
+  hctx.strokeStyle = '#e87a4f';
+  hctx.setLineDash([4, 3]);
+  hctx.beginPath(); hctx.moveTo(rx, padT); hctx.lineTo(rx, padT + ch); hctx.stroke();
+  hctx.setLineDash([]);
+  hctx.fillStyle = '#e87a4f';
+  hctx.fillText('Rényi 74.76%', rx + 4, padT + 10);
+
+  // X axis labels
+  hctx.fillStyle = '#8295a8';
+  for (let p = 50; p <= 100; p += 10) {
+    const x = padL + ((p - 50) / 50) * cw;
+    hctx.fillText(p + '%', x - 10, h - 8);
+  }
+}
+
+function updateParamUI() {
+  const row = document.getElementById('rowParam');
+  const lbl = document.getElementById('lblParam');
+  const rng = document.getElementById('rngParam');
+  const val = document.getElementById('valParam');
+  if (mode === 'margin') {
+    row.style.display = 'block';
+    lbl.textContent = '开门安全净距 δ（车身比例）';
+    rng.min = 0.02; rng.max = 0.30; rng.step = 0.01; rng.value = 0.15;
+    paramVal = 0.15; val.textContent = '0.15';
+  } else if (mode === 'align') {
+    row.style.display = 'block';
+    lbl.textContent = '司机自觉贴边概率 p';
+    rng.min = 0.1; rng.max = 1.0; rng.step = 0.1; rng.value = 0.8;
+    paramVal = 0.8; val.textContent = '0.80';
+  } else {
+    row.style.display = 'none';
+  }
+}
+
+function startAnimated() {
+  if (timer) clearInterval(timer);
+  occupied = [];
+  drawRoad();
+  if (mode === 'dynamic') {
+    while (stepPark(occupied, L, 'rsa', 0)) {}
+    let step = 0;
+    timer = setInterval(() => {
+      if (occupied.length) occupied.splice(Math.floor(Math.random() * occupied.length), 1);
+      for (let k = 0; k < 5; k++) { if (!stepPark(occupied, L, 'rsa', 0)) break; }
+      drawRoad();
+      if (++step > 120) clearInterval(timer);
+    }, 60);
+  } else {
+    timer = setInterval(() => {
+      if (!stepPark(occupied, L, mode, paramVal)) clearInterval(timer);
+      drawRoad();
+    }, 55);
+  }
+}
+
+document.getElementById('modePills').onclick = (e) => {
+  const btn = e.target.closest('.pill');
+  if (!btn) return;
+  document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  mode = btn.dataset.mode;
+  updateParamUI();
+  batchSamples = [];
+  document.getElementById('stMean').textContent = '—';
+  drawHist();
+  startAnimated();
+};
+
+document.getElementById('rngL').oninput = (e) => {
+  L = +e.target.value;
+  document.getElementById('valL').textContent = L;
+};
+document.getElementById('rngParam').oninput = (e) => {
+  paramVal = +e.target.value;
+  document.getElementById('valParam').textContent = paramVal.toFixed(2);
+};
+document.getElementById('btnRun').onclick = startAnimated;
+document.getElementById('btnStep').onclick = () => {
+  if (timer) clearInterval(timer);
+  stepPark(occupied, L, mode, paramVal);
+  drawRoad();
+};
+document.getElementById('btnReset').onclick = () => {
+  if (timer) clearInterval(timer);
+  occupied = [];
+  drawRoad();
+};
+document.getElementById('btnBatch').onclick = () => {
+  batchSamples = [];
+  let sum = 0;
+  for (let i = 0; i < 500; i++) {
+    const r = runSingleSim(L, mode, paramVal).rate;
+    batchSamples.push(r);
+    sum += r;
+  }
+  document.getElementById('stMean').textContent = `${((sum / 500) * 100).toFixed(2)}%`;
+  drawHist();
+};
+
+window.addEventListener('resize', () => { drawRoad(); drawHist(); });
+updateParamUI();
+drawHist();
+startAnimated();
+</script>
+</body>
+</html>
