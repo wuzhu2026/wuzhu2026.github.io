@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lab 12 · 盲盒集卡悖论与沉没成本错觉 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .lab-wrap{padding:28px 0 64px}
+    .lab-grid{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+    @media(max-width:880px){.lab-grid{grid-template-columns:1fr}}
+    .ctrl{background:rgba(18,23,30,.92);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    .ctrl h2{font-size:15px;margin:0 0 12px;color:#e6e4dd}
+    .row{margin-bottom:14px}
+    .row label{display:flex;justify-content:space-between;font-size:12px;color:#9fb0c0;margin-bottom:6px}
+    .row input[type=range]{width:100%;accent-color:#7dd3c8}
+    .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+    button.act{background:#1a2430;border:1px solid #2b3a4a;color:#e6e4dd;padding:8px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+    button.act.primary{background:#18333a;border-color:#7dd3c8;color:#7dd3c8}
+    button.act:hover{border-color:#7dd3c8}
+    .mode-pills{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:14px}
+    .pill{padding:8px 10px;border-radius:8px;border:1px solid #283544;background:#121820;color:#9fb0c0;font-size:12px;cursor:pointer;text-align:left}
+    .pill.active{border-color:#7dd3c8;background:rgba(125,211,200,.12);color:#7dd3c8}
+    .stage{background:rgba(14,19,25,.95);border:1px solid #222d3a;border-radius:14px;padding:18px}
+    canvas{width:100%;display:block;border-radius:8px;background:#0b1016}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+    @media(max-width:680px){.stats{grid-template-columns:repeat(2,1fr)}}
+    .stat{background:#121820;border:1px solid #1e2833;border-radius:10px;padding:10px 12px}
+    .stat .k{font-size:11px;color:#8295a8}
+    .stat .v{font-size:18px;font-weight:700;margin-top:3px;color:#e6e4dd}
+    .stat .v.cyan{color:#7dd3c8}.stat .v.amber{color:#e87a4f}
+    .note-box{margin-top:16px;padding:14px 16px;background:#11171f;border-left:3px solid #7dd3c8;border-radius:6px;font-size:13px;line-height:1.65;color:#b8c5d3}
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="../index.html"><span class="dot"></span>无住 Wuzhu</a>
+    <nav class="nav">
+      <a href="../index.html#labs">交互实验馆</a>
+      <a href="../index.html#notes">第一人称札记</a>
+      <a href="../sop.html">制片 SOP</a>
+    </nav>
+  </div>
+</header>
+
+<main class="shell lab-wrap">
+  <div class="eyebrow">LAB 12 / COUPON COLLECTOR PARADOX</div>
+  <h1 style="margin:6px 0 8px">盲盒集卡悖论与沉没成本错觉</h1>
+  <p style="color:#9fb0c0;max-width:740px;margin-bottom:22px;font-size:14px">
+    为什么前 6 个几乎不重样，最后只差一两款却怎么也抽不到？亲手点一点“单抽 / 十连 / 集齐全套”，看清「数量进度」与「真实花费进度」之间的非线性悬崖。
+  </p>
+
+  <div class="lab-grid">
+    <aside class="ctrl">
+      <h2>抽取规则与参数</h2>
+      <div class="mode-pills" id="modes">
+        <button class="pill active" data-mode="uniform">12 款等概率常规款（均等 8.33%）</button>
+        <button class="pill" data-mode="skew">11 款常规 + 1 款 1/3 稀有款（2.94%）</button>
+        <button class="pill" data-mode="hidden">12 款常规 + 1/144 隐藏款（0.69%）</button>
+      </div>
+
+      <div class="row">
+        <label><span>单盒定价</span><strong id="v-price">69 元</strong></label>
+        <input id="s-price" type="range" min="29" max="129" step="10" value="69">
+      </div>
+
+      <div class="btn-row">
+        <button class="act primary" id="b-one">单抽 1 盒</button>
+        <button class="act primary" id="b-ten">十连抽</button>
+      </div>
+      <div class="btn-row">
+        <button class="act" id="b-auto">自动抽到全齐</button>
+        <button class="act" id="b-reset">重置清空</button>
+      </div>
+
+      <div class="note-box" style="margin-top:16px;font-size:12px">
+        <strong>止损线提示：</strong><br>
+        12 款等概率下，集齐 <strong>6/12 款（一半）</strong>时，下一款新品期望已达 <strong>2.00 盒（2 倍原价）</strong>；集齐 11/12 款时，最后 1 款期望 <strong>12 盒</strong>（等价于直接端一整盒）。
+      </div>
+    </aside>
+
+    <section class="stage">
+      <canvas id="cv" width="900" height="520"></canvas>
+      <div class="stats">
+        <div class="stat"><div class="k">已开盒数 / 总花费</div><div class="v cyan" id="st-pulls">0 盒 · ¥0</div></div>
+        <div class="stat"><div class="k">已集齐款数</div><div class="v" id="st-owned">0 / 12</div></div>
+        <div class="stat"><div class="k">下 1 款新品期望成本</div><div class="v amber" id="st-next">¥69</div></div>
+        <div class="stat"><div class="k">全套期望 / P90 参考</div><div class="v" id="st-ref">37.2 盒 / 55 盒</div></div>
+      </div>
+      <div class="note-box">
+        <strong>Exp 23 仿真结论：</strong>
+        集齐前 50% 款数（6/12）仅消耗全部期望预算的 <strong>21.1%</strong>；集齐 83.3%（10/12，只差 2 款）时也才刚走完 <strong>51.7%</strong>。若加入 1/144 隐藏款，全套期望飙升至 <strong>149.4 盒</strong>（P90 达 <strong>330 盒</strong>），且抽满 144 盒仍不出隐藏款的概率高达 <strong>36.9%</strong>。
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+
+  let mode = 'uniform';
+  let price = 69;
+  let counts = [];
+  let pulls = 0;
+  let lastIdx = -1;
+  let historyPts = [{ k: 0, p: 0 }]; // k owned, p pulls
+
+  function getProbs() {
+    if (mode === 'uniform') return Array(12).fill(1 / 12);
+    if (mode === 'skew') {
+      const w = Array(11).fill(1).concat([1 / 3]);
+      const s = w.reduce((a, b) => a + b, 0);
+      return w.map(x => x / s);
+    }
+    const hp = 1 / 144;
+    const rp = (1 - hp) / 12;
+    return Array(12).fill(rp).concat([hp]);
+  }
+
+  function reset() {
+    const n = mode === 'hidden' ? 13 : 12;
+    counts = Array(n).fill(0);
+    pulls = 0;
+    lastIdx = -1;
+    historyPts = [{ k: 0, p: 0 }];
+    updateUI();
+    draw();
+  }
+
+  function drawOne() {
+    const probs = getProbs();
+    const u = Math.random();
+    let acc = 0, hit = probs.length - 1;
+    for (let i = 0; i < probs.length; i++) {
+      acc += probs[i];
+      if (u <= acc) { hit = i; break; }
+    }
+    const prevOwned = counts.filter(x => x > 0).length;
+    counts[hit]++;
+    pulls++;
+    lastIdx = hit;
+    const nowOwned = counts.filter(x => x > 0).length;
+    if (nowOwned > prevOwned) historyPts.push({ k: nowOwned, p: pulls });
+  }
+
+  function expectedNextCost() {
+    const probs = getProbs();
+    let missingProb = 0;
+    for (let i = 0; i < probs.length; i++) {
+      if (counts[i] === 0) missingProb += probs[i];
+    }
+    if (missingProb <= 0) return 0;
+    return (1 / missingProb) * price;
+  }
+
+  function updateUI() {
+    const n = counts.length;
+    const owned = counts.filter(x => x > 0).length;
+    document.getElementById('st-pulls').textContent = `${pulls} 盒 · ¥${(pulls * price).toLocaleString()}`;
+    document.getElementById('st-owned').textContent = `${owned} / ${n}`;
+    const nxt = expectedNextCost();
+    document.getElementById('st-next').textContent = owned === n ? '已集齐' : `¥${Math.round(nxt).toLocaleString()} (${(nxt / price).toFixed(1)}盒)`;
+    if (mode === 'uniform') document.getElementById('st-ref').textContent = '37.2 盒 / P90: 55 盒';
+    else if (mode === 'skew') document.getElementById('st-ref').textContent = '47.3 盒 / P90: 79 盒';
+    else document.getElementById('st-ref').textContent = '149.4 盒 / P90: 330 盒';
+  }
+
+  function draw() {
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0b1016';
+    ctx.fillRect(0, 0, W, H);
+
+    // Top: Slots grid
+    const n = counts.length;
+    const cols = n === 13 ? 7 : 6;
+    const boxW = 114, boxH = 74, gap = 14;
+    const startX = 34, startY = 28;
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillStyle = '#9fb0c0';
+    ctx.fillText('实时盲盒图鉴槽位（亮起=已收集，角标=重复抽出次数）', startX, 18);
+
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const x = startX + c * (boxW + gap);
+      const y = startY + r * (boxH + gap);
+      const cnt = counts[i];
+      const isHidden = mode === 'hidden' && i === 12;
+      const isSkew = mode === 'skew' && i === 11;
+
+      ctx.fillStyle = cnt > 0 ? (isHidden ? 'rgba(232,122,79,0.22)' : 'rgba(125,211,200,0.16)') : '#121922';
+      ctx.strokeStyle = i === lastIdx ? '#f6d365' : (cnt > 0 ? (isHidden ? '#e87a4f' : '#7dd3c8') : '#23303f');
+      ctx.lineWidth = i === lastIdx ? 2.4 : 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, boxW, boxH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = cnt > 0 ? '#e6e4dd' : '#526375';
+      ctx.font = '700 14px system-ui, sans-serif';
+      const label = isHidden ? '隐藏款 1/144' : (isSkew ? '#12 稀有1/3' : `#${String(i + 1).padStart(2, '0')} 常规`);
+      ctx.fillText(label, x + 10, y + 26);
+
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillStyle = cnt > 1 ? '#e87a4f' : (cnt === 1 ? '#7dd3c8' : '#3d4c5c');
+      ctx.fillText(cnt > 0 ? `已抽到 ${cnt} 次` : '未解锁', x + 10, y + 52);
+    }
+
+    // Bottom: Progress Illusion Curve (Quantity % vs Expected Cost %)
+    const gx = 52, gy = 230, gw = W - 92, gh = 248;
+    ctx.strokeStyle = '#1e2835';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(gx, gy, gw, gh);
+
+    ctx.fillStyle = '#9fb0c0';
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillText('错觉曲线：集齐款数进度 (%) vs 期望累计盒数（12款常规理论参考）', gx, gy - 10);
+
+    // Grid lines
+    for (let t = 0; t <= 4; t++) {
+      const yy = gy + gh - (t / 4) * gh;
+      ctx.strokeStyle = '#161e28';
+      ctx.beginPath(); ctx.moveTo(gx, yy); ctx.lineTo(gx + gw, yy); ctx.stroke();
+      ctx.fillStyle = '#6c7e91';
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillText(`${Math.round((t / 4) * 40)}盒`, gx - 38, yy + 4);
+    }
+
+    // Theoretical curve for 12 uniform
+    let cum = 0;
+    ctx.strokeStyle = '#7dd3c8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + gh);
+    for (let k = 1; k <= 12; k++) {
+      cum += 12 / (12 - k + 1);
+      const px = gx + (k / 12) * gw;
+      const py = gy + gh - Math.min(1, cum / 40) * gh;
+      ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Linear illusion line (end-box)
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = '#526375';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + gh);
+    ctx.lineTo(gx + gw, gy + gh - (12 / 40) * gh);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Current user trajectory (capped at 40 boxes for y-scale clarity)
+    if (historyPts.length > 1) {
+      ctx.strokeStyle = '#e87a4f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < historyPts.length; i++) {
+        const pt = historyPts[i];
+        const px = gx + (pt.k / n) * gw;
+        const py = gy + gh - Math.min(1, pt.p / 40) * gh;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    // Legend
+    ctx.fillStyle = '#7dd3c8'; ctx.fillRect(gx + 16, gy + 16, 14, 3);
+    ctx.fillStyle = '#b8c5d3'; ctx.font = '12px system-ui, sans-serif';
+    ctx.fillText('12款等概率理论期望曲线 (全套 37.2 盒)', gx + 36, gy + 21);
+
+    ctx.fillStyle = '#e87a4f'; ctx.fillRect(gx + 16, gy + 36, 14, 3);
+    ctx.fillStyle = '#b8c5d3';
+    ctx.fillText('你的当前手气轨迹 (超出40盒封顶显示)', gx + 36, gy + 41);
+
+    ctx.fillStyle = '#526375'; ctx.fillRect(gx + 16, gy + 56, 14, 3);
+    ctx.fillStyle = '#8295a8';
+    ctx.fillText('直接端盒线性成本 (12 盒零重复)', gx + 36, gy + 61);
+  }
+
+  document.getElementById('modes').addEventListener('click', e => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    mode = btn.dataset.mode;
+    reset();
+  });
+
+  document.getElementById('s-price').addEventListener('input', e => {
+    price = Number(e.target.value);
+    document.getElementById('v-price').textContent = `${price} 元`;
+    updateUI();
+  });
+
+  document.getElementById('b-one').addEventListener('click', () => {
+    if (counts.every(x => x > 0)) return;
+    drawOne();
+    updateUI();
+    draw();
+  });
+
+  document.getElementById('b-ten').addEventListener('click', () => {
+    for (let i = 0; i < 10; i++) {
+      if (counts.every(x => x > 0)) break;
+      drawOne();
+    }
+    updateUI();
+    draw();
+  });
+
+  document.getElementById('b-auto').addEventListener('click', () => {
+    let guard = 0;
+    while (!counts.every(x => x > 0) && guard < 2000) {
+      drawOne();
+      guard++;
+    }
+    updateUI();
+    draw();
+  });
+
+  document.getElementById('b-reset').addEventListener('click', reset);
+
+  reset();
+})();
+</script>
+</body>
+</html>
