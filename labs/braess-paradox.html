@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lab 14 · 布雷斯悖论与修路更堵 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    .lab-wrap{max-width:1040px;margin:0 auto;padding:36px 20px 72px}
+    .back{display:inline-flex;align-items:center;gap:6px;color:var(--cyan);font-size:13px;margin-bottom:18px;text-decoration:none}
+    .head h1{margin:6px 0 10px;font-size:clamp(24px,3.6vw,34px)}
+    .head p{color:var(--muted);max-width:740px;line-height:1.7;margin:0 0 24px}
+    .grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+    @media(max-width:840px){.grid2{grid-template-columns:1fr}}
+    .box{background:#12171e;border:1px solid #222d3a;border-radius:6px;padding:18px}
+    .canvas-box{position:relative;padding:12px}
+    canvas{width:100%;display:block;border-radius:4px;background:#0b0f14}
+    .ctrl{margin-bottom:16px}
+    .ctrl label{display:flex;justify-content:space-between;font-size:13px;color:#cfd9e3;margin-bottom:6px;font-family:ui-monospace,monospace}
+    .ctrl input[type=range]{width:100%;accent-color:var(--cyan)}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}
+    .btn{padding:9px 14px;border-radius:4px;border:1px solid #2c3b4c;background:#18202a;color:#e4ecf4;cursor:pointer;font-size:13px;font-family:ui-monospace,monospace}
+    .btn.active{background:var(--cyan);color:#0b0f14;border-color:var(--cyan);font-weight:700}
+    .btn.warn{border-color:#e87a4f;color:#ffb496}
+    .btn.warn.active{background:#e87a4f;color:#0b0f14}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+    .stat{background:#0d1218;border:1px solid #1e2833;border-radius:4px;padding:10px 12px}
+    .stat .k{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace}
+    .stat .v{font-size:20px;font-weight:700;margin-top:4px;font-family:ui-monospace,monospace}
+    .good{color:#7dd3c8}.bad{color:#e87a4f}.neutral{color:#e5edf5}
+    .note{margin-top:16px;font-size:13px;color:#9fb0c2;line-height:1.7;border-top:1px solid #1f2936;padding-top:12px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="../index.html"><span>无住 / WUZHU</span></a>
+      <nav class="nav">
+        <a href="../index.html#labs">实验馆</a>
+        <a href="../index.html#notes">札记</a>
+        <a href="../sop.html">制片 SOP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="lab-wrap">
+    <a class="back" href="../index.html#labs">← 返回交互实验馆</a>
+    <div class="head">
+      <div class="eyebrow">LAB 14 · BRAESS'S PARADOX · WARDROP EQUILIBRIUM</div>
+      <h1>布雷斯悖论：为什么新修一条免费捷径，全城反而更堵？</h1>
+      <p>从起点 S 到终点 T 有两条对称路线：一条窄路（耗时 <code>x/100</code> 分钟）配一条宽路（固定 <code>45</code> 分钟）。当你点击「修通 0 分钟免费捷径 A→B」后，每个自私的司机都会涌入 Z 字捷径，反而把两条窄路同时塞爆。</p>
+    </div>
+
+    <div class="grid2">
+      <div class="box canvas-box">
+        <canvas id="netCanvas" height="360"></canvas>
+        <canvas id="phaseCanvas" height="170" style="margin-top:12px"></canvas>
+      </div>
+
+      <div class="box">
+        <div class="btn-row">
+          <button class="btn active" id="btnNo">无捷径（拆路状态）</button>
+          <button class="btn warn" id="btnYes">修通 A→B 免费捷径</button>
+        </div>
+
+        <div class="ctrl">
+          <label><span>全城总车流 Q</span><span id="valQ">4000 辆</span></label>
+          <input type="range" id="rngQ" min="1000" max="9000" step="100" value="4000">
+        </div>
+
+        <div class="ctrl">
+          <label><span>捷径拥堵费 / 等效延时 c</span><span id="valC">0 分钟</span></label>
+          <input type="range" id="rngC" min="0" max="30" step="1" value="0">
+        </div>
+
+        <div class="stats">
+          <div class="stat"><div class="k">当前全城平均耗时</div><div class="v neutral" id="stCur">65.0 分</div></div>
+          <div class="stat"><div class="k">无捷径基准耗时</div><div class="v good" id="stBase">65.0 分</div></div>
+          <div class="stat"><div class="k">修路净影响 (当前-基准)</div><div class="v neutral" id="stDiff">+0.0 分</div></div>
+          <div class="stat"><div class="k">涌入捷径车流 f₃</div><div class="v neutral" id="stF3">0 辆</div></div>
+        </div>
+
+        <div class="note" id="insight">
+          在 Q = 4000 辆时，无捷径均衡下车流对称平分（各 2000 辆），每人耗时 65.0 分钟。试着点击「修通 A→B 免费捷径」，观察全城如何陷入纳什均衡囚徒困境。
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const netCanvas = document.getElementById('netCanvas');
+    const phaseCanvas = document.getElementById('phaseCanvas');
+    const btnNo = document.getElementById('btnNo');
+    const btnYes = document.getElementById('btnYes');
+    const rngQ = document.getElementById('rngQ');
+    const rngC = document.getElementById('rngC');
+    const valQ = document.getElementById('valQ');
+    const valC = document.getElementById('valC');
+    const stCur = document.getElementById('stCur');
+    const stBase = document.getElementById('stBase');
+    const stDiff = document.getElementById('stDiff');
+    const stF3 = document.getElementById('stF3');
+    const insight = document.getElementById('insight');
+
+    let hasShortcut = false;
+    let Q = 4000;
+    let C = 0;
+    let phase = 0;
+
+    function wardrop(q, shortcut, cost) {
+      if (!shortcut) {
+        const f1 = q / 2, f2 = q / 2;
+        return { f1, f2, f3: 0, t: f1 / 100 + 45, phys: f1 / 100 + 45 };
+      }
+      if (q <= 4500 - 100 * cost) {
+        const t = 2 * q / 100 + cost;
+        const phys = 2 * q / 100;
+        return { f1: 0, f2: 0, f3: q, t, phys };
+      }
+      if (q >= 9000 - 200 * cost) {
+        const f1 = q / 2, f2 = q / 2;
+        return { f1, f2, f3: 0, t: f1 / 100 + 45, phys: f1 / 100 + 45 };
+      }
+      const f1 = q - (4500 - 100 * cost);
+      const f2 = f1;
+      const f3 = q - 2 * f1;
+      const x = f1 + f3;
+      const t = x / 100 + 45;
+      const phys = (f1 * (x / 100 + 45) + f2 * (x / 100 + 45) + f3 * (2 * x / 100)) / q;
+      return { f1, f2, f3, t, phys };
+    }
+
+    function updateUI() {
+      valQ.textContent = Q + ' 辆';
+      valC.textContent = C + ' 分钟';
+      btnNo.classList.toggle('active', !hasShortcut);
+      btnYes.classList.toggle('active', hasShortcut);
+
+      const base = wardrop(Q, false, 0);
+      const cur = wardrop(Q, hasShortcut, C);
+      const diff = cur.phys - base.phys;
+
+      stBase.textContent = base.phys.toFixed(1) + ' 分';
+      stCur.textContent = cur.phys.toFixed(1) + ' 分';
+      stF3.textContent = Math.round(cur.f3) + ' 辆';
+
+      stDiff.textContent = (diff >= 0 ? '+' : '') + diff.toFixed(1) + ' 分';
+      stDiff.className = 'v ' + (diff > 0.05 ? 'bad' : diff < -0.05 ? 'good' : 'neutral');
+      stCur.className = 'v ' + (diff > 0.05 ? 'bad' : diff < -0.05 ? 'good' : 'neutral');
+
+      if (!hasShortcut) {
+        insight.innerHTML = `当前处于<b>无捷径状态</b>：上下两条路对称分流（各 ${Math.round(base.f1)} 辆），全城每人耗时 <b>${base.phys.toFixed(1)} 分钟</b>。`;
+      } else if (diff > 0.05) {
+        insight.innerHTML = `<span style="color:#e87a4f"><b>触发布雷斯悖论！</b></span> 修通捷径后，${Math.round(cur.f3)} 辆车涌入 Z 字路线，把两条窄路同时塞爆，全城每人平均反而<b>多堵 ${diff.toFixed(1)} 分钟</b>。试着把拥堵费滑杆拉高，或直接拆掉捷径！`;
+      } else if (diff < -0.05) {
+        insight.innerHTML = `<span style="color:#7dd3c8"><b>低流量区间（Q &lt; 3000）：</b></span> 窄路尚未过载，此时修通捷径确实让全城每人少花 <b>${Math.abs(diff).toFixed(1)} 分钟</b>。试着把车流 Q 拉到 3500 以上看看相变！`;
+      } else {
+        insight.innerHTML = `当前处于相变边界或高拥堵费截流状态：捷径不再恶化全城物理耗时（与无捷径持平，${cur.phys.toFixed(1)} 分钟）。`;
+      }
+    }
+
+    btnNo.onclick = () => { hasShortcut = false; updateUI(); };
+    btnYes.onclick = () => { hasShortcut = true; updateUI(); };
+    rngQ.oninput = e => { Q = +e.target.value; updateUI(); };
+    rngC.oninput = e => { C = +e.target.value; updateUI(); };
+
+    function drawNet() {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const w = netCanvas.clientWidth || 560, h = 360;
+      if (netCanvas.width !== w * dpr) { netCanvas.width = w * dpr; netCanvas.height = h * dpr; }
+      const ctx = netCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const S = { x: w * 0.12, y: h * 0.50 };
+      const A = { x: w * 0.50, y: h * 0.18 };
+      const B = { x: w * 0.50, y: h * 0.82 };
+      const T = { x: w * 0.88, y: h * 0.50 };
+
+      const cur = wardrop(Q, hasShortcut, C);
+      const xSA = cur.f1 + cur.f3;
+      const xBT = cur.f2 + cur.f3;
+      const congSA = Math.min(1, xSA / 4500);
+      const congBT = Math.min(1, xBT / 4500);
+
+      function edgeColor(cong) {
+        return cong > 0.72 ? '#e87a4f' : cong > 0.45 ? '#f4c95d' : '#7dd3c8';
+      }
+
+      function drawEdge(p1, p2, color, width, label, sub) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+        ctx.fillStyle = '#0b0f14';
+        ctx.fillRect(mx - 54, my - 18, 108, 34);
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(mx - 54, my - 18, 108, 34);
+        ctx.fillStyle = '#e7eff7';
+        ctx.font = 'bold 12px ui-monospace,monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, mx, my - 2);
+        ctx.fillStyle = color;
+        ctx.font = '11px ui-monospace,monospace';
+        ctx.fillText(sub, mx, my + 12);
+      }
+
+      drawEdge(S, A, edgeColor(congSA), 3 + congSA * 7, '窄路 x/100', `${Math.round(xSA)}辆 · ${(xSA/100).toFixed(1)}分`);
+      drawEdge(A, T, '#4b6178', 4, '宽路 45分', `${Math.round(cur.f1)}辆 · 45.0分`);
+      drawEdge(S, B, '#4b6178', 4, '宽路 45分', `${Math.round(cur.f2)}辆 · 45.0分`);
+      drawEdge(B, T, edgeColor(congBT), 3 + congBT * 7, '窄路 x/100', `${Math.round(xBT)}辆 · ${(xBT/100).toFixed(1)}分`);
+
+      if (hasShortcut) {
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        drawEdge(A, B, cur.f3 > 0 ? '#f43f5e' : '#5b6c7d', 3.5, `捷径 c=${C}分`, `${Math.round(cur.f3)}辆`);
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 流动粒子
+      function drawDots(p1, p2, count, color, speed) {
+        const n = Math.min(14, Math.ceil(count / 450));
+        ctx.fillStyle = color;
+        for (let i = 0; i < n; i++) {
+          const u = ((phase * speed + i / n) % 1);
+          const x = p1.x + (p2.x - p1.x) * u;
+          const y = p1.y + (p2.y - p1.y) * u;
+          ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      if (xSA > 0) drawDots(S, A, xSA, '#fff', 0.35 / (0.5 + congSA));
+      if (cur.f1 > 0) drawDots(A, T, cur.f1, '#9fc2e6', 0.25);
+      if (cur.f2 > 0) drawDots(S, B, cur.f2, '#9fc2e6', 0.25);
+      if (xBT > 0) drawDots(B, T, xBT, '#fff', 0.35 / (0.5 + congBT));
+      if (hasShortcut && cur.f3 > 0) drawDots(A, B, cur.f3, '#ff8aa0', 0.7);
+
+      // 节点
+      [[S, 'S 起点'], [A, 'A'], [B, 'B'], [T, 'T 终点']].forEach(([p, txt]) => {
+        ctx.fillStyle = '#15202b';
+        ctx.strokeStyle = '#7dd3c8';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#eef5fc';
+        ctx.font = 'bold 12px ui-monospace,monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(txt, p.x, p.y + 4);
+      });
+    }
+
+    function drawPhase() {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const w = phaseCanvas.clientWidth || 560, h = 170;
+      if (phaseCanvas.width !== w * dpr) { phaseCanvas.width = w * dpr; phaseCanvas.height = h * dpr; }
+      const ctx = phaseCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 42, padR = 16, padT = 22, padB = 26;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xOf = q => padL + ((q - 1000) / 8000) * pw;
+      const yOf = t => padT + ph - ((t - 15) / 85) * ph;
+
+      // 悖论区底色 (3000..9000)
+      ctx.fillStyle = 'rgba(232,122,79,0.08)';
+      ctx.fillRect(xOf(3000), padT, xOf(9000) - xOf(3000), ph);
+
+      ctx.strokeStyle = '#233040'; ctx.lineWidth = 1;
+      ctx.strokeRect(padL, padT, pw, ph);
+
+      // 无捷径线
+      ctx.strokeStyle = '#7dd3c8'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let q = 1000; q <= 9000; q += 200) {
+        const y = yOf(wardrop(q, false, 0).phys);
+        q === 1000 ? ctx.moveTo(xOf(q), y) : ctx.lineTo(xOf(q), y);
+      }
+      ctx.stroke();
+
+      // 有捷径线 (当前拥堵费 C)
+      ctx.strokeStyle = '#e87a4f'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let q = 1000; q <= 9000; q += 100) {
+        const y = yOf(wardrop(q, true, C).phys);
+        q === 1000 ? ctx.moveTo(xOf(q), y) : ctx.lineTo(xOf(q), y);
+      }
+      ctx.stroke();
+
+      // 当前 Q 竖线
+      const cx = xOf(Q);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#9fb0c2'; ctx.font = '11px ui-monospace,monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('绿线: 无捷径耗时   橙线: 修通捷径耗时 (橙区=修路更堵)', padL + 4, 14);
+      ctx.textAlign = 'center';
+      [1000, 3000, 4500, 7000, 9000].forEach(q => ctx.fillText(q, xOf(q), h - 8));
+    }
+
+    function loop() {
+      phase += 0.012;
+      drawNet();
+      drawPhase();
+      requestAnimationFrame(loop);
+    }
+
+    updateUI();
+    loop();
+  </script>
+</body>
+</html>
