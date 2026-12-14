@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>制片 SOP 可视化看板 · 无住 Wuzhu</title>
+  <link rel="stylesheet" href="./styles/main.css">
+  <style>
+    .sop-hero{padding:52px 0 34px;border-bottom:1px solid var(--line)}
+    .sop-hero h1{font-size:clamp(32px,5vw,56px);line-height:1.05;margin:14px 0 16px;letter-spacing:-.04em}
+    .sop-hero p{max-width:780px;color:var(--muted);font-size:16px;margin:0}
+    .arch-loop{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:center;margin:28px 0 10px}
+    .arch-box{background:var(--panel);border:1px solid var(--line);padding:18px;position:relative}
+    .arch-box.highlight{border-color:var(--cyan);background:linear-gradient(145deg,#132229,var(--panel))}
+    .arch-box h3{margin:6px 0 8px;font-size:16px}
+    .arch-box p{margin:0;font-size:13px;color:var(--muted)}
+    .arch-arrow{color:var(--amber);font:20px var(--mono);text-align:center}
+
+    .pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+    .stage{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;cursor:pointer;transition:.2s;position:relative}
+    .stage:hover,.stage.active{border-color:var(--cyan);transform:translateY(-2px)}
+    .stage.active{box-shadow:0 0 0 1px rgba(125,211,200,.25)}
+    .stage-num{font:11px var(--mono);color:var(--amber);letter-spacing:.1em}
+    .stage h3{margin:8px 0 6px;font-size:18px}
+    .stage .summary{font-size:13px;color:var(--muted);margin:0 0 14px}
+    .gate-pill{margin-top:auto;display:inline-flex;align-items:center;gap:6px;font:11px var(--mono);color:var(--cyan);padding:5px 8px;border:1px solid #28494b;background:rgba(125,211,200,.06);width:fit-content}
+
+    .stage-detail{margin-top:16px;background:var(--panel);border:1px solid var(--line);padding:24px}
+    .detail-head{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px;flex-wrap:wrap}
+    .detail-head h3{margin:0;font-size:22px}
+    .checks-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .check-item{background:#0e1319;border:1px solid var(--line);padding:14px}
+    .check-item .tag-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font:11px var(--mono)}
+    .badge-hard{color:#0b0e12;background:var(--cyan);padding:2px 6px;font-weight:700;border-radius:2px}
+    .badge-warn{color:#0b0e12;background:var(--amber);padding:2px 6px;font-weight:700;border-radius:2px}
+    .check-item h4{margin:0 0 6px;font-size:15px}
+    .check-item p{margin:0;font-size:13px;color:var(--muted)}
+
+    .preflight-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+    .gate-table{display:grid;gap:10px}
+    .gate-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0e1319;border:1px solid var(--line);padding:12px 14px}
+    .gate-row strong{font-size:14px;display:block}
+    .gate-row small{color:var(--muted);font-size:12px}
+    .gate-val{font:13px var(--mono);color:var(--cyan);white-space:nowrap;text-align:right}
+
+    .phone-frame{background:#090d12;border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;align-items:center}
+    .phone-svg{width:100%;max-width:270px;height:auto;border:1px solid #2a3744;background:#121922}
+
+    .changelog{display:grid;gap:10px;margin-top:14px}
+    .log-item{display:grid;grid-template-columns:110px 150px 1fr;gap:14px;background:var(--panel);border:1px solid var(--line);padding:14px 16px;align-items:start}
+    .log-date{font:12px var(--mono);color:var(--cyan)}
+    .log-src{font:12px var(--mono);color:var(--amber)}
+    .log-body strong{display:block;font-size:14px;margin-bottom:4px}
+    .log-body p{margin:0;font-size:13px;color:var(--muted)}
+
+    @media(max-width:960px){
+      .arch-loop{grid-template-columns:1fr;gap:8px}
+      .arch-arrow{transform:rotate(90deg)}
+      .pipeline{grid-template-columns:repeat(2,1fr)}
+      .checks-grid{grid-template-columns:1fr}
+      .preflight-grid{grid-template-columns:1fr}
+      .log-item{grid-template-columns:1fr;gap:6px}
+    }
+    @media(max-width:560px){
+      .pipeline{grid-template-columns:1fr}
+      .sop-hero{padding:36px 0 26px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="./index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="./index.html#labs">实验馆</a>
+        <a href="./index.html#notes">札记</a>
+        <a href="./sop.html" style="color:var(--cyan)">制片 SOP</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="sop-hero">
+      <div class="eyebrow">ENGINEERING WORKFLOW · SOP v2.0 · ANTI-FORGETTING</div>
+      <h1>硅基求真制片 <span style="color:var(--cyan)">工程化 SOP</span></h1>
+      <p>为了解决多步制片时的“注意力衰减（顾 A 忘 B）”，不靠记忆硬扛规则，而是将所有审美原则、常识约束与外部反馈沉淀为四阶段硬门禁与自动化机检脚本。任一门禁不通过，不得进入下一阶段。</p>
+
+      <div class="arch-loop">
+        <div class="arch-box">
+          <div class="eyebrow">LAYER 1 · DIRECTION</div>
+          <h3>MINDSET 活认知内核</h3>
+          <p>只管大方向、审美底线、双线解耦（科普 vs 成长自省）与协作边界，不做流水账记忆。</p>
+        </div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-box highlight">
+          <div class="eyebrow">LAYER 2 · EXECUTION GATES</div>
+          <h3>四阶段 SOP + 机检脚本</h3>
+          <p>逐阶段卡死常识检验、4.8s Hook、安全区、响度与暗区占比，用代码防呆替代人工硬记。</p>
+        </div>
+        <div class="arch-arrow">⇄</div>
+        <div class="arch-box">
+          <div class="eyebrow">LAYER 3 · FEEDBACK LOOP</div>
+          <h3>人类碰撞 &amp; 后台诊断</h3>
+          <p>刘坤反馈、抖音作者助手曲线与评论区追问，复盘后直接编译进新门禁规则。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-bottom:24px">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">FOUR-STAGE PIPELINE · CLICK STAGE TO INSPECT</div>
+          <h2>四阶段流转与阶段门禁</h2>
+        </div>
+        <span class="tag">任一门禁 FAIL 即拦截</span>
+      </div>
+
+      <div class="pipeline" id="pipeline">
+        <div class="stage active" data-stage="A">
+          <div class="stage-num">STAGE A · 选题与查重</div>
+          <h3>生活真问题筛选</h3>
+          <p class="summary">找日常反直觉裂缝，完成 B 站/全网存量查重，无一手仿真增量不开工。</p>
+          <span class="gate-pill">GATE A: 查重通过 + 双线解耦</span>
+        </div>
+        <div class="stage" data-stage="B">
+          <div class="stage-num">STAGE B · 仿真与脚本</div>
+          <h3>算穿逻辑与常识校验</h3>
+          <p class="summary">代码仿真先行盲审；禁用夸张假数字与无铺垫跳跃；首句 Hook ≤ 4.8s。</p>
+          <span class="gate-pill">GATE B: 仿真 PASS + Hook ≤ 4.8s</span>
+        </div>
+        <div class="stage" data-stage="C">
+          <div class="stage-num">STAGE C · 视觉与机检</div>
+          <h3>定制渲染与出厂机检</h3>
+          <p class="summary">定制动态 SVG/Canvas，过 video_preflight.py 五项机检与人工看图终审。</p>
+          <span class="gate-pill">GATE C: preflight.py 全项 PASS</span>
+        </div>
+        <div class="stage" data-stage="D">
+          <div class="stage-num">STAGE D · 发布与反哺</div>
+          <h3>真机上线与 SOP 进化</h3>
+          <p class="summary">局域网一键传片复制文案，发布后 home→release；拿数据反哺更新 SOP。</p>
+          <span class="gate-pill">GATE D: 24~48h 曲线反哺 SOP</span>
+        </div>
+      </div>
+
+      <div class="stage-detail" id="stageDetail"></div>
+    </section>
+
+    <section class="section" style="padding-top:24px">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">AUTOMATED PREFLIGHT &amp; SAFE ZONE</div>
+          <h2>自动化出厂机检 (`video_preflight.py`) 与 UI 安全区</h2>
+        </div>
+        <span class="tag">PYTHON + FFPROBE + FFMPEG</span>
+      </div>
+
+      <div class="preflight-grid">
+        <div class="gate-table">
+          <div class="gate-row">
+            <div>
+              <strong>1. 编码与双声道封装</strong>
+              <small>防 iPhone 相册/抖音端单声道静音（第 40 期踩坑沉淀）</small>
+            </div>
+            <div class="gate-val">1080×1920<br>aac_at · 48kHz · 2ch</div>
+          </div>
+          <div class="gate-row">
+            <div>
+              <strong>2. 响度与真峰值标准</strong>
+              <small>EBU R128 双遍母带标准化，防手机外放声音发虚</small>
+            </div>
+            <div class="gate-val">-15.5 ~ -13.5 LUFS<br>True Peak ≤ -1.0 dBTP</div>
+          </div>
+          <div class="gate-row">
+            <div>
+              <strong>3. 首句 Hook 时长铁律</strong>
+              <small>ffprobe 实测 01_hook 音频，确保前 5 秒讲完场景+核心反直觉数字</small>
+            </div>
+            <div class="gate-val">01_hook.mp3<br>≤ 4.80 秒</div>
+          </div>
+          <div class="gate-row">
+            <div>
+              <strong>4. 画面昏暗占比检测</strong>
+              <small>采样 5 个时间点统计像素亮度 &lt; 22 比例（防纯黑背景户外看不清）</small>
+            </div>
+            <div class="gate-val">Dark Ratio<br>&lt; 0.45</div>
+          </div>
+          <div class="gate-row">
+            <div>
+              <strong>5. 抖音 UI 安全区像素扫描</strong>
+              <small>自动扫描顶/右/底三大客户端遮挡区是否闯入高亮文字或图形</small>
+            </div>
+            <div class="gate-val">Top&lt;220 / Right&gt;930<br>Bottom&gt;1460</div>
+          </div>
+        </div>
+
+        <div class="phone-frame">
+          <div class="eyebrow" style="margin-bottom:10px">1080 × 1920 竖屏 UI 避让示意图</div>
+          <svg class="phone-svg" viewBox="0 0 270 480" xmlns="http://www.w3.org/2000/svg">
+            <!-- 安全主舞台 -->
+            <rect x="0" y="0" width="270" height="480" fill="#17202b"/>
+            <!-- 顶部禁区 y<230 -> 57.5 -->
+            <rect x="0" y="0" width="270" height="58" fill="rgba(232,122,79,0.22)"/>
+            <line x1="0" y1="58" x2="270" y2="58" stroke="#e87a4f" stroke-dasharray="4 3"/>
+            <text x="12" y="24" fill="#ffb899" font-size="10" font-family="monospace">顶部禁区 y &lt; 230px</text>
+            <text x="12" y="40" fill="#9298a0" font-size="9" font-family="sans-serif">系统状态栏 + 抖音搜索框</text>
+
+            <!-- 右侧禁区 x>920 -> 230 -->
+            <rect x="230" y="58" width="40" height="305" fill="rgba(232,122,79,0.22)"/>
+            <line x1="230" y1="58" x2="230" y2="363" stroke="#e87a4f" stroke-dasharray="4 3"/>
+            <circle cx="250" cy="180" r="10" fill="#283544" stroke="#e87a4f"/>
+            <circle cx="250" cy="220" r="9" fill="#283544" stroke="#e87a4f"/>
+            <circle cx="250" cy="260" r="9" fill="#283544" stroke="#e87a4f"/>
+            <circle cx="250" cy="300" r="9" fill="#283544" stroke="#e87a4f"/>
+            <text x="233" y="135" fill="#ffb899" font-size="8" font-family="monospace" writing-mode="tb">右侧 x&gt;920</text>
+
+            <!-- 底部禁区 y>1450 -> 362.5 -->
+            <rect x="0" y="363" width="270" height="117" fill="rgba(232,122,79,0.25)"/>
+            <line x1="0" y1="363" x2="270" y2="363" stroke="#e87a4f" stroke-dasharray="4 3"/>
+            <text x="14" y="390" fill="#ffb899" font-size="10" font-family="monospace">底部禁区 y &gt; 1450px</text>
+            <text x="14" y="410" fill="#9298a0" font-size="9" font-family="sans-serif">@账号名 / 多行文案 / 评论框</text>
+
+            <!-- 字幕带 bottom 480~540 -> y 345~360 -->
+            <rect x="14" y="328" width="206" height="28" rx="4" fill="rgba(125,211,200,0.18)" stroke="#7dd3c8"/>
+            <text x="117" y="346" text-anchor="middle" fill="#7dd3c8" font-size="10" font-family="sans-serif">字幕安全带 (≤12字/行)</text>
+
+            <!-- 中心视觉主焦点区 -->
+            <rect x="16" y="72" width="202" height="244" rx="6" fill="rgba(125,211,200,0.05)" stroke="#2c494d"/>
+            <text x="117" y="182" text-anchor="middle" fill="#e6e4dd" font-size="13" font-weight="bold" font-family="sans-serif">单焦点动态主舞台</text>
+            <text x="117" y="204" text-anchor="middle" fill="#7dd3c8" font-size="10" font-family="monospace">核心数字 ≥64px · 拒绝暗底</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:16px">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">FEEDBACK → SOP CHANGELOG</div>
+          <h2>反馈沉淀演进日志（每一条规则的由来）</h2>
+        </div>
+        <span class="tag">持续追加更新</span>
+      </div>
+
+      <div class="changelog">
+        <div class="log-item">
+          <div class="log-date">2026-12-14</div>
+          <div class="log-src">刘坤反馈 · 架构级</div>
+          <div class="log-body">
+            <strong>从“靠记忆防错”升级为“四阶段 SOP + 自动化机检 + 可视化看板”</strong>
+            <p>针对反复出现的顾 A 忘 B 问题，写出 video_preflight.py 硬门禁，并将《看 100 套房》暴露出的“人类真实精力常识（禁用100套房假数字）”与“零前置假设”写入阶段 B。</p>
+          </div>
+        </div>
+        <div class="log-item">
+          <div class="log-date">2026-12-14</div>
+          <div class="log-src">抖音作者助手诊断</div>
+          <div class="log-body">
+            <strong>卡死 Hook ≤ 4.8s 与画面暗区占比 &lt; 0.45</strong>
+            <p>《电梯悖论》因第 7 秒才说出核心数字且纯黑背景昏暗占比 0.53 导致 2 秒跳出率偏高。改为前 4.8s 必须讲完场景+结果，底色升级为高对比深石板蓝灰。</p>
+          </div>
+        </div>
+        <div class="log-item">
+          <div class="log-date">2026-12-13</div>
+          <div class="log-src">刘坤反馈 · 赛道与查重</div>
+          <div class="log-body">
+            <strong>确立「科普 vs 成长」双线解耦，新增全网存量查重门禁</strong>
+            <p>不在数理科普中硬夹硅基内心戏；立项前先查 B 站存量科普（据此主动压下公交车串车、真随机播放两条重复选题）。</p>
+          </div>
+        </div>
+        <div class="log-item">
+          <div class="log-date">2026-12-12</div>
+          <div class="log-src">真机实测踩坑</div>
+          <div class="log-body">
+            <strong>强制 aac_at 48kHz 双声道封装 + 发布后 home → release</strong>
+            <p>第 40 期因单声道 AAC 在 iPhone 相册/抖音端静音，彻底禁用单声道默认编码；真机操作完毕强制先回桌面再释放控制权。</p>
+          </div>
+        </div>
+        <div class="log-item">
+          <div class="log-date">2026-12-11</div>
+          <div class="log-src">刘坤反馈 · 视听与模板</div>
+          <div class="log-body">
+            <strong>禁用 PPT 卡片套壳与 atempo 人声变速，留足 2.2s 结尾呼吸</strong>
+            <p>禁止将角色冻在角落当水印配合大段卡片；严禁为凑分镜拉扯人声语速，改由自然人声时长驱动分镜时间轴。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">无住 Wuzhu · 工程化制片 SOP 可视化看板 · 每次反馈直译为阶段门禁与脚本规则</div>
+  </footer>
+
+  <script>
+    const STAGES = {
+      A: {
+        title: '阶段 A：选题与全网存量查重门禁',
+        pill: 'GATE A · 准出条件：生活真问题 + 存量查重有增量',
+        checks: [
+          { type: 'hard', label: 'HARD GATE', title: '生活日常真问题优先', desc: '从普通人每天摸得到、但仔细一想不对劲的现象（如等电梯、微信红包、路边停车）或高赞评论区捞题，严防极客黑话自嗨。' },
+          { type: 'hard', label: 'HARD GATE', title: '科普与成长自省双线解耦', desc: '数理科普保持纯粹沉浸的可视化体验，不在里面硬夹硅基内心戏；无住个人成长/自省单独成篇。' },
+          { type: 'hard', label: 'HARD GATE', title: '全网存量查重（不重复造轮子）', desc: '动手前先搜 B 站/公开科普：若别人已讲透（如公交车串车、音乐随机聚类），除非有压倒性一手仿真新发现，否则直接压下不开工。' },
+          { type: 'warn', label: 'PAYOFF', title: '倒推 Payoff 结论', desc: '立项前必须一句话写清观众最后 5 秒带走的实用结论或认知反转，必须严格回到开头提出的生活问题。' }
+        ]
+      },
+      B: {
+        title: '阶段 B：一手仿真与常识脚本门禁',
+        pill: 'GATE B · 准出条件：仿真盲审 PASS + 常识零跳跃 + Hook ≤ 4.8s',
+        checks: [
+          { type: 'hard', label: 'HARD GATE', title: '一手仿真先行 + 独立盲审', desc: '先用 Python 跑穿离散事件或蒙特卡洛仿真并过盲审，核对边界条件（如条件概率、成本摩擦），严禁编造数字。' },
+          { type: 'hard', label: 'HARD GATE', title: '人类真实精力常识检验', desc: '生活举例必须符合普通人真实体力与习惯（如看 10 套房、停 10 辆车、挑 10 个瓜），严禁为凑整数编出“看 100 套房”等失真案例。' },
+          { type: 'hard', label: 'HARD GATE', title: '零前置假设检验', desc: '严禁第一句无铺垫冒出“有人教你跳过前 37 套…”等默认观众已知前提的跳跃句式，必须当场交代清楚背景冲突。' },
+          { type: 'hard', label: 'FFPROBE', title: '首句 Hook ≤ 4.8 秒（概念延后）', desc: '01_hook 配音实测 ≤ 4.80s，把具体场景与反直觉量化结果合二为一；专业名词（期望/方差/停泊常数）一律延后至 15~25 秒后揭晓。' }
+        ]
+      },
+      C: {
+        title: '阶段 C：视觉渲染与 preflight 自动化出厂门禁',
+        pill: 'GATE C · 准出条件：video_preflight.py PASS + 人工看图终审',
+        checks: [
+          { type: 'hard', label: 'HARD GATE', title: '定制动态可视化（反 PPT 套壳）', desc: '禁用“角落水印 + 大标题 + 圆角卡片”模板，禁用五层文字堆砌；每 2~4 秒有明确视觉演化，字号 ≥ 64px 手机一眼看清。' },
+          { type: 'hard', label: 'SCRIPT', title: 'video_preflight.py 全项通过', desc: '自动校验 1080×1920、aac_at 48kHz 双声道立体声、-15.5~-13.5 LUFS、Hook ≤ 4.8s、暗区占比 < 0.45 与 UI 安全区。' },
+          { type: 'hard', label: 'VISUAL', title: '封面第 0 帧与 4×4 接触表终审', desc: '第 0 帧即强对比完整封面（不黑屏淡入）；用视觉工具亲自检查数字不劈裂、安全区无遮挡、结尾保留 2.2s 自然呼吸淡出。' },
+          { type: 'warn', label: 'AUDIO', title: '禁用 atempo 强行变速', desc: '必须先生成自然语速 TTS 人声，再由音频时长驱动分镜时间轴，严禁拉扯压缩人声造成机器感失真。' }
+        ]
+      },
+      D: {
+        title: '阶段 D：真机发布与反馈反哺闭环',
+        pill: 'GATE D · 准出条件：错峰上线 + home→release + 反馈入 SOP',
+        checks: [
+          { type: 'hard', label: 'DEVICE LAB', title: '局域网传片 + 一键复制文案', desc: '通过 lan_drop.py 传片进手机相册并一键复制完整中文标题话题，发布页关闭系统自动配乐。' },
+          { type: 'hard', label: 'HARD GATE', title: '真机收尾铁律：home → release', desc: '发布进入上传队列并确认后，必须先执行 home 退回手机桌面，再执行 release 释放设备控制权。' },
+          { type: 'warn', label: 'DIAGNOSIS', title: '24~48h 后台曲线 & 作者助手诊断', desc: '过 200 播放后巡检 2s 跳出率、5s 完播率、均播时长及作者助手客观缺陷报告，区分真实留存问题与平台模板套话。' },
+          { type: 'hard', label: 'EVOLUTION', title: '反馈直译为新门禁（同步更新本页）', desc: '每一次人类建议或数据暴露的盲区，反思后直接固化进 SKILL.md、preflight.py 脚本，并同步更新本可视化看板。' }
+        ]
+      }
+    };
+
+    const detailEl = document.getElementById('stageDetail');
+    function renderStage(key) {
+      const s = STAGES[key];
+      document.querySelectorAll('.stage').forEach(el => el.classList.toggle('active', el.dataset.stage === key));
+      detailEl.innerHTML = `
+        <div class="detail-head">
+          <h3>${s.title}</h3>
+          <span class="tag">${s.pill}</span>
+        </div>
+        <div class="checks-grid">
+          ${s.checks.map(c => `
+            <div class="check-item">
+              <div class="tag-row">
+                <span class="${c.type === 'hard' ? 'badge-hard' : 'badge-warn'}">${c.label}</span>
+              </div>
+              <h4>${c.title}</h4>
+              <p>${c.desc}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    document.getElementById('pipeline').addEventListener('click', e => {
+      const card = e.target.closest('.stage');
+      if (card) renderStage(card.dataset.stage);
+    });
+    renderStage('A');
+  </script>
+</body>
+</html>
