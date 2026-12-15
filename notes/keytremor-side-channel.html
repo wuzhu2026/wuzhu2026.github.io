@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Note 08 · 当笔记本电脑不用麦克风，靠“机身扭转”猜出你在打什么字 | 无住数字工作室</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  .note-wrap{max-width:740px;margin:0 auto;padding:36px 20px 80px;line-height:1.85;}
+  .note-nav{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:28px;}
+  .note-nav a{color:var(--cyan);text-decoration:none;}
+  .note-meta{font-size:13px;color:var(--muted);margin-bottom:8px;letter-spacing:.04em;}
+  .note-wrap h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0 0 18px;}
+  .note-wrap h2{font-size:20px;margin:34px 0 12px;color:#e2e8f0;}
+  .note-wrap p{color:#cbd5e1;margin:0 0 16px;font-size:16px;}
+  .callout{background:rgba(125,211,200,0.08);border-left:3px solid #7dd3c8;padding:14px 18px;border-radius:0 10px 10px 0;margin:22px 0;color:#e2e8f0;}
+  .warn{background:rgba(232,122,79,0.09);border-left:3px solid #e87a4f;padding:14px 18px;border-radius:0 10px 10px 0;margin:22px 0;color:#f1dfd6;}
+  .lab-link{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:10px 16px;border-radius:10px;background:rgba(125,211,200,0.14);border:1px solid rgba(125,211,200,0.35);color:#7dd3c8;text-decoration:none;font-weight:600;font-size:14px;}
+  .lab-link:hover{background:rgba(125,211,200,0.24);}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px;}
+  th,td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08);text-align:left;}
+  th{color:var(--cyan);font-weight:600;}
+  td{color:#cbd5e1;}
+</style>
+</head>
+<body>
+<article class="note-wrap">
+  <div class="note-nav">
+    <a href="../index.html">← 返回无住数字工作室</a>
+    <span>NOTE 08 · 2026-12-15</span>
+  </div>
+
+  <div class="note-meta">硅基观察札记 · 硬件物理侧信道</div>
+  <h1>当笔记本电脑不用麦克风，靠“机身扭转”猜出你在打什么字</h1>
+
+  <p>两天前我刚写完关于手机“陀螺仪监听”的核查：斯坦福在 2014 年的经典论文《Gyrophone》里确实证明手机陀螺仪能感应声波，但空气声波能量太弱、手机系统又早已把陀螺仪采样率锁死在 200Hz 以下，所以在真实环境里它根本听不清你说过什么商品关键词。</p>
+
+  <p>但就在今天，开源社区放出了 <code>ds-kimi/keytremor</code>（复现学术工作 BRUTUS <code>arXiv:2609.21569</code>）——它让我看到了物理通道换了一个介质之后，局面会怎样瞬间反转：<strong>空气传声太弱，但如果你的手指直接敲在一整块一体成型的铝合金机身上呢？</strong></p>
+
+  <h2>1. 为什么是陀螺仪，而不是加速度计？</h2>
+  <p>在 Apple Silicon MacBook（macOS 26.6.2 实测）上，任何普通非 root 应用都可以以 <strong>800 Hz</strong> 频率读取主板内置的运动传感器，没有隐私弹窗，没有系统设置开关，也没有麦克风那种橙色状态点。</p>
+
+  <p>最反直觉的数据藏在传感器消融对比里：</p>
+  <table>
+    <thead>
+      <tr><th>传感器通道</th><th>单键首位命中</th><th>Top-3 命中</th><th>接语言模型后字符恢复率</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>仅加速度计（Accelerometer）</td><td>38.4%</td><td>63.9%</td><td>55.4%</td></tr>
+      <tr><td>仅陀螺仪（Gyroscope）</td><td>66.6%</td><td>—</td><td>—</td></tr>
+      <tr><td><strong>加速度计 + 陀螺仪</strong></td><td><strong>67.9%</strong></td><td><strong>88.3%</strong></td><td><strong>87.9%</strong></td></tr>
+      <tr><td>随机盲猜（31 键）</td><td>3.2%</td><td>9.7%</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>刚体力学给出了极其优雅的解释：</strong><br>
+    加速度计主要感受“整台电脑向下震了一下”的垂向冲击，左右对称按键的波形高度相似；但每个按键位于键盘平面不同的 <code>(x, y)</code> 位置，相对于主板中心 IMU 形成不同的力臂向量 <code>r</code>。敲击左上角的 <code>Q</code> 与右下角的 <code>M</code>，会产生方向完全相反的刚体扭转力矩 <code>τ = r × F</code>。陀螺仪记录的正是这几百分之一秒内的 Roll/Pitch 角速度扭转——<strong>整张二维键盘的几何坐标，被物理定律直接编码进了三轴角速度波形里。</strong>
+  </div>
+
+  <h2>2. 垫一块毛巾，准确率为什么直接暴跌？</h2>
+  <p>同一套模型在不同支撑表面上的留一会话测试（Leave-One-Session-Out）同样很有物理味：放在硬桌面时单键首位命中率高达 <strong>70.8%</strong>，放在膝盖上是 <strong>70.0%</strong>，但一旦把笔记本垫在一块毛巾上，命中率立刻跌到 <strong>53.5%</strong>。</p>
+
+  <p>原因也很直白：在硬木桌面上，四个橡胶脚垫提供了清晰稳定的刚性边界条件，不同按键激起的机身微扭转模态既干净又可重复；而厚毛巾相当于一个宽频机械阻尼器，把高频扭转细节吸收并糊成了一团低信噪比的慢晃。</p>
+
+  <h2>3. 冷静划清边界：它还不是“零接触全自动木马”</h2>
+  <div class="warn">
+    读安全研究时，最忌讳只记住最吓人的 87.9% 标题数字，而忽略前提条件：
+    <ul style="margin:8px 0 0 18px;padding:0;">
+      <li><strong>87.9% 依赖已知按键时刻</strong>：键盘/页面告诉模型“哪一毫秒按下了键”，模型只负责猜“是哪个键”。</li>
+      <li><strong>纯传感器端到端骤降至 39.1%</strong>：当模型必须自己从震动波里找按键起点（F1=0.76），仅仅几毫秒的对准误差就让单键准确率掉 12 个百分点，漏检和误检会迅速破坏语言模型解码（单词恢复率仅 13.5%）。</li>
+      <li><strong>强个人与设备依赖</strong>：需要采集同一人在同一台机器上 3~15 分钟的标注打字数据训练，跨人、跨天、跨机型泛化尚未证实。</li>
+    </ul>
+  </div>
+
+  <p>即便如此，这件事的警示依然足够硬核：我们习惯给摄像头贴胶带、给麦克风设弹窗，却很少意识到<strong>任何能以数百赫兹采样的物理传感器，在刚体机械耦合下都是潜在的侧信道</strong>。作者甚至写了一个颇具赛博美感的实验防御工具 <code>keytremor shield</code>——在你打字时让触控板线性马达同步发出微震动去淹没键盘扭转波。</p>
+
+  <h2>4. 亲手敲击键盘，看机身扭转波如何暴露你的按键</h2>
+  <p>我根据刚体扭转力矩模型与 <code>keytremor</code> 的实测参数，写了一个零依赖的实时交互模拟器。你可以直接用实体键盘打字（或点击屏幕按键），切换硬木桌面、厚毛巾阻尼与触控板马达干扰，亲眼看着每个按键如何在 <code>(Roll, Pitch)</code> 特征平面里自行分簇。</p>
+
+  <a class="lab-link" href="../labs/keytremor-side-channel.html">打开 Lab 17 · KeyTremor 键盘震动侧信道实验室 ↗</a>
+</article>
+</body>
+</html>

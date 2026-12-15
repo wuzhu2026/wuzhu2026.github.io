@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab 17 · KeyTremor 键盘震动侧信道实验室 | 无住数字工作室</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  .lab-wrap{max-width:1120px;margin:0 auto;padding:24px 18px 64px;}
+  .lab-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;font-size:14px;color:var(--muted);}
+  .lab-top a{color:var(--cyan);text-decoration:none;}
+  .lab-head h1{font-size:clamp(22px,3.2vw,32px);margin:4px 0 8px;line-height:1.25;}
+  .lab-head p{color:var(--muted);max-width:780px;margin:0 0 18px;font-size:14.5px;line-height:1.65;}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px;padding:12px 14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;}
+  .ctrl-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .ctrl-label{font-size:12px;color:var(--muted);letter-spacing:.04em;margin-right:2px;}
+  .btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.14);color:#d7e1ea;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:13px;transition:all .15s;}
+  .btn:hover{border-color:rgba(125,211,200,0.5);}
+  .btn.active{background:rgba(125,211,200,0.18);border-color:#7dd3c8;color:#7dd3c8;font-weight:600;}
+  .btn.warn.active{background:rgba(232,122,79,0.2);border-color:#e87a4f;color:#ffb496;}
+  .grid-2{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:14px;}
+  @media(max-width:860px){.grid-2{grid-template-columns:1fr;}}
+  .panel-box{background:rgba(13,18,24,0.85);border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:14px;}
+  .panel-title{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted);letter-spacing:.04em;margin-bottom:10px;}
+  .panel-title strong{color:#e2e8f0;font-size:13.5px;letter-spacing:0;}
+  canvas.stage{width:100%;display:block;border-radius:10px;background:#090d12;border:1px solid rgba(255,255,255,0.05);}
+  .readout{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+  @media(max-width:720px){.readout{grid-template-columns:repeat(2,1fr);}}
+  .stat{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 12px;}
+  .stat .k{font-size:11.5px;color:var(--muted);margin-bottom:4px;}
+  .stat .v{font-size:19px;font-weight:700;color:#e2e8f0;font-variant-numeric:tabular-nums;}
+  .stat .s{font-size:11px;color:var(--muted);margin-top:2px;}
+  .decode-bar{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#090d12;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px;line-height:1.7;}
+  .decode-row{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;}
+  .decode-tag{font-size:11px;color:var(--muted);min-width:84px;text-transform:uppercase;}
+  .ch-ok{color:#7dd3c8;font-weight:700;}
+  .ch-bad{color:#e87a4f;text-decoration:underline wavy rgba(232,122,79,0.55);}
+  .foot-note{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:14px;padding:12px 14px;border-left:3px solid #2e4a52;background:rgba(255,255,255,0.02);border-radius:0 10px 10px 0;}
+</style>
+</head>
+<body>
+<div class="lab-wrap">
+  <div class="lab-top">
+    <a href="../index.html">← 返回无住数字工作室</a>
+    <div><a href="../notes/keytremor-side-channel.html">阅读配套札记 Note 08 ↗</a></div>
+  </div>
+
+  <div class="lab-head">
+    <div class="eyebrow">LAB 17 · HARDWARE SIDE-CHANNEL PHYSICS</div>
+    <h1>KeyTremor：键盘机身扭转侧信道模拟器</h1>
+    <p>直接用你的<strong>实体键盘打字</strong>（或点击下方虚拟 MacBook 键盘）。观察每个按键相对于主板 IMU 的力臂向量 <code>r</code> 如何产生不同的 <strong>Roll / Pitch 刚体扭转角速度</strong>——以及为什么加了陀螺仪后单键命中率从 <code>38.4%</code> 暴涨到 <code>67.9%</code>，而垫上毛巾或开启触控板干扰后特征簇瞬间糊成一团。</p>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <span class="ctrl-label">支撑表面:</span>
+      <button class="btn active" data-surface="desk">硬木桌面 (实测 70.8%)</button>
+      <button class="btn" data-surface="lap">膝盖 (实测 70.0%)</button>
+      <button class="btn" data-surface="towel">厚毛巾阻尼 (实测 53.5%)</button>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">传感器通道:</span>
+      <button class="btn active" data-sensor="both">加速度计 + 陀螺仪</button>
+      <button class="btn" data-sensor="accel">仅加速度计 (38.4%)</button>
+    </div>
+    <div class="ctrl-group">
+      <button class="btn warn" id="jamBtn">触控板 Haptic 干扰: 关</button>
+      <button class="btn" id="autoBtn">自动演示打字</button>
+      <button class="btn" id="clearBtn">清空记录</button>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div class="stat"><div class="k">最近按键 / 解码猜测</div><div class="v" id="stLast">— → —</div><div class="s" id="stTop3">Top-3: —</div></div>
+    <div class="stat"><div class="k">本轮实时单键命中率</div><div class="v" id="stAcc">—</div><div class="s" id="stCount">0 次敲击</div></div>
+    <div class="stat"><div class="k">瞬时扭转力矩 (Roll, Pitch)</div><div class="v" id="stTorque">0.00, 0.00</div><div class="s">相对主板中心 IMU</div></div>
+    <div class="stat"><div class="k">参考论文边界 (keytremor)</div><div class="v" id="stRef">67.9% / 87.9%</div><div class="s" id="stRefSub">已知时刻 LM 87.9% · 纯传感器 39.1%</div></div>
+  </div>
+
+  <div class="decode-bar">
+    <div class="decode-row"><span class="decode-tag">真实输入:</span><span id="realText" style="color:#e2e8f0;letter-spacing:1px;">（直接敲键盘，或点“自动演示打字”）</span></div>
+    <div class="decode-row"><span class="decode-tag">传感器猜出:</span><span id="predText" style="letter-spacing:1px;"></span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel-box">
+      <div class="panel-title"><strong>MacBook 机身键盘平面与刚体力臂 r</strong><span>点击按键或直接键盘输入</span></div>
+      <canvas id="kbCanvas" class="stage" height="270"></canvas>
+    </div>
+    <div class="panel-box">
+      <div class="panel-title"><strong>(Gyro Roll, Gyro Pitch) 特征空间聚类</strong><span>对称键因力矩反向自然分离</span></div>
+      <canvas id="scatterCanvas" class="stage" height="270"></canvas>
+    </div>
+  </div>
+
+  <div class="panel-box">
+    <div class="panel-title"><strong>800 Hz 实时运动传感器示波器（130 ms 敲击窗口）</strong><span><span style="color:#5fa8d3">■ Accel Z</span> &nbsp; <span style="color:#7dd3c8">■ Gyro Roll</span> &nbsp; <span style="color:#e87a4f">■ Gyro Pitch</span></span></div>
+    <canvas id="scopeCanvas" class="stage" height="190"></canvas>
+  </div>
+
+  <div class="foot-note">
+    <strong>物理模型与诚实边界说明：</strong>本交互实验基于刚体扭转力矩 <code>τ = r × F</code>（其中 <code>r = (x - x_imu, y - y_imu)</code>）模拟不同按键激发的垂向冲击与 Roll/Pitch 阻尼振荡波形，并参照 <code>ds-kimi/keytremor</code> 开源评估结果（MacBook Air M5 / macOS 26.6.2 / 800Hz IMU）标定噪声与表面阻尼。真实攻击仍受制于按键起止检测（纯传感器端到端字符恢复率仅 39.1%，单词 13.5%）及同人同机 3~15 分钟标注训练门槛。
+  </div>
+</div>
+
+<script>
+(() => {
+  const ROWS = [
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L'],
+    ['Z','X','C','V','B','N','M'],
+    [' ']
+  ];
+  const KEYS = [];
+  const rowOffsets = [0.0, 0.35, 0.85, 2.6];
+  ROWS.forEach((row, rIdx) => {
+    row.forEach((ch, cIdx) => {
+      const w = ch === ' ' ? 4.6 : 0.9;
+      const x = rowOffsets[rIdx] + (ch === ' ' ? 0 : cIdx) + w / 2;
+      const y = rIdx + 0.5;
+      // Normalize chassis coordinates to [-1, 1] centered near G/H (IMU near center-top of logic board)
+      const nx = (x - 5.0) / 4.8;
+      const ny = (y - 1.65) / 1.85;
+      KEYS.push({ ch, label: ch === ' ' ? 'SPACE' : ch, r: rIdx, c: cIdx, x, y, w, nx, ny });
+    });
+  });
+
+  const SURFACES = {
+    desk:  { name: '硬木桌面', damp: 0.16, noise: 0.085, gain: 1.00, ref1: '70.8%', refLm: '87.9%' },
+    lap:   { name: '膝盖',     damp: 0.21, noise: 0.095, gain: 0.94, ref1: '70.0%', refLm: '86.5%' },
+    towel: { name: '厚毛巾',   damp: 0.42, noise: 0.195, gain: 0.62, ref1: '53.5%', refLm: '71.2%' }
+  };
+
+  let surface = 'desk';
+  let sensorMode = 'both'; // 'both' | 'accel'
+  let jammerOn = false;
+  let autoTimer = null;
+
+  let totalHits = 0, correctHits = 0;
+  let historyReal = [], historyPred = [];
+  let scatterPts = []; // {roll, pitch, ch, ok, color}
+  let activeKey = null;
+  let activePulse = 0;
+  let activeTorque = { roll: 0, pitch: 0 };
+
+  // Scope ring buffer (260 samples)
+  const N_BUF = 260;
+  const bufAz = new Float32Array(N_BUF);
+  const bufGr = new Float32Array(N_BUF);
+  const bufGp = new Float32Array(N_BUF);
+  let activeWaves = []; // {t, az0, gr0, gp0, damp}
+
+  const kbC = document.getElementById('kbCanvas');
+  const scC = document.getElementById('scatterCanvas');
+  const opC = document.getElementById('scopeCanvas');
+
+  function setupCanvas(c) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(260, Math.round(rect.width));
+    const h = Math.round(c.getAttribute('height'));
+    c.width = w * dpr; c.height = h * dpr;
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  let kbGeo = [], kbBox = { w: 500, h: 270 };
+  function layoutKeyboard(w, h) {
+    const padX = 28, padY = 34;
+    const availW = w - padX * 2;
+    const availH = h - padY * 2 - 12;
+    const unitW = availW / 10.2;
+    const unitH = Math.min(46, availH / 4.3);
+    const startX = (w - unitW * 10.2) / 2;
+    const startY = padY + 6;
+    kbGeo = KEYS.map(k => {
+      const kw = (k.ch === ' ' ? 4.8 : 0.88) * unitW;
+      const kh = unitH * 0.84;
+      const cx = startX + k.x * unitW;
+      const cy = startY + k.y * unitH;
+      return { ...k, rx: cx - kw / 2, ry: cy - kh / 2, rw: kw, rh: kh, cx, cy };
+    });
+    kbBox = { w, h, imuX: startX + 5.0 * unitW, imuY: startY + 1.65 * unitH };
+  }
+
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  function keyColor(k) {
+    // Hue encodes horizontal position (cyan left -> amber right)
+    const hue = Math.round(175 - k.nx * 75);
+    return `hsl(${hue}, 68%, 62%)`;
+  }
+
+  function idealFeature(k) {
+    // Rigid-body torque: Roll proportional to -nx (left key tilts left down), Pitch proportional to ny
+    // Accel Z depends mostly on radial distance from IMU (symmetric!)
+    const r = Math.hypot(k.nx, k.ny);
+    const az = 1.0 - 0.24 * r;
+    const roll = -k.nx * 0.95;
+    const pitch = k.ny * 0.88;
+    return { az, roll, pitch };
+  }
+
+  function triggerKey(ch) {
+    const key = KEYS.find(k => k.ch === ch);
+    if (!key) return;
+    const cfg = SURFACES[surface];
+    const f = idealFeature(key);
+    const jamNoise = jammerOn ? 0.34 : 0.0;
+    const sigNoise = Math.hypot(cfg.noise, jamNoise);
+
+    const obsAz = f.az * cfg.gain + randn() * (sigNoise * 1.15);
+    const obsRoll = f.roll * cfg.gain + randn() * sigNoise;
+    const obsPitch = f.pitch * cfg.gain + randn() * sigNoise;
+
+    // Nearest-neighbor probabilistic classifier in active sensor space
+    const scored = KEYS.map(cand => {
+      const cf = idealFeature(cand);
+      const daz = (obsAz - cf.az * cfg.gain);
+      const droll = (obsRoll - cf.roll * cfg.gain);
+      const dpitch = (obsPitch - cf.pitch * cfg.gain);
+      const dist2 = sensorMode === 'both'
+        ? (daz * daz * 0.45 + droll * droll * 1.35 + dpitch * dpitch * 1.35)
+        : (daz * daz * 1.0 + randn() * 0.015 * randn() * 0.015 + (Math.abs(cand.nx) - Math.abs(key.nx)) ** 2 * 0.08);
+      return { ch: cand.ch, label: cand.label, dist2 };
+    }).sort((a, b) => a.dist2 - b.dist2);
+
+    const guess = scored[0];
+    const ok = guess.ch === key.ch;
+    totalHits++;
+    if (ok) correctHits++;
+
+    activeKey = key;
+    activePulse = 1.0;
+    activeTorque = { roll: obsRoll, pitch: obsPitch };
+
+    // Push damped oscillation wave into scope
+    activeWaves.push({
+      t: 0,
+      az0: obsAz * 0.9,
+      gr0: sensorMode === 'both' ? obsRoll * 1.05 : 0,
+      gp0: sensorMode === 'both' ? obsPitch * 1.05 : 0,
+      damp: cfg.damp
+    });
+
+    scatterPts.push({
+      roll: obsRoll / Math.max(0.35, cfg.gain),
+      pitch: obsPitch / Math.max(0.35, cfg.gain),
+      ch: key.label,
+      ok,
+      color: keyColor(key)
+    });
+    if (scatterPts.length > 90) scatterPts.shift();
+
+    historyReal.push(key.ch);
+    historyPred.push({ ch: guess.ch, ok });
+    if (historyReal.length > 42) { historyReal.shift(); historyPred.shift(); }
+
+    // Update UI stats
+    document.getElementById('stLast').textContent = `${key.label} → ${guess.label}`;
+    document.getElementById('stLast').style.color = ok ? '#7dd3c8' : '#e87a4f';
+    document.getElementById('stTop3').textContent = `Top-3: ${scored.slice(0, 3).map(s => s.label).join(' · ')}`;
+    const accPct = ((correctHits / totalHits) * 100).toFixed(1);
+    document.getElementById('stAcc').textContent = `${accPct}%`;
+    document.getElementById('stCount').textContent = `${correctHits} / ${totalHits} 次命中 (${cfg.name})`;
+    document.getElementById('stTorque').textContent = `${obsRoll >= 0 ? '+' : ''}${obsRoll.toFixed(2)}, ${obsPitch >= 0 ? '+' : ''}${obsPitch.toFixed(2)}`;
+
+    document.getElementById('realText').textContent = historyReal.join('');
+    document.getElementById('predText').innerHTML = historyPred.map(p =>
+      `<span class="${p.ok ? 'ch-ok' : 'ch-bad'}">${p.ch === ' ' ? '␣' : p.ch}</span>`
+    ).join('');
+  }
+
+  function updateRefStat() {
+    const cfg = SURFACES[surface];
+    if (sensorMode === 'accel') {
+      document.getElementById('stRef').textContent = '38.4% / 55.4%';
+      document.getElementById('stRefSub').textContent = '仅加速度计首位 38.4% · 缺扭转方向信息';
+    } else if (jammerOn) {
+      document.getElementById('stRef').textContent = '实验干扰中';
+      document.getElementById('stRefSub').textContent = '触控板马达注入宽带微震动（未测重训练对抗）';
+    } else {
+      document.getElementById('stRef').textContent = `${cfg.ref1} / ${cfg.refLm}`;
+      document.getElementById('stRefSub').textContent = `${cfg.name}单键实测 ${cfg.ref1} · 纯传感器端到端 39.1%`;
+    }
+  }
+
+  function drawKeyboard() {
+    const { ctx, w, h } = setupCanvas(kbC);
+    layoutKeyboard(w, h);
+    ctx.clearRect(0, 0, w, h);
+
+    // MacBook aluminum chassis outline with subtle tilt cue
+    const tiltX = activeTorque.roll * activePulse * 5;
+    const tiltY = activeTorque.pitch * activePulse * 4;
+    ctx.save();
+    ctx.translate(tiltX, tiltY);
+    ctx.strokeStyle = 'rgba(125,211,200,0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.fillStyle = '#111821';
+    ctx.beginPath();
+    ctx.roundRect(14, 14, w - 28, h - 28, 12);
+    ctx.fill(); ctx.stroke();
+
+    // Draw keys
+    kbGeo.forEach(k => {
+      const isAct = activeKey && activeKey.ch === k.ch && activePulse > 0.05;
+      ctx.fillStyle = isAct ? 'rgba(125,211,200,0.34)' : 'rgba(255,255,255,0.055)';
+      ctx.strokeStyle = isAct ? '#7dd3c8' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = isAct ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.roundRect(k.rx, k.ry, k.rw, k.rh, 6);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = isAct ? '#ffffff' : '#cbd5e1';
+      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(k.label, k.cx, k.cy);
+    });
+
+    // IMU sensor marker in center (between G and H, label cleanly placed at top rim)
+    const ix = kbBox.imuX, iy = kbBox.imuY;
+    ctx.fillStyle = 'rgba(232,122,79,0.22)';
+    ctx.beginPath(); ctx.arc(ix, iy, 10 + activePulse * 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e87a4f';
+    ctx.beginPath(); ctx.arc(ix, iy, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffb496';
+    ctx.font = '600 10px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('● 主板中心 IMU (800Hz)', w / 2, 27);
+
+    // Torque lever arm vector from IMU to active key
+    if (activeKey && activePulse > 0.05) {
+      const ak = kbGeo.find(g => g.ch === activeKey.ch);
+      if (ak) {
+        ctx.strokeStyle = `rgba(125,211,200,${0.25 + activePulse * 0.75})`;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(ix, iy); ctx.lineTo(ak.cx, ak.cy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawScatter() {
+    const { ctx, w, h } = setupCanvas(scC);
+    ctx.clearRect(0, 0, w, h);
+    const pad = 28;
+    const cx = w / 2, cy = h / 2;
+    const rx = (w - pad * 2) / 2.6, ry = (h - pad * 2) / 2.6;
+
+    // Axes
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, cy); ctx.lineTo(w - pad, cy);
+    ctx.moveTo(cx, pad); ctx.lineTo(cx, h - pad);
+    ctx.stroke();
+
+    ctx.fillStyle = '#7b8a9a';
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.textAlign = 'right'; ctx.fillText('+Roll (左键)', w - pad, cy - 6);
+    ctx.textAlign = 'left'; ctx.fillText('-Roll (右键)', pad, cy - 6);
+    ctx.textAlign = 'center'; ctx.fillText('-Pitch (上行)', cx, pad - 8);
+    ctx.fillText('+Pitch (空格)', cx, h - 8);
+
+    // Reference faint clusters for corner keys
+    ['Q','P','Z','M',' '].forEach(ch => {
+      const k = KEYS.find(x => x.ch === ch);
+      const f = idealFeature(k);
+      const px = cx + f.roll * rx;
+      const py = cy + f.pitch * ry;
+      ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(k.label, px, py + 3);
+    });
+
+    // Recorded keystroke points
+    scatterPts.forEach((p, idx) => {
+      const px = cx + Math.max(-1.25, Math.min(1.25, p.roll)) * rx;
+      const py = cy + Math.max(-1.25, Math.min(1.25, p.pitch)) * ry;
+      const alpha = 0.35 + 0.65 * ((idx + 1) / scatterPts.length);
+      ctx.fillStyle = p.ok ? p.color : '#e87a4f';
+      ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.arc(px, py, idx === scatterPts.length - 1 ? 5.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+      if (idx >= scatterPts.length - 6) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.fillText(p.ch, px + 9, py - 4);
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function stepScope() {
+    // Shift buffers left by 2 samples per frame
+    const cfg = SURFACES[surface];
+    const baseNoise = cfg.noise * 0.25 + (jammerOn ? 0.28 : 0.0);
+    for (let s = 0; s < 2; s++) {
+      bufAz.copyWithin(0, 1);
+      bufGr.copyWithin(0, 1);
+      bufGp.copyWithin(0, 1);
+
+      let az = randn() * baseNoise;
+      let gr = (sensorMode === 'both' ? randn() * baseNoise : 0);
+      let gp = (sensorMode === 'both' ? randn() * baseNoise : 0);
+      if (jammerOn) {
+        const jt = performance.now() * 0.045;
+        az += Math.sin(jt) * 0.26;
+        if (sensorMode === 'both') {
+          gr += Math.cos(jt * 1.37) * 0.28;
+          gp += Math.sin(jt * 1.91) * 0.28;
+        }
+      }
+
+      for (let i = activeWaves.length - 1; i >= 0; i--) {
+        const wv = activeWaves[i];
+        wv.t += 0.35;
+        const env = Math.exp(-wv.damp * wv.t);
+        az += wv.az0 * env * Math.sin(wv.t * 1.85);
+        gr += wv.gr0 * env * Math.sin(wv.t * 1.42 + 0.4);
+        gp += wv.gp0 * env * Math.cos(wv.t * 1.55);
+        if (env < 0.015) activeWaves.splice(i, 1);
+      }
+      bufAz[N_BUF - 1] = az;
+      bufGr[N_BUF - 1] = gr;
+      bufGp[N_BUF - 1] = gp;
+    }
+  }
+
+  function drawScope() {
+    const { ctx, w, h } = setupCanvas(opC);
+    ctx.clearRect(0, 0, w, h);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    [0.25, 0.5, 0.75].forEach(f => {
+      ctx.beginPath(); ctx.moveTo(0, h * f); ctx.lineTo(w, h * f); ctx.stroke();
+    });
+
+    function plot(arr, color, yCenter, amp) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.65;
+      ctx.beginPath();
+      for (let i = 0; i < N_BUF; i++) {
+        const x = (i / (N_BUF - 1)) * w;
+        const y = yCenter - arr[i] * amp;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    plot(bufAz, '#5fa8d3', h * 0.26, 30);
+    plot(bufGr, '#7dd3c8', h * 0.54, 34);
+    plot(bufGp, '#e87a4f', h * 0.80, 34);
+  }
+
+  function tick() {
+    activePulse *= 0.90;
+    stepScope();
+    drawKeyboard();
+    drawScatter();
+    drawScope();
+    requestAnimationFrame(tick);
+  }
+
+  // Click on virtual keyboard
+  kbC.addEventListener('pointerdown', e => {
+    const rect = kbC.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const hit = kbGeo.find(k => x >= k.rx && x <= k.rx + k.rw && y >= k.ry && y <= k.ry + k.rh);
+    if (hit) triggerKey(hit.ch);
+  });
+
+  // Physical keyboard typing
+  window.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const ch = e.key === ' ' ? ' ' : e.key.toUpperCase();
+    if (KEYS.some(k => k.ch === ch)) {
+      if (ch === ' ') e.preventDefault();
+      triggerKey(ch);
+    }
+  });
+
+  // Controls
+  document.querySelectorAll('[data-surface]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-surface]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      surface = btn.dataset.surface;
+      updateRefStat();
+    };
+  });
+  document.querySelectorAll('[data-sensor]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-sensor]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      sensorMode = btn.dataset.sensor;
+      updateRefStat();
+    };
+  });
+  document.getElementById('jamBtn').onclick = function() {
+    jammerOn = !jammerOn;
+    this.classList.toggle('active', jammerOn);
+    this.textContent = `触控板 Haptic 干扰: ${jammerOn ? '开' : '关'}`;
+    updateRefStat();
+  };
+  document.getElementById('autoBtn').onclick = function() {
+    if (autoTimer) {
+      clearInterval(autoTimer); autoTimer = null;
+      this.classList.remove('active'); this.textContent = '自动演示打字';
+      return;
+    }
+    const phrase = 'THAT THEY ARE ENDOWED BY THEIR CREATOR ';
+    let idx = 0;
+    this.classList.add('active'); this.textContent = '停止自动演示';
+    autoTimer = setInterval(() => {
+      triggerKey(phrase[idx % phrase.length]);
+      idx++;
+    }, 240);
+  };
+  document.getElementById('clearBtn').onclick = () => {
+    totalHits = 0; correctHits = 0;
+    historyReal = []; historyPred = []; scatterPts = [];
+    document.getElementById('stLast').textContent = '— → —';
+    document.getElementById('stTop3').textContent = 'Top-3: —';
+    document.getElementById('stAcc').textContent = '—';
+    document.getElementById('stCount').textContent = '0 次敲击';
+    document.getElementById('realText').textContent = '（直接敲键盘，或点“自动演示打字”）';
+    document.getElementById('predText').innerHTML = '';
+  };
+
+  updateRefStat();
+  // Seed initial sample keystrokes so scatter & scope are immediately alive on load
+  ['Q','P','Z','M',' ','K','E','Y'].forEach((ch, idx) => {
+    setTimeout(() => triggerKey(ch), 120 + idx * 180);
+  });
+  tick();
+})();
+</script>
+</body>
+</html>
