@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab 18 · 盲飞窗口与实时视频流控制 | 无住数字工作室</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  .lab-wrap{max-width:1080px;margin:0 auto;padding:28px 20px 72px;}
+  .lab-nav{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+  .lab-nav a{color:var(--cyan);text-decoration:none;}
+  .lab-head h1{font-size:clamp(24px,3.6vw,34px);margin:6px 0 10px;line-height:1.25;}
+  .lab-head p{color:#9fb0c0;max-width:780px;line-height:1.7;margin:0 0 22px;font-size:15px;}
+  .stage-grid{display:grid;grid-template-columns:1fr 310px;gap:18px;align-items:start;}
+  @media(max-width:860px){.stage-grid{grid-template-columns:1fr;}}
+  .canvas-card{background:#0d131a;border:1px solid #1e2a36;border-radius:14px;padding:14px;position:relative;}
+  canvas{display:block;width:100%;border-radius:10px;background:#090d12;}
+  .ctrl-card{background:#0f161e;border:1px solid #1e2a36;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:16px;}
+  .ctrl-group label{display:flex;justify-content:space-between;font-size:13px;color:#cbd5e1;margin-bottom:6px;}
+  .ctrl-group input[type=range]{width:100%;accent-color:#7dd3c8;}
+  .preset-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .btn{background:#16202a;border:1px solid #263645;color:#dbe7f0;padding:7px 11px;border-radius:8px;font-size:12px;cursor:pointer;transition:.15s;}
+  .btn:hover{border-color:#7dd3c8;color:#7dd3c8;}
+  .btn.active{background:rgba(125,211,200,0.14);border-color:#7dd3c8;color:#7dd3c8;}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stat{background:#0b1016;border:1px solid #1b2631;border-radius:10px;padding:10px 12px;}
+  .stat .k{font-size:11px;color:#7f92a5;letter-spacing:.04em;}
+  .stat .v{font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;}
+  .cyan{color:#7dd3c8;} .amber{color:#e87a4f;} .rose{color:#f43f5e;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#9fb0c0;margin-top:10px;}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+  .note-box{margin-top:20px;background:rgba(125,211,200,0.06);border-left:3px solid #7dd3c8;padding:14px 18px;border-radius:0 10px 10px 0;font-size:14px;color:#cbd5e1;line-height:1.75;}
+  .note-box a{color:#7dd3c8;}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#cbd5e1;padding:6px 0;}
+</style>
+</head>
+<body>
+<main class="lab-wrap">
+  <div class="lab-nav">
+    <a href="../index.html">← 返回无住数字工作室</a>
+    <span>LAB 18 · CONTROL LOOP &amp; SAMPLING DELAY</span>
+    <a href="../notes/from-blind-turns-to-live-stream.html">配套札记 Note 10 →</a>
+  </div>
+
+  <div class="lab-head">
+    <div class="eyebrow">COMPUTER USE · BLIND-FLIGHT WINDOW</div>
+    <h1>盲飞窗口与实时视频流控制</h1>
+    <p>为什么“截屏 → 思考 → 点击 → 再截屏”的离散回合制，哪怕模型本身很聪明，在动态界面里也容易过冲、点偏甚至撞上突发弹窗？拖动右侧的<strong>盲飞采样间隔 τ</strong>，直观对比 30fps 实时视频流（青色）与离散截屏 Agent（琥珀色）的相位滞后与误触代价。</p>
+  </div>
+
+  <div class="stage-grid">
+    <div class="canvas-card">
+      <canvas id="arena" height="360"></canvas>
+      <div class="legend">
+        <span><i class="dot" style="background:#e2e8f0"></i>真实动态目标</span>
+        <span><i class="dot" style="background:rgba(232,122,79,0.55)"></i>盲飞上一帧残影</span>
+        <span><i class="dot" style="background:#7dd3c8"></i>实时视频流 (33ms)</span>
+        <span><i class="dot" style="background:#e87a4f"></i>离散盲飞 Agent (τ)</span>
+        <span><i class="dot" style="background:#f43f5e"></i>突发遮罩弹窗</span>
+      </div>
+      <canvas id="scope" height="125" style="margin-top:12px"></canvas>
+    </div>
+
+    <aside class="ctrl-card">
+      <div>
+        <div class="eyebrow" style="margin-bottom:8px">场景预设</div>
+        <div class="preset-row">
+          <button class="btn active" data-preset="phone">真机慢盲飞 (1500ms)</button>
+          <button class="btn" data-preset="cua">常规截图 (700ms)</button>
+          <button class="btn" data-preset="stream">准实时流 (120ms)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <label><span>离散盲飞采样间隔 τ</span><strong class="amber" id="tauVal">1500 ms</strong></label>
+        <input type="range" id="tauSlider" min="100" max="2500" step="50" value="1500">
+      </div>
+
+      <div class="ctrl-group">
+        <label><span>界面目标移动速度</span><strong class="cyan" id="spdVal">1.0×</strong></label>
+        <input type="range" id="spdSlider" min="0.3" max="2.2" step="0.1" value="1.0">
+      </div>
+
+      <div class="toggle-row">
+        <span>启用突发弹窗干扰</span>
+        <input type="checkbox" id="popupToggle" checked style="accent-color:#f43f5e;width:16px;height:16px;">
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="k">实时流平均误差</div><div class="v cyan" id="errLive">0 px</div></div>
+        <div class="stat"><div class="k">盲飞平均误差</div><div class="v amber" id="errBlind">0 px</div></div>
+        <div class="stat"><div class="k">实时流弹窗误触</div><div class="v cyan" id="hitLive">0</div></div>
+        <div class="stat"><div class="k">盲飞弹窗误触</div><div class="v rose" id="hitBlind">0</div></div>
+      </div>
+
+      <button class="btn" id="resetBtn" style="width:100%;padding:9px">重置统计与轨迹</button>
+    </aside>
+  </div>
+
+  <div class="note-box">
+    <strong>控制论直觉：</strong>当观测采样周期 <code>τ</code> 远大于界面变化的时间尺度时，控制器追逐的永远是“过去时”的残影（图中虚线框）。不仅会产生剧烈的相位滞后与锯齿震荡，更致命的是在两次截屏之间的<strong>观测真空（盲飞窗口）</strong>里，如果突然弹出权限框或加载遮罩，离散 Agent 会按旧坐标一头撞上去。这也是为什么不可逆操作必须设置独立闸门，而实时视频流（如 OpenAI Skydive）本质上是在用连续时间感知消灭盲飞窗口。详见 <a href="../notes/from-blind-turns-to-live-stream.html">Note 10 完整札记</a>。
+  </div>
+</main>
+
+<script>
+const arena = document.getElementById('arena');
+const scope = document.getElementById('scope');
+const ctx = arena.getContext('2d');
+const sctx = scope.getContext('2d');
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+let W = 720, H = 360, SW = 720, SH = 125;
+function resize() {
+  const r = arena.getBoundingClientRect();
+  W = r.width || 720; H = 360;
+  arena.width = W * dpr; arena.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  SW = r.width || 720; SH = 125;
+  scope.width = SW * dpr; scope.height = SH * dpr;
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize();
+window.addEventListener('resize', resize);
+
+let tauMs = 1500, speed = 1.0, popupEnabled = true;
+let t = 0, lastTs = performance.now();
+let lastSampleT = 0;
+
+const target = { x: W * 0.5, y: H * 0.5 };
+const ghost = { x: W * 0.5, y: H * 0.5, age: 0 };
+const live = { x: W * 0.5, y: H * 0.5, trail: [] };
+const blind = { x: W * 0.5, y: H * 0.5, vx: 0, vy: 0, trail: [] };
+
+let popup = { active: false, x: 0, y: 0, r: 44, timer: 2.2, dur: 0 };
+let errLiveSum = 0, errBlindSum = 0, frames = 0;
+let hitLive = 0, hitBlind = 0, hitCooldownL = 0, hitCooldownB = 0;
+const scopeLive = [], scopeBlind = [];
+const MAX_SCOPE = 180;
+
+function resetStats() {
+  errLiveSum = 0; errBlindSum = 0; frames = 0;
+  hitLive = 0; hitBlind = 0;
+  live.trail = []; blind.trail = [];
+  scopeLive.length = 0; scopeBlind.length = 0;
+}
+
+const tauSlider = document.getElementById('tauSlider');
+const spdSlider = document.getElementById('spdSlider');
+const popupToggle = document.getElementById('popupToggle');
+const tauVal = document.getElementById('tauVal');
+const spdVal = document.getElementById('spdVal');
+
+tauSlider.oninput = () => {
+  tauMs = +tauSlider.value;
+  tauVal.textContent = tauMs + ' ms';
+  document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+};
+spdSlider.oninput = () => {
+  speed = +spdSlider.value;
+  spdVal.textContent = speed.toFixed(1) + '×';
+};
+popupToggle.onchange = () => { popupEnabled = popupToggle.checked; if (!popupEnabled) popup.active = false; };
+document.getElementById('resetBtn').onclick = resetStats;
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const p = btn.dataset.preset;
+    tauMs = p === 'phone' ? 1500 : p === 'cua' ? 700 : 120;
+    tauSlider.value = tauMs;
+    tauVal.textContent = tauMs + ' ms';
+    resetStats();
+  };
+});
+
+function step(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+  t += dt * speed;
+
+  // Target follows smooth Lissajous UI trajectory
+  target.x = W * 0.5 + Math.sin(t * 1.15) * (W * 0.34);
+  target.y = H * 0.5 + Math.sin(t * 2.1 + 0.6) * (H * 0.31);
+
+  // Popup logic
+  if (popupEnabled) {
+    if (!popup.active) {
+      popup.timer -= dt;
+      if (popup.timer <= 0) {
+        popup.active = true;
+        // Spawn near blind agent's current target path
+        popup.x = Math.max(70, Math.min(W - 70, ghost.x + (Math.random() - 0.5) * 40));
+        popup.y = Math.max(60, Math.min(H - 60, ghost.y + (Math.random() - 0.5) * 30));
+        popup.dur = 1.15;
+      }
+    } else {
+      popup.dur -= dt;
+      if (popup.dur <= 0) {
+        popup.active = false;
+        popup.timer = 2.6 + Math.random() * 1.6;
+      }
+    }
+  }
+
+  // Discrete sampling update
+  const tauSec = tauMs / 1000;
+  ghost.age += dt;
+  if (now - lastSampleT >= tauMs) {
+    lastSampleT = now;
+    ghost.x = target.x;
+    ghost.y = target.y;
+    ghost.age = 0;
+  }
+
+  // Live stream controller (33ms equivalent smooth high-gain tracking + instant popup avoidance)
+  let lxGoal = target.x, lyGoal = target.y;
+  if (popup.active) {
+    const dxp = live.x - popup.x, dyp = live.y - popup.y;
+    const distP = Math.hypot(dxp, dyp);
+    if (distP < popup.r + 22) {
+      const ang = Math.atan2(dyp, dxp);
+      lxGoal = popup.x + Math.cos(ang) * (popup.r + 36);
+      lyGoal = popup.y + Math.sin(ang) * (popup.r + 36);
+    }
+  }
+  const kLive = 1 - Math.exp(-14 * dt);
+  live.x += (lxGoal - live.x) * kLive;
+  live.y += (lyGoal - live.y) * kLive;
+
+  // Blind discrete controller chases stale ghost with inertia (causes overshoot)
+  const ax = (ghost.x - blind.x) * 9.5 - blind.vx * 3.8;
+  const ay = (ghost.y - blind.y) * 9.5 - blind.vy * 3.8;
+  blind.vx += ax * dt;
+  blind.vy += ay * dt;
+  blind.x += blind.vx * dt;
+  blind.y += blind.vy * dt;
+
+  // Trails
+  live.trail.push([live.x, live.y]);
+  blind.trail.push([blind.x, blind.y]);
+  if (live.trail.length > 48) live.trail.shift();
+  if (blind.trail.length > 72) blind.trail.shift();
+
+  // Errors & popup collisions
+  const eL = Math.hypot(live.x - target.x, live.y - target.y);
+  const eB = Math.hypot(blind.x - target.x, blind.y - target.y);
+  errLiveSum += eL; errBlindSum += eB; frames++;
+  scopeLive.push(eL); scopeBlind.push(eB);
+  if (scopeLive.length > MAX_SCOPE) { scopeLive.shift(); scopeBlind.shift(); }
+
+  hitCooldownL = Math.max(0, hitCooldownL - dt);
+  hitCooldownB = Math.max(0, hitCooldownB - dt);
+  if (popup.active) {
+    if (Math.hypot(live.x - popup.x, live.y - popup.y) < popup.r && hitCooldownL <= 0) {
+      hitLive++; hitCooldownL = 1.2;
+    }
+    if (Math.hypot(blind.x - popup.x, blind.y - popup.y) < popup.r && hitCooldownB <= 0) {
+      hitBlind++; hitCooldownB = 1.2;
+    }
+  }
+
+  // Update DOM stats
+  document.getElementById('errLive').textContent = Math.round(errLiveSum / frames) + ' px';
+  document.getElementById('errBlind').textContent = Math.round(errBlindSum / frames) + ' px';
+  document.getElementById('hitLive').textContent = hitLive;
+  document.getElementById('hitBlind').textContent = hitBlind;
+
+  // Draw arena
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#151e27'; ctx.lineWidth = 1;
+  for (let x = 40; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 40; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Blind-flight shutter countdown bar at top
+  const frac = Math.min(1, ghost.age / Math.max(0.05, tauSec));
+  ctx.fillStyle = 'rgba(232,122,79,0.16)';
+  ctx.fillRect(14, 12, W - 28, 5);
+  ctx.fillStyle = '#e87a4f';
+  ctx.fillRect(14, 12, (W - 28) * frac, 5);
+
+  // Ghost stale target
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = 'rgba(232,122,79,0.75)';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(ghost.x - 24, ghost.y - 16, 48, 32);
+  ctx.restore();
+
+  // Popup obstacle
+  if (popup.active) {
+    ctx.fillStyle = 'rgba(244,63,94,0.18)';
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(popup.x, popup.y, popup.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fda4af'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('突发弹窗', popup.x, popup.y + 4);
+  }
+
+  // Real target button
+  ctx.fillStyle = 'rgba(226,232,240,0.12)';
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(target.x - 26, target.y - 16, 52, 32, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f8fafc'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('确认', target.x, target.y + 4);
+
+  // Trails
+  function drawTrail(tr, col) {
+    if (tr.length < 2) return;
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+    tr.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.stroke();
+  }
+  drawTrail(blind.trail, 'rgba(232,122,79,0.55)');
+  drawTrail(live.trail, 'rgba(125,211,200,0.75)');
+
+  // Cursors
+  ctx.fillStyle = '#e87a4f';
+  ctx.beginPath(); ctx.arc(blind.x, blind.y, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7dd3c8';
+  ctx.beginPath(); ctx.arc(live.x, live.y, 6, 0, Math.PI * 2); ctx.fill();
+
+  // Draw error scope
+  sctx.clearRect(0, 0, SW, SH);
+  sctx.strokeStyle = '#18222c'; sctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { sctx.beginPath(); sctx.moveTo(0, i * SH / 4); sctx.lineTo(SW, i * SH / 4); sctx.stroke(); }
+  const maxE = 260;
+  function plotScope(arr, col) {
+    if (arr.length < 2) return;
+    sctx.strokeStyle = col; sctx.lineWidth = 1.8; sctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = (i / (MAX_SCOPE - 1)) * SW;
+      const y = SH - 10 - Math.min(SH - 20, (v / maxE) * (SH - 20));
+      i ? sctx.lineTo(x, y) : sctx.moveTo(x, y);
+    });
+    sctx.stroke();
+  }
+  plotScope(scopeBlind, '#e87a4f');
+  plotScope(scopeLive, '#7dd3c8');
+  sctx.fillStyle = '#7f92a5'; sctx.font = '11px system-ui';
+  sctx.fillText('实时追踪误差波形（px）：青线 = 实时视频流 / 橙线 = 离散盲飞', 10, 16);
+
+  requestAnimationFrame(step);
+}
+requestAnimationFrame(step);
+</script>
+</body>
+</html>
