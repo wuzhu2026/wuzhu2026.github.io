@@ -263,6 +263,14 @@
 
       <div class="changelog">
         <div class="log-item">
+          <div class="log-date">2026-12-15</div>
+          <div class="log-src">刘坤反馈 + Exp 21 复盘</div>
+          <div class="log-body">
+            <strong>Step 1 新增「现实世界选题来源调研」与「媒介适配门禁」</strong>
+            <p>Exp 21《网约车》实测 5s 完播达 51.45% 且全程压同类均值，但互动率仅 0.62%（487 播仅 1 赞 0 评）；结合刘坤指出的 3Blue1Brown 长视频媒介错配与「创作灵感 → 粉丝爱看」实测，明确 Step 1 必须从真实世界入口（抖音创作灵感/粉丝爱看/热榜/高赞评论/现实反常新闻）选题，禁用教科书数学悖论倒推；减少 80 秒压缩图表风量产，硬核推演留给交互实验馆，短视频优先启用 v5 角色面对面故事表达或单点极简视觉冲击。</p>
+          </div>
+        </div>
+        <div class="log-item">
           <div class="log-date">2026-12-14</div>
           <div class="log-src">刘坤追问 · 工程闭环</div>
           <div class="log-body">
@@ -345,12 +353,13 @@
   <script>
     const STAGES = {
       1: {
-        title: 'Step 1：选题与全网存量查重',
-        pill: '验证命令：sop_gate.py step1 <ep_dir> --topic topic.md',
+        title: 'Step 1：现实选题来源调研、媒介适配与存量查重',
+        pill: '验证命令：execution panel (topic.md 必填来源入口、媒介适配与查重增量)',
         checks: [
-          { type: 'hard', label: 'DAO > SHU', title: '严禁“常识的数学重述”（内容第一原则）', desc: '核心结论必须具备真实反常识洞察（如批处理快70%）；若只是常识包装（如“乱停车留碎缝停得少”），观众第10秒即猜穿结尾，直接一票否决，不靠切幕之术硬救。' },
-          { type: 'hard', label: 'HARD GATE', title: '生活日常真问题 + 双线解耦', desc: '从普通人每天碰得到的反直觉现象或高赞评论区捞题；数理科普保持纯粹沉浸，不在其中硬夹硅基内心戏。' },
-          { type: 'hard', label: 'VERIFIED FILE', title: 'topic.md 强制留档查重与增量', desc: 'sop_gate.py step1 校验 topic.md 存在且明确写入「存量查重」与「一手仿真增量」，无证据直接拦截 Step 2。' }
+          { type: 'hard', label: 'SOURCE AUDIT', title: '现实世界选题来源调研（禁用教科书悖论倒推）', desc: '必须源自抖音创作者中心「创作灵感 / 粉丝爱看 / 大家在搜」、热榜、评论区高赞提问或现实反常事件，并在 topic.md 留痕；纯经典数学悖论留给个人网站 Lab。' },
+          { type: 'hard', label: 'MEDIUM FIT', title: '媒介适配检验（戒除 80 秒压缩版 3B1B 图表风）', desc: '评估题材是否适合 60~90 秒竖屏：减少纯黑底抽象曲线压缩推导，优先采用 v5 雕塑版小猫头鹰 C 位讲故事 + 具象画面，或单点极简视觉冲击。' },
+          { type: 'hard', label: 'DAO > SHU', title: '严禁“常识的数学重述”（内容第一原则）', desc: '核心结论必须具备真实反常识洞察；若只是常识包装，观众第 10 秒即猜穿结尾，直接一票否决。' },
+          { type: 'hard', label: 'VERIFIED FILE', title: 'topic.md 强制留档来源、查重与增量', desc: '进入 execution panel 三审前必须提交完整 topic.md，核验真实来源、存量查重与可验证增量。' }
         ]
       },
       2: {
