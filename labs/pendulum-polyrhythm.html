@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 19 · 复节奏摆波与相位共舞 | 无住数字工作室</title>
+  <link rel="stylesheet" href="../styles/main.css" />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: #121821;
+      --border: rgba(142, 189, 198, 0.16);
+      --celadon: #8ebdc6;
+      --gold: #e6b86a;
+      --ink: #e8eef2;
+      --muted: #8a99a8;
+    }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+      margin: 0;
+      line-height: 1.65;
+    }
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .topbar a {
+      color: var(--celadon);
+      text-decoration: none;
+    }
+    .topbar a:hover { text-decoration: underline; }
+    h1 {
+      font-size: clamp(24px, 3.6vw, 34px);
+      font-weight: 600;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 0 0 22px;
+      max-width: 720px;
+    }
+    .stage-card {
+      background: radial-gradient(circle at 50% 25%, #141d29 0%, #0b0f14 78%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 340px;
+      cursor: pointer;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hud-overlay {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      color: rgba(232, 238, 242, 0.78);
+    }
+    .hud-pill {
+      background: rgba(11, 15, 20, 0.62);
+      border: 1px solid rgba(142, 189, 198, 0.22);
+      backdrop-filter: blur(6px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .hud-val {
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .controls {
+      padding: 18px 20px 20px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 20px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button {
+      background: rgba(142, 189, 198, 0.12);
+      color: var(--ink);
+      border: 1px solid rgba(142, 189, 198, 0.32);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover {
+      background: rgba(142, 189, 198, 0.22);
+    }
+    button.primary {
+      background: linear-gradient(135deg, #2b6f7a, #1d4d57);
+      border-color: var(--celadon);
+      color: #fff;
+      font-weight: 500;
+    }
+    button.primary.active {
+      background: linear-gradient(135deg, #b88435, #8a5e1f);
+      border-color: var(--gold);
+    }
+    .param-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 22px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .param {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    select, input[type="range"] {
+      accent-color: var(--celadon);
+    }
+    select {
+      background: #0d131a;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    .notes {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .note-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .note-box h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--celadon);
+      font-weight: 600;
+    }
+    .note-box p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a href="../index.html">← 返回无住数字工作室</a>
+      <span>Lab 19 · 原生 Web Audio 声学实验</span>
+    </div>
+
+    <h1>复节奏摆波与相位共舞</h1>
+    <p class="subtitle">
+      15 颗独立单摆以等差频率摆动。它们从整齐齐奏出发，分裂为双蛇、三股交错与看似混沌的星群，却在严格周期结束的那一拍重新汇合为一个完整和弦。点击画布任意轨道可直接拨响瓷磬。
+    </p>
+
+    <div class="stage-card">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="stage"></canvas>
+        <div class="hud-overlay">
+          <div class="hud-pill">
+            <span>周期进度 <strong class="hud-val" id="hudTime">0.0s / 60s</strong></span>
+            <span>相位相干 R(t) <strong class="hud-val" id="hudCoherence">1.00</strong></span>
+          </div>
+          <div class="hud-pill">
+            <span id="hudModeLabel">状态：齐奏</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="btn-group">
+          <button id="btnToggle" class="primary">▶ 开启声音并运行</button>
+          <button id="btnReset">↺ 相位归零</button>
+          <button id="btnView">切换视图：同心弧</button>
+        </div>
+
+        <div class="param-row">
+          <label class="param">
+            音色
+            <select id="selTimbre">
+              <option value="celadon">瓷磬 Celadon Bell</option>
+              <option value="marimba">暖木马林巴 Marimba</option>
+              <option value="rhodes">极简电钢 Rhodes</option>
+            </select>
+          </label>
+          <label class="param">
+            调式
+            <select id="selScale">
+              <option value="pentatonic">东方五声 Pentatonic</option>
+              <option value="lydian">里底亚 Lydian</option>
+              <option value="maj9">暖大九 Maj9</option>
+              <option value="harmonic">自然泛音列 Harmonic</option>
+            </select>
+          </label>
+          <label class="param">
+            摆数 <strong id="lblCount" style="color:var(--ink)">15</strong>
+            <input id="rngCount" type="range" min="8" max="20" value="15" />
+          </label>
+          <label class="param">
+            回归周期
+            <select id="selCycle">
+              <option value="30">30 秒</option>
+              <option value="60" selected>60 秒</option>
+              <option value="90">90 秒</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="hint">零采样 · 纯原生 Web Audio API 物理泛音合成 + 2.4s 程序化大厅混响</div>
+
+    <div class="notes">
+      <div class="note-box">
+        <h3>1. 为什么混沌会自己回到秩序？</h3>
+        <p>第 k 颗摆在总回归周期 T 内恰好完成 (N₀ + k) 次完整往返。任意时刻它们彼此错开，但当 t = T 时，每颗摆的相位增量都是 2π 的整数倍，于是必然在精确的同一毫秒重聚齐奏。</p>
+      </div>
+      <div class="note-box">
+        <h3>2. 半周期时的“双蛇分叉”</h3>
+        <p>当 t = T/2 时，偶数号摆走完整数圈、奇数号摆恰好相差半圈（π 弧度），视觉上裂成两条完全反相的波浪，听觉上则交替奏出清晰的复节奏对话。</p>
+      </div>
+      <div class="note-box">
+        <h3>3. 相位相干系数 R(t)</h3>
+        <p>右上角的 R(t) = |1/N · Σ e^(iθ_k)| 借自 Kuramoto 同步模型。它量化了此刻群体的有序程度：1.00 代表全员同频齐鸣，接近 0 则意味着能量均匀铺满整个相位圆。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const wrap = document.getElementById('canvasWrap');
+
+      const btnToggle = document.getElementById('btnToggle');
+      const btnReset = document.getElementById('btnReset');
+      const btnView = document.getElementById('btnView');
+      const selTimbre = document.getElementById('selTimbre');
+      const selScale = document.getElementById('selScale');
+      const rngCount = document.getElementById('rngCount');
+      const lblCount = document.getElementById('lblCount');
+      const selCycle = document.getElementById('selCycle');
+      const hudTime = document.getElementById('hudTime');
+      const hudCoherence = document.getElementById('hudCoherence');
+      const hudModeLabel = document.getElementById('hudModeLabel');
+
+      // Musical scales (MIDI note offsets from D3 = 50)
+      const SCALES = {
+        pentatonic: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36, 38, 40, 43, 45],
+        lydian:     [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26, 28, 30, 31, 33],
+        maj9:       [0, 4, 7, 11, 14, 16, 19, 23, 26, 28, 31, 35, 38, 40, 43, 47, 50, 52, 55, 59],
+        harmonic:   null // computed directly from fundamental
+      };
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      function getFreq(index, count, scaleName) {
+        if (scaleName === 'harmonic') {
+          const f0 = 110; // A2
+          return f0 * (index + 2) * 0.5;
+        }
+        const arr = SCALES[scaleName] || SCALES.pentatonic;
+        const midi = 50 + arr[index % arr.length];
+        return midiToFreq(midi);
+      }
+
+      // Web Audio synthesizer (zero external samples)
+      let audioCtx = null;
+      let masterGain = null;
+      let wetGain = null;
+      let dryGain = null;
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.005;
+        comp.release.value = 0.15;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.65;
+
+        dryGain = audioCtx.createGain();
+        dryGain.gain.value = 0.72;
+
+        wetGain = audioCtx.createGain();
+        wetGain.gain.value = 0.30;
+
+        // Procedural stereo hall impulse response (2.4s)
+        const rate = audioCtx.sampleRate;
+        const len = Math.floor(rate * 2.4);
+        const impulse = audioCtx.createBuffer(2, len, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, 2.8);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        const convolver = audioCtx.createConvolver();
+        convolver.buffer = impulse;
+
+        const reverbFilter = audioCtx.createBiquadFilter();
+        reverbFilter.type = 'lowpass';
+        reverbFilter.frequency.value = 3200;
+
+        dryGain.connect(comp);
+        wetGain.connect(convolver);
+        convolver.connect(reverbFilter);
+        reverbFilter.connect(comp);
+        comp.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+
+      function playNote(index, count, velocity = 0.8) {
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const freq = getFreq(index, count, selScale.value);
+        const timbre = selTimbre.value;
+
+        const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+        const pan = ((index / Math.max(1, count - 1)) * 2 - 1) * 0.65;
+        if (panner) panner.pan.value = pan;
+
+        const outNode = panner || dryGain;
+        if (panner) {
+          panner.connect(dryGain);
+          panner.connect(wetGain);
+        }
+
+        const gain = audioCtx.createGain();
+        const peak = (0.14 / Math.sqrt(count / 10)) * velocity;
+
+        if (timbre === 'celadon') {
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const g2 = audioCtx.createGain();
+
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+
+          // Porcelain bell overtone (~2.756x)
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 2.756, now);
+          g2.gain.setValueAtTime(peak * 0.22, now);
+          g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+
+          osc1.connect(gain);
+          osc2.connect(g2);
+          g2.connect(gain);
+          gain.connect(outNode);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 2.0);
+          osc2.stop(now + 0.5);
+        } else if (timbre === 'marimba') {
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const g2 = audioCtx.createGain();
+          const lpf = audioCtx.createBiquadFilter();
+          lpf.type = 'lowpass';
+          lpf.frequency.value = Math.min(4500, freq * 5);
+
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'triangle';
+          osc2.frequency.setValueAtTime(freq * 4, now);
+          g2.gain.setValueAtTime(peak * 0.18, now);
+          g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak * 1.15, now + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+
+          osc1.connect(lpf);
+          osc2.connect(g2);
+          g2.connect(lpf);
+          lpf.connect(gain);
+          gain.connect(outNode);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.8);
+          osc2.stop(now + 0.1);
+        } else {
+          // Rhodes-like warm sine + detuned 2nd harmonic
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const g2 = audioCtx.createGain();
+
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 2 + 1.2, now);
+
+          g2.gain.setValueAtTime(peak * 0.25, now);
+          g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+
+          osc1.connect(gain);
+          osc2.connect(g2);
+          g2.connect(gain);
+          gain.connect(outNode);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 2.4);
+          osc2.stop(now + 1.0);
+        }
+      }
+
+      // Simulation state
+      let running = false;
+      let viewMode = 'arcs'; // 'arcs' | 'wave'
+      let count = parseInt(rngCount.value, 10);
+      let cycleSec = parseInt(selCycle.value, 10);
+      let simTime = 0;
+      let lastTs = 0;
+      let prevHalfCycles = [];
+      let pulses = []; // { index, alpha, radius }
+
+      function resetSim() {
+        simTime = 0;
+        prevHalfCycles = new Array(count).fill(-1);
+        pulses = [];
+        updateHud(0, 1);
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = wrap.getBoundingClientRect();
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function updateHud(t, R) {
+        const modT = t % cycleSec;
+        hudTime.textContent = `${modT.toFixed(1)}s / ${cycleSec}s`;
+        hudCoherence.textContent = R.toFixed(2);
+        const frac = modT / cycleSec;
+        let state = '相位漂移';
+        if (R > 0.92) state = '齐奏共鸣';
+        else if (Math.abs(frac - 0.5) < 0.03) state = '双蛇反相';
+        else if (Math.abs(frac - 1 / 3) < 0.025 || Math.abs(frac - 2 / 3) < 0.025) state = '三股交错';
+        hudModeLabel.textContent = `状态：${state}`;
+      }
+
+      function triggerBall(i, velocity = 0.85) {
+        pulses.push({ index: i, alpha: 1.0, radius: 6 });
+        playNote(i, count, velocity);
+      }
+
+      function draw(ts) {
+        const rect = wrap.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+
+        if (running) {
+          if (!lastTs) lastTs = ts;
+          const dt = Math.min(0.05, (ts - lastTs) / 1000);
+          simTime += dt;
+          lastTs = ts;
+        } else {
+          lastTs = 0;
+        }
+
+        // Background clear
+        ctx.clearRect(0, 0, W, H);
+
+        // Base oscillations per cycle: baseOsc + k
+        const baseOsc = Math.max(12, Math.round(cycleSec * 0.35));
+        let sumCos = 0;
+        let sumSin = 0;
+
+        const positions = [];
+        for (let i = 0; i < count; i++) {
+          const oscCount = baseOsc + i;
+          const phase = (2 * Math.PI * oscCount * simTime) / cycleSec;
+          sumCos += Math.cos(phase);
+          sumSin += Math.sin(phase);
+
+          // Trigger on every half-cycle crossing (pi * n)
+          const halfIdx = Math.floor((oscCount * simTime * 2) / cycleSec);
+          if (running && prevHalfCycles[i] !== -1 && halfIdx > prevHalfCycles[i]) {
+            triggerBall(i, 0.85);
+          }
+          prevHalfCycles[i] = halfIdx;
+
+          // Normalized position in [-1, 1]
+          const u = Math.cos(phase);
+          positions.push({ i, phase, u });
+        }
+
+        const R = Math.hypot(sumCos, sumSin) / count;
+        updateHud(simTime, R);
+
+        // Update pulses
+        for (let p of pulses) {
+          p.alpha *= 0.93;
+          p.radius += 1.4;
+        }
+        pulses = pulses.filter(p => p.alpha > 0.02);
+
+        if (viewMode === 'arcs') {
+          const cx = W * 0.5;
+          const cy = H * 0.88;
+          const minR = Math.min(W * 0.42, H * 0.72) * 0.22;
+          const maxR = Math.min(W * 0.44, H * 0.76);
+
+          // Baseline trigger bar
+          ctx.strokeStyle = 'rgba(230, 184, 106, 0.26)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - maxR - 18, cy);
+          ctx.lineTo(cx + maxR + 18, cy);
+          ctx.stroke();
+
+          for (let k = 0; k < count; k++) {
+            const ratio = k / Math.max(1, count - 1);
+            const r = minR + ratio * (maxR - minR);
+
+            // Track arc
+            ctx.strokeStyle = `rgba(142, 189, 198, ${0.10 + 0.08 * (1 - ratio)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, Math.PI, 0, false);
+            ctx.stroke();
+
+            // Ball angle: map u in [-1, 1] -> angle in [pi, 0]
+            const { u } = positions[k];
+            const theta = Math.acos(u); // 0 .. pi
+            const bx = cx + r * Math.cos(Math.PI - theta);
+            const by = cy - r * Math.sin(theta);
+
+            // Glow when near baseline
+            const near = Math.pow(Math.abs(u), 8);
+            const hueColor = ratio > 0.55 ? '#e6b86a' : '#8ebdc6';
+
+            ctx.fillStyle = hueColor;
+            ctx.beginPath();
+            ctx.arc(bx, by, 4.5 + near * 3.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (near > 0.25) {
+              ctx.fillStyle = ratio > 0.55
+                ? `rgba(230, 184, 106, ${near * 0.35})`
+                : `rgba(142, 189, 198, ${near * 0.35})`;
+              ctx.beginPath();
+              ctx.arc(bx, by, 12 + near * 10, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Ripples for this track
+            for (let p of pulses) {
+              if (p.index === k) {
+                ctx.strokeStyle = ratio > 0.55
+                  ? `rgba(230, 184, 106, ${p.alpha * 0.65})`
+                  : `rgba(142, 189, 198, ${p.alpha * 0.65})`;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(bx, by, p.radius, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            }
+          }
+        } else {
+          // Wave line view
+          const padX = W * 0.08;
+          const cy = H * 0.52;
+          const amp = H * 0.32;
+
+          // Center trigger line
+          ctx.strokeStyle = 'rgba(230, 184, 106, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(padX - 10, cy);
+          ctx.lineTo(W - padX + 10, cy);
+          ctx.stroke();
+
+          // Connecting subtle curve
+          ctx.strokeStyle = 'rgba(142, 189, 198, 0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let k = 0; k < count; k++) {
+            const ratio = k / Math.max(1, count - 1);
+            const x = padX + ratio * (W - padX * 2);
+            const y = cy + Math.sin(positions[k].phase) * amp;
+            if (k === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          for (let k = 0; k < count; k++) {
+            const ratio = k / Math.max(1, count - 1);
+            const x = padX + ratio * (W - padX * 2);
+            const y = cy + Math.sin(positions[k].phase) * amp;
+
+            // Vertical guide
+            ctx.strokeStyle = 'rgba(142, 189, 198, 0.09)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, cy - amp);
+            ctx.lineTo(x, cy + amp);
+            ctx.stroke();
+
+            const color = ratio > 0.55 ? '#e6b86a' : '#8ebdc6';
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let p of pulses) {
+              if (p.index === k) {
+                ctx.strokeStyle = ratio > 0.55
+                  ? `rgba(230, 184, 106, ${p.alpha * 0.7})`
+                  : `rgba(142, 189, 198, ${p.alpha * 0.7})`;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(x, y, p.radius, 0, Math.PI * 2);
+                ctx.stroke();
+              }
+            }
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+
+      // Interactive plucking on canvas click
+      wrap.addEventListener('click', (e) => {
+        initAudio();
+        const rect = wrap.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const W = rect.width;
+        const H = rect.height;
+
+        if (viewMode === 'arcs') {
+          const cx = W * 0.5;
+          const cy = H * 0.88;
+          const minR = Math.min(W * 0.42, H * 0.72) * 0.22;
+          const maxR = Math.min(W * 0.44, H * 0.76);
+          const dist = Math.hypot(mx - cx, my - cy);
+          const idx = Math.round(((dist - minR) / (maxR - minR)) * (count - 1));
+          const clamped = Math.max(0, Math.min(count - 1, idx));
+          triggerBall(clamped, 1.0);
+        } else {
+          const padX = W * 0.08;
+          const idx = Math.round(((mx - padX) / (W - padX * 2)) * (count - 1));
+          const clamped = Math.max(0, Math.min(count - 1, idx));
+          triggerBall(clamped, 1.0);
+        }
+      });
+
+      btnToggle.addEventListener('click', () => {
+        initAudio();
+        running = !running;
+        btnToggle.textContent = running ? '⏸ 暂停运行' : '▶ 开启声音并运行';
+        btnToggle.classList.toggle('active', running);
+      });
+
+      btnReset.addEventListener('click', () => {
+        resetSim();
+      });
+
+      btnView.addEventListener('click', () => {
+        viewMode = viewMode === 'arcs' ? 'wave' : 'arcs';
+        btnView.textContent = viewMode === 'arcs' ? '切换视图：同心弧' : '切换视图：双蛇摆波';
+      });
+
+      rngCount.addEventListener('input', () => {
+        count = parseInt(rngCount.value, 10);
+        lblCount.textContent = count;
+        resetSim();
+      });
+
+      selCycle.addEventListener('change', () => {
+        cycleSec = parseInt(selCycle.value, 10);
+        resetSim();
+      });
+
+      window.addEventListener('resize', resize);
+      resize();
+      resetSim();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
