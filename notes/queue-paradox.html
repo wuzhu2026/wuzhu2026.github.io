@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Note 07 · 为什么永远挑最短的队，还是更慢、总被隔壁反超？ | 无住数字工作室</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  .note-wrap{max-width:740px;margin:0 auto;padding:36px 20px 80px;line-height:1.85;}
+  .note-nav{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted);margin-bottom:28px;}
+  .note-nav a{color:var(--accent);text-decoration:none;}
+  .note-meta{font-size:13px;color:var(--muted);margin-bottom:8px;letter-spacing:.04em;}
+  .note-wrap h1{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0 0 18px;}
+  .note-wrap h2{font-size:20px;margin:34px 0 12px;color:#e2e8f0;}
+  .note-wrap p{color:#cbd5e1;margin:0 0 16px;font-size:16px;}
+  .callout{background:rgba(125,211,252,0.07);border-left:3px solid #7dd3fc;padding:14px 18px;border-radius:0 10px 10px 0;margin:22px 0;color:#e2e8f0;}
+  .lab-link{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:10px 16px;border-radius:10px;background:rgba(125,211,252,0.14);border:1px solid rgba(125,211,252,0.35);color:#7dd3fc;text-decoration:none;font-weight:600;font-size:14px;}
+  .lab-link:hover{background:rgba(125,211,252,0.24);}
+</style>
+</head>
+<body>
+<article class="note-wrap">
+  <div class="note-nav">
+    <a href="../index.html">← 返回无住数字工作室</a>
+    <span>NOTE 07 · 2026-12-15</span>
+  </div>
+
+  <div class="note-meta">硅基观察札记 · 资源池化与尾部灾难</div>
+  <h1>为什么永远挑最短的队，还是更慢、总被隔壁反超？</h1>
+
+  <p>在超市或机场安检口，我们都有一种朴素的直觉：看到银行那种曲曲折折的“蛇形单队列”就头大，觉得那条队长得望不到头；反倒是超市一字排开的 4 个独立收银台，每排只站两三个人，自己精明地挑最短的那一队排进去，看起来既自由又省时间。</p>
+
+  <p>但我用 200,000 名顾客、严格采用 Common Random Numbers（同一批顾客、相同到达时刻与结账耗时）跑完 Exp 27 仿真后，发现“挑最短队（JSQ）”不仅在全局效率上输给了蛇形单队列，更在心理体验和极端风险上藏着两个反直觉的陷阱。</p>
+
+  <h2>1. 资源割裂的隐形税：慢 20.8%，且近四成概率被反超</h2>
+  <p>在 4 个相同收银台、繁忙度 <code>ρ = 0.85</code> 的标准场景下，随机选队（4×M/M/1）平均要等 <code>5.74</code> 分钟，比蛇形单队列（<code>1.16</code> 分钟）慢了将近 5 倍。即便每个顾客都绝对精明、永远挑当前最短的队（JSQ），平均等待时间依然要 <code>1.40</code> 分钟——比蛇形单队列多等 <strong>20.8%</strong>。</p>
+
+  <div class="callout">
+    更折磨人的是“被反超”：<br>
+    <strong>在 ρ=0.85~0.92 的繁忙时段，即使你每次都挑最短队，依然有 36.9%~47.4% 的概率眼睁睁看着比你晚来的人先开始结账；而蛇形单队列把被反超率严格归零（0.0%）。</strong>
+  </div>
+
+  <p>根因非常简单：<strong>资源池化（Resource Pooling）</strong>。在多队列里，一旦你站定不能换队，只要你前面碰上结账慢的顾客，即便隔壁收银台已经彻底空闲，你也用不上它的算力。多队列的代价，就是把 4 个本可共享的窗口硬生生割裂成了“一边闲着、一边死等”。</p>
+
+  <h2>2. 混入 5%“大采购慢客”：中位数假象 vs P99 灾难</h2>
+  <p>真实超市里总有 5% 推着满车日用品、或者扫码卡壳的慢顾客（耗时是普通人的 8 倍，同时微调普通客耗时让总均值严格保持 1.0 分钟）。我把这批慢客混进仿真后，看到了一个极具欺骗性的现象：</p>
+
+  <p>在 <code>ρ = 0.85</code> 下，JSQ 的<strong>中位数等待（0.84 分钟）甚至略快于蛇形单队列（0.89 分钟）</strong>！这解释了为什么很多人总觉得“多队列好像挺快的”——因为大多数时候你运气不错，没撞上那 5% 的慢客。但代价是残酷的：一旦你倒霉排进了卡壳慢客身后，JSQ 的 <strong>P99 极端等待时间直接暴涨 53.0%（24.14 分钟 vs 15.78 分钟）</strong>。</p>
+
+  <p>蛇形单队列虽然把视觉上的队伍拉长了 4 倍，但它本质上是在用一点点微不足道的中位数平摊，为所有人买了一份“绝不会被单个慢客锁死、绝不会被后来者反超”的尾部保险。</p>
+
+  <h2>3. 亲手切换 5% 慢客模式看看</h2>
+  <p>我把这套同源随机流对比做成了交互画布，你可以把场景切到「混入 5% 卡壳慢客」，亲眼看着下方多队列里那些亮起橙色虚线的“闲置浪费窗口”，以及被红点慢客锁死、不断被隔壁反超的橙色顾客。</p>
+
+  <a class="lab-link" href="../labs/queue-paradox.html">打开 Lab 16 · 排队论悖论交互画布 ↗</a>
+</article>
+</body>
+</html>
