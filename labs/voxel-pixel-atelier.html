@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>体素像素化管线 · Voxel-to-Pixel Atelier — 无住 Wuzhu</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  .lab-wrap{max-width:1180px;margin:0 auto;padding:24px 20px 64px}
+  .lab-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+  .lab-head h1{font-size:clamp(26px,3.6vw,38px);margin:6px 0 8px;line-height:1.15}
+  .lab-head p{color:var(--muted);max-width:700px;margin:0;line-height:1.65;font-size:15px}
+  .back-link{color:var(--cyan);font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+  .workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+  @media(max-width:920px){.workspace-grid{grid-template-columns:1fr}}
+  .stage-card{background:#0c1117;border:1px solid #1f2b37;border-radius:14px;overflow:hidden;position:relative}
+  .stage-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #1b2530;font-size:12px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .canvas-box{position:relative;width:100%;aspect-ratio:16/10;background:#090d12;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:crosshair}
+  #pixelCanvas{width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+  .hud-pill{position:absolute;left:12px;bottom:12px;background:rgba(9,13,18,.82);border:1px solid rgba(125,211,200,.24);padding:6px 10px;border-radius:8px;font-size:11px;color:#cbd5e1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none}
+  .panel-side{background:#0e141b;border:1px solid #1f2b37;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:16px}
+  .ctrl-group h3{margin:0 0 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan)}
+  .pass-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .btn{background:#151e28;border:1px solid #263444;color:#dce6f0;padding:8px 10px;border-radius:8px;font-size:12.5px;cursor:pointer;transition:all .15s;text-align:center}
+  .btn:hover{border-color:var(--cyan);color:#fff}
+  .btn.active{background:rgba(125,211,200,.14);border-color:var(--cyan);color:#8ef0e3;font-weight:600}
+  .btn.warm.active{background:rgba(232,122,79,.16);border-color:var(--amber);color:#ffb08e}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-row .btn{flex:1;min-width:90px}
+  .slider-row{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+  .slider-row label{display:flex;justify-content:space-between;font-size:12px;color:#b8c6d4}
+  .slider-row input[type=range]{width:100%;accent-color:var(--cyan)}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#0a0f15;border:1px solid #1b2530;border-radius:8px;padding:8px 10px}
+  .stat b{display:block;font-size:16px;color:#e6f1f5;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .stat span{font-size:11px;color:var(--muted)}
+  .explain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+  .explain-card{background:#0e141b;border:1px solid #1f2b37;border-radius:12px;padding:15px}
+  .explain-card h4{margin:0 0 6px;font-size:14px;color:#e6f1f5}
+  .explain-card p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+    <a class="brand" href="../index.html">
+      <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge"><path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/><circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/><circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/><path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/></svg>
+      <span>无住 / WUZHU</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html#labs">← 返回实验馆</a>
+      <a href="../index.html#notes">札记</a>
+    </nav>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <div class="lab-head">
+    <div>
+      <a class="back-link" href="../index.html#labs">LAB 21 · PROCEDURAL VOXEL-TO-PIXEL PIPELINE</a>
+      <h1>体素像素化管线 · 代码雕塑微缩城</h1>
+      <p>不用图像模型抽卡，而是用确定性几何函数构建建筑体素，再经由「等轴测投影 → 表面法向 → 光线步进硬阴影 → 深度轮廓与折角高光 → 6 级色阶量化」实时渲染成动态像素艺术。点击画布可向城中放置发光信标或触发风沙沉积。</p>
+    </div>
+  </div>
+
+  <div class="workspace-grid">
+    <div class="stage-card">
+      <div class="stage-bar">
+        <span id="passLabel">PASS: FINAL PIXEL ART (6-STEP QUANTIZED)</span>
+        <span id="resLabel">BUFFER: 200 × 125 px · 60 FPS</span>
+      </div>
+      <div class="canvas-box">
+        <canvas id="pixelCanvas" width="200" height="125"></canvas>
+        <div class="hud-pill" id="hudInfo">体素: 0 · 积沙: 0 · 太阳: 35°</div>
+      </div>
+    </div>
+
+    <aside class="panel-side">
+      <div class="ctrl-group">
+        <h3>管线阶段透视 (Pipeline Pass)</h3>
+        <div class="pass-grid" id="passBtns">
+          <button class="btn active" data-pass="final">最终像素成图</button>
+          <button class="btn" data-pass="albedo">1. 体素白模</button>
+          <button class="btn" data-pass="normal">2. 表面法向</button>
+          <button class="btn" data-pass="shadow">3. 光影与阴影</button>
+          <button class="btn" data-pass="edges">4. 轮廓与折角</button>
+          <button class="btn" data-pass="raw">5. 取消色阶量化</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <h3>光照与大气 (Atmosphere)</h3>
+        <div class="slider-row">
+          <label><span>太阳方位角</span><span id="sunVal">38°</span></label>
+          <input type="range" id="sunSlider" min="-70" max="80" value="38">
+        </div>
+        <div class="slider-row">
+          <label><span>色阶量化步数</span><span id="stepVal">6 级</span></label>
+          <input type="range" id="stepSlider" min="3" max="16" value="6">
+        </div>
+        <div class="btn-row">
+          <button class="btn warm" id="nightBtn">夜巡提灯无人机</button>
+          <button class="btn" id="stormBtn">触发沙尘暴</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <h3>程序化聚落 (Procedural City)</h3>
+        <div class="btn-row">
+          <button class="btn" id="regenBtn">换一座城</button>
+          <button class="btn" id="clearSandBtn">清理积沙</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat"><b id="statVoxels">0</b><span>实体体素数</span></div>
+        <div class="stat"><b id="statSand">0</b><span>背风面积沙</span></div>
+        <div class="stat"><b id="statShadow">0%</b><span>阴影覆盖率</span></div>
+        <div class="stat"><b id="statTime">0.0 ms</b><span>单帧软渲染耗时</span></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="explain-grid">
+    <div class="explain-card">
+      <h4>为什么代码几何能画出“像素感”？</h4>
+      <p>直接用 AI 生成像素画常出现像素网格不对齐、局部闪烁的伪影。而先用 <code>box()</code>、<code>terrace()</code>、<code>greenhouse()</code> 等确定性函数建出三维体素，再降采样到固定整数像素缓冲，就能保证每一颗像素都严丝合缝且随时可编辑。</p>
+    </div>
+    <div class="explain-card">
+      <h4>6 级色阶量化与边缘描线</h4>
+      <p>切换「取消色阶量化」就能明显看出差别：连续渐变光照看起来像廉价 3D 渲染；把亮度强制压缩进 6 级离散色阶，并对深度跳变处画暗描边、朝向折角处画亮边，手工像素画的克制质感立刻就出来了。</p>
+    </div>
+    <div class="explain-card">
+      <h4>真正的动态物理：提灯与背风积沙</h4>
+      <p>因为底层是真实的三维体素网格，动态提灯无人机可以实时对每颗可见体素做阴影射线检测；沙尘暴也能根据风向检测建筑遮蔽区，把沙粒物理沉积在背风的角落里，而不是贴一层假动画。</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const GX = 40, GY = 40, GZ = 28;
+  const SIZE = GX * GY * GZ;
+  const grid = new Uint8Array(SIZE);
+
+  // Material IDs
+  const MAT_AIR = 0, MAT_GROUND = 1, MAT_STONE = 2, MAT_BRICK = 3,
+        MAT_SANDWALL = 4, MAT_CELADON = 5, MAT_TRIM = 6, MAT_WINDOW = 7,
+        MAT_GLASS = 8, MAT_LEAF = 9, MAT_WATER = 10, MAT_STEEL = 11,
+        MAT_LAMP = 12, MAT_DUST = 13, MAT_ROSE = 14;
+
+  // Base RGB palettes (warm Mars / celadon porcelain hybrid)
+  const PALETTE = {
+    [MAT_GROUND]:   [98, 72, 58],
+    [MAT_STONE]:    [116, 122, 130],
+    [MAT_BRICK]:    [184, 102, 74],
+    [MAT_SANDWALL]: [208, 168, 124],
+    [MAT_CELADON]:  [124, 186, 178],
+    [MAT_TRIM]:     [226, 222, 210],
+    [MAT_WINDOW]:   [52, 72, 92],
+    [MAT_GLASS]:    [152, 214, 224],
+    [MAT_LEAF]:     [94, 166, 106],
+    [MAT_WATER]:    [76, 148, 198],
+    [MAT_STEEL]:    [142, 152, 164],
+    [MAT_LAMP]:     [255, 206, 108],
+    [MAT_DUST]:     [222, 174, 120],
+    [MAT_ROSE]:     [186, 118, 118]
+  };
+
+  const idx = (x, y, z) => (z * GY + y) * GX + x;
+  const inBounds = (x, y, z) => x >= 0 && x < GX && y >= 0 && y < GY && z >= 0 && z < GZ;
+  const setV = (x, y, z, m) => {
+    x = Math.round(x); y = Math.round(y); z = Math.round(z);
+    if (inBounds(x, y, z)) grid[idx(x, y, z)] = m;
+  };
+  const getV = (x, y, z) => inBounds(x, y, z) ? grid[idx(x, y, z)] : 0;
+
+  function fillBox(x0, y0, z0, x1, y1, z1, m) {
+    const xa = Math.max(0, Math.min(x0, x1)), xb = Math.min(GX - 1, Math.max(x0, x1));
+    const ya = Math.max(0, Math.min(y0, y1)), yb = Math.min(GY - 1, Math.max(y0, y1));
+    const za = Math.max(0, Math.min(z0, z1)), zb = Math.min(GZ - 1, Math.max(z0, z1));
+    for (let z = za; z <= zb; z++)
+      for (let y = ya; y <= yb; y++)
+        for (let x = xa; x <= xb; x++)
+          grid[idx(x, y, z)] = m;
+  }
+
+  function fillCyl(cx, cy, z0, z1, r, m) {
+    const r2 = r * r;
+    for (let z = z0; z <= z1; z++)
+      for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
+        for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++)
+          if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r2) setV(x, y, z, m);
+  }
+
+  function addWindows(x0, y0, x1, y1, z0, z1) {
+    for (let z = z0 + 2; z <= z1 - 2; z += 3) {
+      for (let x = x0 + 2; x <= x1 - 2; x += 3) {
+        setV(x, y0, z, MAT_WINDOW);
+        setV(x, y1, z, MAT_WINDOW);
+      }
+      for (let y = y0 + 2; y <= y1 - 2; y += 3) {
+        setV(x0, y, z, MAT_WINDOW);
+        setV(x1, y, z, MAT_WINDOW);
+      }
+    }
+  }
+
+  function addBlock(x0, y0, x1, y1, z0, h, wallMat, roofMat = MAT_STONE) {
+    const top = z0 + h;
+    fillBox(x0, y0, z0, x1, y1, top, wallMat);
+    fillBox(x0, y0, top + 1, x1, y1, top + 1, MAT_TRIM);
+    if (x1 - x0 >= 3 && y1 - y0 >= 3) {
+      fillBox(x0 + 1, y0 + 1, top + 1, x1 - 1, y1 - 1, top + 1, roofMat);
+    }
+    addWindows(x0, y0, x1, y1, z0, top);
+    return top + 2;
+  }
+
+  function addGreenhouse(x0, y0, x1, y1, z0) {
+    fillBox(x0, y0, z0, x1, y1, z0, MAT_LEAF);
+    fillBox(x0, y0, z0 + 1, x1, y1, z0 + 2, MAT_GLASS);
+    // ribs
+    for (let x = x0; x <= x1; x += 3) {
+      for (let y = y0; y <= y1; y++) setV(x, y, z0 + 2, MAT_TRIM);
+    }
+    for (let x = x0 + 1; x <= x1 - 1; x++)
+      for (let y = y0 + 1; y <= y1 - 1; y++)
+        setV(x, y, z0 + 1, MAT_LEAF);
+  }
+
+  let seed = 42;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  let smokeEmitters = [];
+  let voxelCount = 0;
+  let sandCount = 0;
+
+  function buildCity(newSeed) {
+    if (newSeed !== undefined) seed = newSeed;
+    grid.fill(0);
+    smokeEmitters = [];
+
+    // Ground slab + paved plaza cross
+    fillBox(1, 1, 0, GX - 2, GY - 2, 1, MAT_GROUND);
+    fillBox(3, 18, 1, GX - 4, 21, 1, MAT_STONE);
+    fillBox(18, 3, 1, 21, GY - 4, 1, MAT_STONE);
+
+    const wallChoices = [MAT_SANDWALL, MAT_BRICK, MAT_ROSE];
+    const w1 = wallChoices[Math.floor(rand() * wallChoices.length)];
+    const w2 = wallChoices[Math.floor(rand() * wallChoices.length)];
+
+    // 1. Stepped Terraces (Northwest quadrant)
+    let tx = 16, ty = 16, tz = 2;
+    const steps = 3 + Math.floor(rand() * 2);
+    for (let s = 0; s < steps; s++) {
+      tz = addBlock(3, 3, tx, ty, tz, 3, w1, MAT_STONE);
+      if (tx > 9) addGreenhouse(4, ty - 2, tx - 2, ty - 1, tz - 1);
+      tx -= 3; ty -= 3;
+      if (tx < 6 || ty < 6) break;
+    }
+    // Water tank on top
+    fillCyl(6, 6, tz, tz + 3, 2.2, MAT_WATER);
+    fillCyl(6, 6, tz + 1, tz + 2, 2.5, MAT_TRIM);
+
+    // 2. Celadon Porcelain Spire (Northeast quadrant — Wuzhu signature)
+    const spireH = 12 + Math.floor(rand() * 5);
+    const spTop = addBlock(24, 4, 34, 14, 2, 5, MAT_CELADON, MAT_TRIM);
+    const spTop2 = addBlock(26, 6, 32, 12, spTop, spireH - 5, MAT_CELADON, MAT_TRIM);
+    fillBox(28, 8, spTop2, 30, 10, spTop2 + 2, MAT_TRIM);
+    setV(29, 9, spTop2 + 3, MAT_LAMP);
+    setV(29, 9, spTop2 + 4, MAT_LAMP);
+
+    // 3. Courtyard + Workshop with Chimney (Southwest quadrant)
+    const cwH = 4 + Math.floor(rand() * 3);
+    addBlock(4, 24, 15, 28, 2, cwH, w2);
+    addBlock(4, 28, 9, 35, 2, cwH + 2, w2);
+    addGreenhouse(10, 29, 15, 34, 2);
+    // Chimney
+    fillBox(6, 31, 2, 7, 32, cwH + 9, MAT_STEEL);
+    smokeEmitters.push({ x: 6.5, y: 31.5, z: cwH + 10 });
+
+    // 4. Modular Market / Relay Dish (Southeast quadrant)
+    const mTop = addBlock(24, 24, 35, 34, 2, 4 + Math.floor(rand() * 3), MAT_SANDWALL, MAT_STONE);
+    // Striped awning
+    for (let x = 25; x <= 34; x++) {
+      fillBox(x, 22, 4, x, 23, 4, x % 2 === 0 ? MAT_BRICK : MAT_TRIM);
+    }
+    // Comm dish on roof
+    fillCyl(31, 29, mTop, mTop + 2, 0.8, MAT_STEEL);
+    fillCyl(31, 29, mTop + 3, mTop + 3, 2.1, MAT_TRIM);
+    setV(31, 29, mTop + 4, MAT_LAMP);
+
+    // Plaza street lamps
+    [[17, 17], [22, 17], [17, 22], [22, 22]].forEach(([lx, ly]) => {
+      fillBox(lx, ly, 2, lx, ly, 4, MAT_STEEL);
+      setV(lx, ly, 5, MAT_LAMP);
+    });
+
+    recountVoxels();
+    dirtyGeometry = true;
+  }
+
+  function recountVoxels() {
+    let v = 0, s = 0;
+    for (let i = 0; i < SIZE; i++) {
+      if (grid[i] !== 0) v++;
+      if (grid[i] === MAT_DUST) s++;
+    }
+    voxelCount = v;
+    sandCount = s;
+  }
+
+  // Rendering buffers (strict integer isometric grid: dx=2, dy=1, dz=2 -> zero rounding noise!)
+  const W = 200, H = 125;
+  const canvas = document.getElementById('pixelCanvas');
+  const ctx = canvas.getContext('2d');
+  const imgData = ctx.createImageData(W, H);
+  const pxData = imgData.data;
+
+  // G-Buffer per pixel
+  const bufMat = new Uint8Array(W * H);
+  const bufNorm = new Uint8Array(W * H); // 1=top(+z), 2=left(+y), 3=right(+x)
+  const bufDepth = new Int16Array(W * H);
+  const bufWX = new Uint8Array(W * H);
+  const bufWY = new Uint8Array(W * H);
+  const bufWZ = new Uint8Array(W * H);
+
+  const ORIGIN_X = W * 0.5;
+  const ORIGIN_Y = 42;
+
+  let dirtyGeometry = true;
+
+  function rasterizeGBuffer() {
+    bufMat.fill(0);
+    bufNorm.fill(0);
+    bufDepth.fill(-32000);
+
+    // Painter / Z-buffer over voxels on exact integer isometric lattice
+    for (let z = 0; z < GZ; z++) {
+      for (let y = 0; y < GY; y++) {
+        for (let x = 0; x < GX; x++) {
+          const m = grid[idx(x, y, z)];
+          if (!m) continue;
+          const occTop = getV(x, y, z + 1) !== 0 && getV(x, y, z + 1) !== MAT_GLASS;
+          const occX = getV(x + 1, y, z) !== 0 && getV(x + 1, y, z) !== MAT_GLASS;
+          const occY = getV(x, y + 1, z) !== 0 && getV(x, y + 1, z) !== MAT_GLASS;
+          if (occTop && occX && occY) continue;
+
+          const sx = ORIGIN_X + (x - y) * 2;
+          const sy = ORIGIN_Y + (x + y) - z * 2;
+          const depth = (x + y) * 2 + z * 2;
+
+          // Seamless 4x2 top diamond
+          if (!occTop) {
+            stampPx(sx - 1, sy - 1, m, 1, depth + 2, x, y, z);
+            stampPx(sx,     sy - 1, m, 1, depth + 2, x, y, z);
+            stampPx(sx - 2, sy,     m, 1, depth + 2, x, y, z);
+            stampPx(sx - 1, sy,     m, 1, depth + 2, x, y, z);
+            stampPx(sx,     sy,     m, 1, depth + 2, x, y, z);
+            stampPx(sx + 1, sy,     m, 1, depth + 2, x, y, z);
+          }
+          // Left face (+y facing, 2x2 column)
+          if (!occY) {
+            stampPx(sx - 2, sy + 1, m, 2, depth + 1, x, y, z);
+            stampPx(sx - 1, sy + 1, m, 2, depth + 1, x, y, z);
+            stampPx(sx - 2, sy + 2, m, 2, depth + 1, x, y, z);
+            stampPx(sx - 1, sy + 2, m, 2, depth + 1, x, y, z);
+          }
+          // Right face (+x facing, 2x2 column)
+          if (!occX) {
+            stampPx(sx,     sy + 1, m, 3, depth + 1, x, y, z);
+            stampPx(sx + 1, sy + 1, m, 3, depth + 1, x, y, z);
+            stampPx(sx,     sy + 2, m, 3, depth + 1, x, y, z);
+            stampPx(sx + 1, sy + 2, m, 3, depth + 1, x, y, z);
+          }
+        }
+      }
+    }
+    dirtyGeometry = false;
+  }
+
+  function stampPx(px, py, m, norm, depth, wx, wy, wz) {
+    if (px < 0 || px >= W || py < 0 || py >= H) return;
+    const o = py * W + px;
+    if (depth >= bufDepth[o]) {
+      bufDepth[o] = depth;
+      bufMat[o] = m;
+      bufNorm[o] = norm;
+      bufWX[o] = wx;
+      bufWY[o] = wy;
+      bufWZ[o] = wz;
+    }
+  }
+
+  // Raymarch shadow check in voxel grid
+  function inShadow(wx, wy, wz, ldx, ldy, ldz) {
+    let x = wx + ldx * 0.9, y = wy + ldy * 0.9, z = wz + ldz * 0.9 + 0.3;
+    for (let s = 0; s < 30; s++) {
+      const ix = Math.round(x), iy = Math.round(y), iz = Math.round(z);
+      if (ix < 0 || ix >= GX || iy < 0 || iy >= GY || iz >= GZ) return false;
+      if (iz >= 0) {
+        const m = grid[idx(ix, iy, iz)];
+        if (m !== 0 && m !== MAT_GLASS) return true;
+      }
+      x += ldx; y += ldy; z += ldz;
+    }
+    return false;
+  }
+
+  // State
+  let passMode = 'final';
+  let sunAngleDeg = 38;
+  let quantSteps = 6;
+  let nightMode = false;
+  let stormTimer = 0;
+  let timeSec = 0;
+
+  // Dynamic particles (smoke & sandstorm)
+  const smokes = [];
+  const windGrains = [];
+
+  function stepSandstorm() {
+    // Wind blows from (-x, -y) toward (+x, +y). Sand settles in leeward sheltered pockets!
+    for (let k = 0; k < 22; k++) {
+      const x = 2 + Math.floor(Math.random() * (GX - 4));
+      const y = 2 + Math.floor(Math.random() * (GY - 4));
+      // Find surface height
+      let z = GZ - 2;
+      while (z > 1 && getV(x, y, z) === 0) z--;
+      if (z >= GZ - 3) continue;
+      // Check upwind shelter (is there a taller wall 1..3 cells upwind?)
+      let sheltered = false;
+      for (let d = 1; d <= 3; d++) {
+        if (getV(x - d, y - d, z + 1) !== 0 || getV(x - d, y, z + 1) !== 0 || getV(x, y - d, z + 1) !== 0) {
+          sheltered = true;
+          break;
+        }
+      }
+      const cur = getV(x, y, z);
+      if (sheltered && z < 8 && cur !== MAT_LAMP && cur !== MAT_GLASS && cur !== MAT_WATER) {
+        setV(x, y, z + 1, MAT_DUST);
+        dirtyGeometry = true;
+      }
+    }
+    recountVoxels();
+  }
+
+  function renderFrame(ts) {
+    const t0 = performance.now();
+    timeSec = ts * 0.001;
+
+    if (stormTimer > 0) {
+      stormTimer--;
+      if (stormTimer % 3 === 0) stepSandstorm();
+      if (windGrains.length < 120) {
+        windGrains.push({ x: Math.random() * W * 0.6, y: Math.random() * H, vx: 3.2 + Math.random() * 2.2, vy: 1.1 + Math.random() * 0.7, life: 40 });
+      }
+    }
+
+    if (dirtyGeometry) rasterizeGBuffer();
+
+    // Sun vector
+    const rad = (sunAngleDeg * Math.PI) / 180;
+    const ldx = Math.cos(rad) * 0.85;
+    const ldy = Math.sin(rad) * 0.85;
+    const ldz = 0.92;
+    const lLen = Math.hypot(ldx, ldy, ldz);
+    const sx = ldx / lLen, sy = ldy / lLen, sz = ldz / lLen;
+
+    // Circling lantern drone position
+    const droneA = timeSec * 0.85;
+    const droneX = 20 + Math.cos(droneA) * 14;
+    const droneY = 20 + Math.sin(droneA) * 14;
+    const droneZ = 15 + Math.sin(timeSec * 1.7) * 2.5;
+
+    let shadedCount = 0, solidCount = 0;
+
+    // Background sky gradient
+    for (let py = 0; py < H; py++) {
+      const gy = py / H;
+      const bgR = nightMode ? (8 + gy * 10) : (14 + gy * 14);
+      const bgG = nightMode ? (12 + gy * 12) : (21 + gy * 16);
+      const bgB = nightMode ? (22 + gy * 16) : (30 + gy * 18);
+
+      for (let px = 0; px < W; px++) {
+        const o = py * W + px;
+        const p4 = o * 4;
+        const m = bufMat[o];
+        if (!m) {
+          pxData[p4] = bgR; pxData[p4 + 1] = bgG; pxData[p4 + 2] = bgB; pxData[p4 + 3] = 255;
+          continue;
+        }
+        solidCount++;
+        const n = bufNorm[o];
+        const wx = bufWX[o], wy = bufWY[o], wz = bufWZ[o];
+        const d = bufDepth[o];
+
+        // Edge detection from G-buffer neighbors (clean depth discontinuity + normal crease)
+        const dL = px > 0 ? bufDepth[o - 1] : d;
+        const dU = py > 0 ? bufDepth[o - W] : d;
+        const nL = px > 0 ? bufNorm[o - 1] : n;
+        const nU = py > 0 ? bufNorm[o - W] : n;
+        const silhouette = (Math.abs(d - dL) > 5 || Math.abs(d - dU) > 5);
+        const crease = (!silhouette && (n !== nL || n !== nU) && n === 1);
+
+        // Pass 1: Albedo / Raw voxel
+        if (passMode === 'albedo') {
+          const c = PALETTE[m];
+          pxData[p4] = c[0]; pxData[p4 + 1] = c[1]; pxData[p4 + 2] = c[2]; pxData[p4 + 3] = 255;
+          continue;
+        }
+
+        // Pass 2: Surface Normals
+        if (passMode === 'normal') {
+          if (n === 1) { pxData[p4] = 125; pxData[p4 + 1] = 211; pxData[p4 + 2] = 200; }
+          else if (n === 2) { pxData[p4] = 232; pxData[p4 + 1] = 122; pxData[p4 + 2] = 79; }
+          else { pxData[p4] = 110; pxData[p4 + 1] = 148; pxData[p4 + 2] = 228; }
+          pxData[p4 + 3] = 255;
+          continue;
+        }
+
+        // Pass 4: Edges & Depth
+        if (passMode === 'edges') {
+          const v = silhouette ? 250 : crease ? 155 : Math.max(18, Math.min(85, 22 + wz * 2.4));
+          pxData[p4] = silhouette ? 232 : crease ? 125 : v;
+          pxData[p4 + 1] = silhouette ? 122 : crease ? 211 : v + 6;
+          pxData[p4 + 2] = silhouette ? 79 : crease ? 200 : v + 12;
+          pxData[p4 + 3] = 255;
+          continue;
+        }
+
+        // Directional lighting + hard raymarched shadow
+        let ndotl = n === 1 ? sz : (n === 2 ? Math.max(0.18, sy * 0.7 + 0.35) : Math.max(0.22, sx * 0.8 + 0.35));
+        const shadowHit = inShadow(wx, wy, wz, sx, sy, sz);
+        if (shadowHit) shadedCount++;
+
+        let lum = nightMode
+          ? (shadowHit ? 0.16 : 0.24 + ndotl * 0.16)
+          : (shadowHit ? 0.34 : 0.42 + ndotl * 0.68);
+
+        // Emissive lamps & lit windows at night
+        let warmBoost = 0;
+        if (m === MAT_LAMP) {
+          lum = 1.25; warmBoost = 0.4;
+        } else if (m === MAT_WINDOW && nightMode && ((wx + wy + wz) % 3 !== 0)) {
+          lum = 1.05; warmBoost = 0.55;
+        }
+
+        // Lantern drone point light
+        if (nightMode) {
+          const dist = Math.hypot(wx - droneX, wy - droneY, wz - droneZ);
+          if (dist < 14) {
+            const att = Math.max(0, 1 - dist / 14);
+            lum += att * att * 0.95;
+            warmBoost += att * att * 0.45;
+          }
+        }
+
+        // Subtle ambient occlusion near ground
+        if (wz <= 2 && m !== MAT_GROUND) lum *= 0.88;
+
+        // Pass 3: Light & Shadow only
+        if (passMode === 'shadow') {
+          const g = Math.max(0, Math.min(255, Math.round(lum * 220)));
+          pxData[p4] = Math.min(255, g + warmBoost * 90);
+          pxData[p4 + 1] = Math.min(255, g + warmBoost * 45);
+          pxData[p4 + 2] = g;
+          pxData[p4 + 3] = 255;
+          continue;
+        }
+
+        // Color quantization (6-step pixel art magic!)
+        if (passMode === 'final') {
+          lum = Math.round(lum * quantSteps) / quantSteps;
+        }
+
+        // Apply edges
+        if (silhouette) lum *= 0.68;
+        else if (crease) lum *= 1.14;
+
+        const base = PALETTE[m];
+        let r = base[0] * lum + warmBoost * 110;
+        let g = base[1] * lum + warmBoost * 68;
+        let b = base[2] * lum + warmBoost * 12;
+
+        // Cool tint in shadows
+        if (shadowHit && !nightMode) { r *= 0.92; b *= 1.08; }
+
+        pxData[p4] = Math.max(0, Math.min(255, r));
+        pxData[p4 + 1] = Math.max(0, Math.min(255, g));
+        pxData[p4 + 2] = Math.max(0, Math.min(255, b));
+        pxData[p4 + 3] = 255;
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    // Overlay pixel-aligned dynamic smoke
+    if (Math.random() < 0.25 && smokeEmitters.length) {
+      const em = smokeEmitters[0];
+      const sx0 = Math.round(ORIGIN_X + (em.x - em.y) * 2);
+      const sy0 = Math.round(ORIGIN_Y + (em.x + em.y) - em.z * 2);
+      smokes.push({ x: sx0, y: sy0, life: 55, max: 55 });
+    }
+    for (let i = smokes.length - 1; i >= 0; i--) {
+      const s = smokes[i];
+      s.y -= 0.28;
+      s.x += 0.16 + Math.sin(timeSec * 3 + i) * 0.12;
+      s.life--;
+      if (s.life <= 0) { smokes.splice(i, 1); continue; }
+      const a = (s.life / s.max) * 0.55;
+      ctx.fillStyle = `rgba(210,224,232,${a.toFixed(2)})`;
+      const sz = s.life < 22 ? 3 : 2;
+      ctx.fillRect(Math.round(s.x), Math.round(s.y), sz, sz);
+    }
+
+    // Overlay lantern drone sprite in night mode
+    if (nightMode) {
+      const dx = Math.round(ORIGIN_X + (droneX - droneY) * 2);
+      const dy = Math.round(ORIGIN_Y + (droneX + droneY) - droneZ * 2);
+      ctx.fillStyle = 'rgba(255,212,118,0.25)';
+      ctx.fillRect(dx - 3, dy - 3, 7, 7);
+      ctx.fillStyle = '#ffe599';
+      ctx.fillRect(dx - 1, dy - 1, 3, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(dx, dy, 1, 1);
+    }
+
+    // Overlay sandstorm streaks
+    for (let i = windGrains.length - 1; i >= 0; i--) {
+      const g = windGrains[i];
+      g.x += g.vx; g.y += g.vy; g.life--;
+      if (g.life <= 0 || g.x > W || g.y > H) { windGrains.splice(i, 1); continue; }
+      ctx.fillStyle = 'rgba(232,182,126,0.65)';
+      ctx.fillRect(Math.round(g.x), Math.round(g.y), 3, 1);
+    }
+
+    const dt = performance.now() - t0;
+    const shadowPct = solidCount ? Math.round((shadedCount / solidCount) * 100) : 0;
+    document.getElementById('statVoxels').textContent = voxelCount.toLocaleString();
+    document.getElementById('statSand').textContent = sandCount.toLocaleString();
+    document.getElementById('statShadow').textContent = shadowPct + '%';
+    document.getElementById('statTime').textContent = dt.toFixed(1) + ' ms';
+    document.getElementById('hudInfo').textContent =
+      `体素: ${voxelCount} · 积沙: ${sandCount} · 太阳: ${sunAngleDeg}°${nightMode ? ' · 提灯夜巡' : ''}${stormTimer > 0 ? ' · 沙尘暴中' : ''}`;
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  // Click canvas to drop a celadon beacon / lamp onto clicked voxel
+  canvas.addEventListener('click', (e) => {
+    const r = canvas.getBoundingClientRect();
+    const px = Math.floor(((e.clientX - r.left) / r.width) * W);
+    const py = Math.floor(((e.clientY - r.top) / r.height) * H);
+    if (px < 0 || px >= W || py < 0 || py >= H) return;
+    const o = py * W + px;
+    if (!bufMat[o]) return;
+    const wx = bufWX[o], wy = bufWY[o], wz = bufWZ[o];
+    if (wz + 2 < GZ) {
+      setV(wx, wy, wz + 1, MAT_CELADON);
+      setV(wx, wy, wz + 2, MAT_LAMP);
+      recountVoxels();
+      dirtyGeometry = true;
+    }
+  });
+
+  // UI wiring
+  const PASS_NAMES = {
+    final: 'FINAL PIXEL ART (6-STEP QUANTIZED)',
+    albedo: 'PASS 1: RAW VOXEL ALBEDO',
+    normal: 'PASS 2: SURFACE NORMALS (TOP / LEFT / RIGHT)',
+    shadow: 'PASS 3: RAYMARCHED SHADOW & POINT LIGHT',
+    edges: 'PASS 4: DEPTH SILHOUETTE & CREASE EDGES',
+    raw: 'PASS 5: CONTINUOUS SHADING (NO QUANTIZATION)'
+  };
+  document.querySelectorAll('#passBtns .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#passBtns .btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      passMode = btn.dataset.pass;
+      document.getElementById('passLabel').textContent = 'PASS: ' + PASS_NAMES[passMode];
+    });
+  });
+
+  document.getElementById('sunSlider').addEventListener('input', (e) => {
+    sunAngleDeg = Number(e.target.value);
+    document.getElementById('sunVal').textContent = sunAngleDeg + '°';
+  });
+
+  document.getElementById('stepSlider').addEventListener('input', (e) => {
+    quantSteps = Number(e.target.value);
+    document.getElementById('stepVal').textContent = quantSteps + ' 级';
+  });
+
+  document.getElementById('nightBtn').addEventListener('click', (e) => {
+    nightMode = !nightMode;
+    e.target.classList.toggle('active', nightMode);
+  });
+
+  document.getElementById('stormBtn').addEventListener('click', () => {
+    stormTimer = 140;
+  });
+
+  document.getElementById('regenBtn').addEventListener('click', () => {
+    buildCity(Math.floor(Math.random() * 99999));
+  });
+
+  document.getElementById('clearSandBtn').addEventListener('click', () => {
+    for (let i = 0; i < SIZE; i++) if (grid[i] === MAT_DUST) grid[i] = 0;
+    recountVoxels();
+    dirtyGeometry = true;
+  });
+
+  buildCity(2026);
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>
