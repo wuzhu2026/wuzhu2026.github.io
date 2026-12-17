@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>维度跌落动力学 · 3D → 2D Motion Collapse — 无住 Wuzhu</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+  .lab-wrap{max-width:1180px;margin:0 auto;padding:24px 20px 64px}
+  .lab-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+  .lab-head h1{font-size:clamp(26px,3.6vw,38px);margin:6px 0 8px;line-height:1.15}
+  .lab-head p{color:var(--muted);max-width:740px;margin:0;line-height:1.65;font-size:15px}
+  .back-link{color:var(--cyan);font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+  .workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+  @media(max-width:940px){.workspace-grid{grid-template-columns:1fr}}
+  .stage-card{background:#090d13;border:1px solid #1e2a36;border-radius:14px;overflow:hidden;position:relative}
+  .stage-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #18222d;font-size:12px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;gap:8px;flex-wrap:wrap}
+  .canvas-box{position:relative;width:100%;aspect-ratio:16/10;background:#05080c;overflow:hidden;cursor:crosshair;touch-action:none}
+  #simCanvas{width:100%;height:100%;display:block}
+  .hud-pill{position:absolute;left:12px;bottom:12px;background:rgba(6,10,15,.82);border:1px solid rgba(125,211,200,.22);padding:6px 10px;border-radius:8px;font-size:11px;color:#cbd5e1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;backdrop-filter:blur(4px)}
+  .hud-hint{position:absolute;right:12px;bottom:12px;background:rgba(6,10,15,.72);border:1px solid rgba(255,255,255,.1);padding:5px 9px;border-radius:8px;font-size:11px;color:#94a3b8;pointer-events:none}
+  .darkness-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center;padding:24px}
+  .darkness-overlay.show{opacity:1}
+  .darkness-overlay p{margin:0;color:#cbd5e1;font-size:14px;letter-spacing:.08em}
+  .darkness-overlay small{margin-top:8px;color:#64748b;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .panel-side{background:#0e141b;border:1px solid #1f2b37;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:15px}
+  .ctrl-group h3{margin:0 0 9px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan)}
+  .mode-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .btn{background:#151e28;border:1px solid #263444;color:#dce6f0;padding:8px 8px;border-radius:8px;font-size:12px;cursor:pointer;transition:all .15s;text-align:center}
+  .btn:hover{border-color:var(--cyan);color:#fff}
+  .btn.active{background:rgba(125,211,200,.15);border-color:var(--cyan);color:#8ef0e3;font-weight:600}
+  .btn.warm{border-color:#4b3024;color:#f5c2a8}
+  .btn.warm:hover,.btn.warm.active{background:rgba(232,122,79,.18);border-color:var(--amber);color:#ffb08e;font-weight:600}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-row .btn{flex:1;min-width:100px}
+  .slider-row{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+  .slider-row:last-child{margin-bottom:0}
+  .slider-row label{display:flex;justify-content:space-between;font-size:12px;color:#b8c6d4}
+  .slider-row label span{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#8ef0e3}
+  .slider-row input[type=range]{width:100%;accent-color:var(--cyan)}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .stat{background:#090e14;border:1px solid #1b2530;border-radius:8px;padding:8px 10px}
+  .stat b{display:block;font-size:15px;color:#e6f1f5;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .stat span{font-size:11px;color:var(--muted)}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:#cbd5e1;padding:6px 0}
+  .toggle-row input{accent-color:var(--cyan);transform:scale(1.1);cursor:pointer}
+  .explain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:22px}
+  .explain-card{background:#0e141b;border:1px solid #1f2b37;border-radius:12px;padding:15px}
+  .explain-card h4{margin:0 0 6px;font-size:14px;color:#e6f1f5}
+  .explain-card p{margin:0;font-size:13px;color:var(--muted);line-height:1.65}
+  .tag-inline{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(125,211,200,.12);color:#7dd3c8;margin-right:4px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+    <a class="brand" href="../index.html">
+      <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge"><path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/><circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/><circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/><path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/></svg>
+      <span>无住 / WUZHU</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html#labs">← 返回实验馆</a>
+      <a href="../index.html#notes">札记</a>
+    </nav>
+  </div>
+</header>
+
+<main class="lab-wrap">
+  <div class="lab-head">
+    <div>
+      <a class="back-link" href="../index.html#labs">LAB 22 · DIMENSIONAL COLLAPSE DYNAMICS</a>
+      <h1>维度跌落动力学 · 3D → 2D 运动异化</h1>
+      <p>二向箔降维不只是“把物体拍扁”。当空间从三维跌落到二维，引力从 1/r² 突变为 1/r（逃逸速度归于无穷大），上下错开自由度消失迫使流线卷成互不交叉的持久大涡旋，立体翻滚瞬间冻死为无明暗的剖面摊开，三维侧视则因二维光子锁死而陷入绝对漆黑。</p>
+    </div>
+  </div>
+
+  <div class="workspace-grid">
+    <div class="stage-card">
+      <div class="stage-bar">
+        <span id="stageStatus">MODE: PHASE FRONT (3D | 2D)</span>
+        <span id="lawLabel">GRAVITY: MIXED (1/r² → 1/r) · TILT: 18°</span>
+      </div>
+      <div class="canvas-box" id="canvasBox">
+        <canvas id="simCanvas"></canvas>
+        <div class="darkness-overlay" id="darknessOverlay">
+          <p>光子已被锁死在二维平面内</p>
+          <small>D = 2.000 · VIEW TILT = 90° · 3D SIDE FLUX = 0.000</small>
+        </div>
+        <div class="hud-pill" id="hudInfo">D = 2.50 · 探测星: 0 · 2D 逃逸率: 0%</div>
+        <div class="hud-hint">点击 / 拖拽画布发射高速探测星（测试逃逸 vs 1/r 捕获）</div>
+      </div>
+    </div>
+
+    <aside class="panel-side">
+      <div class="ctrl-group">
+        <h3>相变模式 (Dimensional Regime)</h3>
+        <div class="mode-grid" id="modeBtns">
+          <button class="btn" data-mode="3d">纯粹 3D</button>
+          <button class="btn active" data-mode="front">锋面切割</button>
+          <button class="btn warm" data-mode="2d">完全 2D</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <h3>核心参数 (Physics Controls)</h3>
+        <div class="slider-row">
+          <label>空间维度 D / 锋面位置 <span id="dimVal">锋面 50%</span></label>
+          <input type="range" id="dimSlider" min="0" max="100" value="50">
+        </div>
+        <div class="slider-row">
+          <label>三维视角俯仰角 θ <span id="tiltVal">18°</span></label>
+          <input type="range" id="tiltSlider" min="0" max="90" value="18">
+        </div>
+        <div class="slider-row">
+          <label>2D 涡旋耦合强度 <span id="vortexVal">1.00×</span></label>
+          <input type="range" id="vortexSlider" min="0" max="200" value="100">
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <h3>实验动作 (Actions)</h3>
+        <div class="btn-row" style="margin-bottom:8px">
+          <button class="btn warm" id="sweepBtn">释放二向箔锋面</button>
+          <button class="btn" id="probeBtn">发射高速逃逸束</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="sideBtn">切至 90° 侧视</button>
+          <button class="btn" id="resetBtn">重置三维星群</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <h3>光学与可视化开关</h3>
+        <label class="toggle-row">
+          <span>真实二维光学（90° 侧视漆黑）</span>
+          <input type="checkbox" id="photonLock" checked>
+        </label>
+        <label class="toggle-row">
+          <span>显示剖面结构与流线尾迹</span>
+          <input type="checkbox" id="showTrails" checked>
+        </label>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat"><b id="statGravity">1/r^1.50</b><span>等效引力幂律</span></div>
+        <div class="stat"><b id="statEscape">0 / 0</b><span>高速探测逃逸</span></div>
+        <div class="stat"><b id="statZ">0.42</b><span>平均 Z 轴厚度</span></div>
+        <div class="stat"><b id="statCross">受限</b><span>轨迹上下交错</span></div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="explain-grid">
+    <div class="explain-card">
+      <h4><span class="tag-inline">01</span>引力律突变：从 1/r² 到 1/r 对数陷阱</h4>
+      <p>高斯通量定律决定 D 维空间的引力按 F ∝ 1/r<sup>D−1</sup> 衰减。在 3D 中点击发射高速探测星，只要超过逃逸速度就能飞离星团；但在 2D 中引力按 1/r 衰减、势能 U ∝ ln r 无上界，逃逸速度为无穷大——探测星飞得再快也会被粘稠地拽回平面涡旋。</p>
+    </div>
+    <div class="explain-card">
+      <h4><span class="tag-inline">02</span>不可交叉约束：梵高《星空》的流体成因</h4>
+      <p>在 3D 里两条轨迹可以一上一下自由交叉；跌落到 2D 后，“上方”与“下方”消失，任何一条流线都是不可翻越的墙。粒子被迫彼此贴边滑移，同时二维流体发生逆能量级联，碎涡不断合并成巨大而持久的平面涡旋。</p>
+    </div>
+    <div class="explain-card">
+      <h4><span class="tag-inline">03</span>翻滚死亡与无明暗的剖面展开</h4>
+      <p>在 3D 侧，星体带有真实球面光照阴影并绕立体轴翻滚。越过相变锋面的瞬间，立体翻滚轴不复存在，角动量转化为平面内的径向摊开与切向滑移；3D 阴影彻底消失，原本被外壳遮挡的内部同心环与结构直接摊平暴露。</p>
+    </div>
+    <div class="explain-card">
+      <h4><span class="tag-inline">04</span>三维侧视不是发光细线，而是漆黑</h4>
+      <p>许多科幻视频喜欢把镜头压平到侧面，画一条耀眼的发光细线来证明“变薄了”。但若光子本身也跌落进二维平面，它就只能沿平面传播而无法向第三维法向射出。把俯仰角拉到 90°，勾选/取消「真实二维光学」即可直观看清两者差异。</p>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+  const box = document.getElementById('canvasBox');
+  const stageStatus = document.getElementById('stageStatus');
+  const lawLabel = document.getElementById('lawLabel');
+  const hudInfo = document.getElementById('hudInfo');
+  const darknessOverlay = document.getElementById('darknessOverlay');
+
+  const dimSlider = document.getElementById('dimSlider');
+  const dimVal = document.getElementById('dimVal');
+  const tiltSlider = document.getElementById('tiltSlider');
+  const tiltVal = document.getElementById('tiltVal');
+  const vortexSlider = document.getElementById('vortexSlider');
+  const vortexVal = document.getElementById('vortexVal');
+  const photonLock = document.getElementById('photonLock');
+  const showTrails = document.getElementById('showTrails');
+
+  const statGravity = document.getElementById('statGravity');
+  const statEscape = document.getElementById('statEscape');
+  const statZ = document.getElementById('statZ');
+  const statCross = document.getElementById('statCross');
+
+  let W = 800, H = 500, dpr = Math.min(2, window.devicePixelRatio || 1);
+  function resize() {
+    const r = box.getBoundingClientRect();
+    W = Math.max(320, r.width);
+    H = Math.max(240, r.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let mode = 'front'; // '3d' | 'front' | '2d'
+  let globalD = 2.5;
+  let frontNorm = 0.5; // 0..1 across width (left of front = 2D, right = 3D)
+  let sweeping = false;
+  let tiltDeg = 18;
+  let vortexGain = 1.0;
+
+  let particles = [];
+  let probes = [];
+  let escapedCount = 0;
+  let launchedCount = 0;
+  let time = 0;
+
+  // Background stars (fixed deep space)
+  const bgStars = Array.from({ length: 130 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.5 + Math.random() * 1.1,
+    a: 0.15 + Math.random() * 0.45
+  }));
+
+  // Vortex centers that emerge in 2D
+  const vortices = [
+    { x: -120, y: -35, gamma: 1.0 },
+    { x: 95, y: 45, gamma: -0.85 },
+    { x: -20, y: 95, gamma: 0.7 }
+  ];
+
+  const PALETTE_3D = ['#7dd3c8', '#5fa8d3', '#e87a4f', '#e6b86a', '#a8dadc'];
+
+  function createParticle(i, total) {
+    const arm = i % 3;
+    const frac = i / total;
+    const rad = 42 + Math.pow(Math.random(), 0.78) * 200;
+    const angle = arm * (Math.PI * 2 / 3) + rad * 0.016 + (Math.random() - 0.5) * 0.9;
+    const x = Math.cos(angle) * rad;
+    const y = Math.sin(angle) * rad * 0.82;
+    const z = (Math.random() - 0.5) * 185;
+    // Orbital + 3D vertical speed
+    const speed = Math.sqrt(1850 / Math.max(36, rad)) * (0.82 + Math.random() * 0.32);
+    const vx = -Math.sin(angle) * speed + (Math.random() - 0.5) * 0.4;
+    const vy = Math.cos(angle) * speed * 0.86 + (Math.random() - 0.5) * 0.4;
+    const vz = (Math.random() - 0.5) * 1.45;
+    return {
+      x, y, z, vx, vy, vz,
+      baseR: 3.0 + Math.random() * 3.8,
+      spin: Math.random() * Math.PI * 2,
+      spinRate: (Math.random() > 0.5 ? 1 : -1) * (0.04 + Math.random() * 0.06),
+      chirality: (i % 2 === 0 ? 1 : -1) * (0.7 + Math.random() * 0.6),
+      color: PALETTE_3D[i % PALETTE_3D.length],
+      localD: 3.0,
+      unfolded: 0,
+      trail: []
+    };
+  }
+
+  function initSystem() {
+    particles = [];
+    probes = [];
+    escapedCount = 0;
+    launchedCount = 0;
+    const N = 84;
+    for (let i = 0; i < N; i++) particles.push(createParticle(i, N));
+    updateStatsUI();
+  }
+
+  function getLocalD(worldX) {
+    if (mode === '3d') return 3.0;
+    if (mode === '2d') return 2.0;
+    // 'front' mode: worldX mapped to screen x
+    const screenX = W * 0.5 + worldX;
+    const frontX = frontNorm * W;
+    const width = 46;
+    const t = Math.max(0, Math.min(1, (screenX - (frontX - width * 0.5)) / width));
+    // smoothstep: left of front = 2.0, right of front = 3.0
+    const s = t * t * (3 - 2 * t);
+    return 2.0 + s;
+  }
+
+  function launchProbe(worldX, worldY, vx, vy) {
+    launchedCount++;
+    probes.push({
+      x: worldX,
+      y: worldY,
+      z: (Math.random() - 0.5) * 90,
+      vx,
+      vy,
+      vz: (Math.random() - 0.5) * 1.2,
+      color: '#ff9f5a',
+      escaped: false,
+      age: 0,
+      trail: []
+    });
+  }
+
+  function launchEscapeBurst() {
+    for (let k = 0; k < 5; k++) {
+      const a = -0.65 + k * 0.34 + (Math.random() - 0.5) * 0.12;
+      const spd = 4.9 + Math.random() * 0.7;
+      launchProbe(-60 + (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 40, Math.cos(a) * spd, Math.sin(a) * spd);
+    }
+  }
+
+  // Pointer interaction: click or drag to launch high-speed probe
+  let dragStart = null;
+  let dragCurr = null;
+  function pointerPos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    dragStart = pointerPos(e);
+    dragCurr = dragStart;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (dragStart) dragCurr = pointerPos(e);
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!dragStart) return;
+    const end = pointerPos(e);
+    const wx = dragStart.x - W * 0.5;
+    const wy = dragStart.y - H * 0.5;
+    const dx = end.x - dragStart.x;
+    const dy = end.y - dragStart.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 10) {
+      const spd = Math.min(7.2, Math.max(3.6, dist * 0.055));
+      launchProbe(wx, wy, (dx / dist) * spd, (dy / dist) * spd);
+    } else {
+      // Outward radial high-speed probe
+      const r = Math.hypot(wx, wy) || 1;
+      const spd = 5.1;
+      launchProbe(wx, wy, (wx / r) * spd, (wy / r) * spd);
+    }
+    dragStart = null;
+    dragCurr = null;
+  });
+
+  // UI bindings
+  function syncModeButtons() {
+    document.querySelectorAll('#modeBtns .btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    if (mode === '3d') {
+      dimSlider.value = 100;
+      dimVal.textContent = 'D = 3.00';
+      stageStatus.textContent = 'MODE: 3D EUCLIDEAN SPACE (D = 3.00)';
+    } else if (mode === '2d') {
+      dimSlider.value = 0;
+      dimVal.textContent = 'D = 2.00';
+      stageStatus.textContent = 'MODE: 2D COLLAPSED PLANE (D = 2.00)';
+    } else {
+      dimSlider.value = Math.round(frontNorm * 100);
+      dimVal.textContent = `锋面 ${Math.round(frontNorm * 100)}%`;
+      stageStatus.textContent = 'MODE: PHASE FRONT (LEFT 2D | RIGHT 3D)';
+    }
+    updateLawLabel();
+  }
+
+  function updateLawLabel() {
+    let lawText = '1/r² (有限逃逸速度)';
+    if (mode === '2d') lawText = '1/r 对数势 (逃逸速度 = ∞)';
+    else if (mode === 'front') lawText = '1/r² → 1/r 相变切割';
+    lawLabel.textContent = `GRAVITY: ${lawText} · TILT: ${tiltDeg}°`;
+  }
+
+  document.querySelectorAll('#modeBtns .btn').forEach(b => {
+    b.addEventListener('click', () => {
+      sweeping = false;
+      mode = b.dataset.mode;
+      syncModeButtons();
+    });
+  });
+
+  dimSlider.addEventListener('input', () => {
+    sweeping = false;
+    const v = Number(dimSlider.value) / 100;
+    if (mode === 'front') {
+      frontNorm = v;
+      dimVal.textContent = `锋面 ${Math.round(v * 100)}%`;
+    } else {
+      // Smooth continuous global dimension if user drags slider
+      mode = v >= 0.99 ? '3d' : (v <= 0.01 ? '2d' : 'front');
+      frontNorm = 1 - v;
+      syncModeButtons();
+    }
+  });
+
+  tiltSlider.addEventListener('input', () => {
+    tiltDeg = Number(tiltSlider.value);
+    tiltVal.textContent = `${tiltDeg}°`;
+    updateLawLabel();
+  });
+
+  vortexSlider.addEventListener('input', () => {
+    vortexGain = Number(vortexSlider.value) / 100;
+    vortexVal.textContent = `${vortexGain.toFixed(2)}×`;
+  });
+
+  document.getElementById('sweepBtn').addEventListener('click', () => {
+    mode = 'front';
+    frontNorm = 0.02;
+    sweeping = true;
+    syncModeButtons();
+  });
+
+  document.getElementById('probeBtn').addEventListener('click', launchEscapeBurst);
+
+  document.getElementById('sideBtn').addEventListener('click', () => {
+    tiltDeg = tiltDeg >= 85 ? 18 : 90;
+    tiltSlider.value = tiltDeg;
+    tiltVal.textContent = `${tiltDeg}°`;
+    updateLawLabel();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    sweeping = false;
+    initSystem();
+  });
+
+  function stepPhysics() {
+    time += 0.016;
+    if (sweeping) {
+      frontNorm += 0.0042;
+      if (frontNorm >= 1.0) {
+        frontNorm = 1.0;
+        sweeping = false;
+        mode = '2d';
+      }
+      syncModeButtons();
+    }
+
+    // Drift 2D emergent vortex centers slowly
+    vortices[0].x = Math.cos(time * 0.22) * 115;
+    vortices[0].y = Math.sin(time * 0.19) * 58;
+    vortices[1].x = -Math.cos(time * 0.17) * 105;
+    vortices[1].y = Math.cos(time * 0.24) * 65;
+    vortices[2].x = Math.sin(time * 0.21) * 70;
+    vortices[2].y = -Math.sin(time * 0.16) * 85;
+
+    const G3 = 2100; // 1/r^2 strength
+    const G2 = 34;   // 1/r strength (log potential)
+
+    let zSum = 0;
+    let dSum = 0;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const D = getLocalD(p.x);
+      p.localD = D;
+      dSum += D;
+      const alpha = 3.0 - D; // 0 = pure 3D, 1 = pure 2D
+
+      // 1. Gravity law transition: 1/r^2 -> 1/r
+      const r2 = p.x * p.x + p.y * p.y + (1 - alpha) * p.z * p.z + 520;
+      const r = Math.sqrt(r2);
+      const acc3 = G3 / (r2 * r);
+      const acc2 = G2 / (r2 * 0.45 + 320); // ~1/r long range
+      const axG = -(1 - alpha) * acc3 * p.x - alpha * acc2 * p.x;
+      const ayG = -(1 - alpha) * acc3 * p.y - alpha * acc2 * p.y;
+      const azG = -(1 - alpha) * acc3 * p.z;
+
+      p.vx += axG * 0.35;
+      p.vy += ayG * 0.35;
+      p.vz += azG * 0.35;
+
+      // 2. Z-collapse & roll death -> convert Z kinetic energy into planar glide & radial unfold
+      if (alpha > 0.02) {
+        const zEnergy = Math.abs(p.vz) * alpha * 0.14;
+        const rPlanar = Math.hypot(p.x, p.y) || 1;
+        // Convert vertical/roll momentum into tangential planar glide
+        p.vx += (-p.y / rPlanar) * zEnergy * 0.65;
+        p.vy += (p.x / rPlanar) * zEnergy * 0.65;
+        p.z *= (1 - alpha * 0.22);
+        p.vz *= (1 - alpha * 0.28);
+        p.unfolded += (alpha - p.unfolded) * 0.08;
+      } else {
+        p.unfolded *= 0.92;
+      }
+
+      // 3. 2D Inverse Energy Cascade: coherent planar vortices (Van Gogh Starry Night flow)
+      if (alpha > 0.02 && vortexGain > 0) {
+        let swx = 0, swy = 0;
+        for (let v = 0; v < vortices.length; v++) {
+          const vc = vortices[v];
+          const dx = p.x - vc.x;
+          const dy = p.y - vc.y;
+          const d2 = dx * dx + dy * dy + 1600;
+          const factor = (vc.gamma * 140 * vortexGain * alpha) / d2;
+          swx += -dy * factor;
+          swy += dx * factor;
+        }
+        p.vx += (swx - p.vx * 0.03) * 0.14;
+        p.vy += (swy - p.vy * 0.03) * 0.14;
+      }
+
+      // 4. Non-crossing planar repulsion in 2D (no "over/under" bypass)
+      if (alpha > 0.15) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j];
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const d2 = dx * dx + dy * dy;
+          const minSep = (p.baseR + q.baseR) * (1.2 + alpha * 1.45);
+          if (d2 > 0.01 && d2 < minSep * minSep) {
+            const d = Math.sqrt(d2);
+            const push = ((minSep - d) / minSep) * 0.22 * alpha;
+            const nx = dx / d, ny = dy / d;
+            // Slide around each other instead of crossing
+            p.vx += (nx - ny * 0.45) * push;
+            p.vy += (ny + nx * 0.45) * push;
+            q.vx -= (nx - ny * 0.45) * push;
+            q.vy -= (ny + nx * 0.45) * push;
+          }
+        }
+      }
+
+      // Damping to keep 2D sluggish & viscous
+      const damp = 1 - alpha * 0.008;
+      p.vx *= damp;
+      p.vy *= damp;
+
+      // Clamp max velocity
+      const spd = Math.hypot(p.vx, p.vy, p.vz);
+      if (spd > 6.5) {
+        p.vx = (p.vx / spd) * 6.5;
+        p.vy = (p.vy / spd) * 6.5;
+        p.vz = (p.vz / spd) * 6.5;
+      }
+
+      p.x += p.vx;
+      p.y += p.vy;
+      p.z += p.vz;
+      // 3D roll stops dead in 2D
+      p.spin += p.spinRate * (1 - alpha);
+
+      // Gentle outer containment for ambient stars only in 3D if way off
+      const maxR = Math.max(W, H) * 0.48;
+      const dist = Math.hypot(p.x, p.y);
+      if (dist > maxR) {
+        p.vx -= (p.x / dist) * 0.08;
+        p.vy -= (p.y / dist) * 0.08;
+      }
+
+      zSum += Math.abs(p.z);
+
+      p.trail.push({ x: p.x, y: p.y, z: p.z, alpha });
+      const maxTrail = alpha > 0.5 ? 28 : 14;
+      while (p.trail.length > maxTrail) p.trail.shift();
+    }
+
+    // Step user-launched high-speed probes (pure test of 1/r^2 escape vs 1/r log trap!)
+    const escapeRadius = Math.hypot(W, H) * 0.62;
+    for (let i = probes.length - 1; i >= 0; i--) {
+      const pr = probes[i];
+      pr.age++;
+      const D = getLocalD(pr.x);
+      const alpha = 3.0 - D;
+      const r2 = pr.x * pr.x + pr.y * pr.y + (1 - alpha) * pr.z * pr.z + 400;
+      const r = Math.sqrt(r2);
+
+      // 3D: weak 1/r^2 at distance -> escapes easily!
+      // 2D: strong 1/r log potential -> pulls back even at huge distance!
+      const acc3 = 1850 / (r2 * r);
+      const acc2 = 16.5 / Math.max(24, r); // True 1/r pull
+      pr.vx += (-(1 - alpha) * acc3 * pr.x - alpha * acc2 * pr.x) * 0.42;
+      pr.vy += (-(1 - alpha) * acc3 * pr.y - alpha * acc2 * pr.y) * 0.42;
+      pr.vz += -(1 - alpha) * acc3 * pr.z * 0.42;
+
+      if (alpha > 0.05) {
+        pr.z *= (1 - alpha * 0.25);
+        pr.vz *= (1 - alpha * 0.3);
+        // Gentle swirl in 2D
+        const rP = Math.hypot(pr.x, pr.y) || 1;
+        pr.vx += (-pr.y / rP) * 0.025 * alpha * vortexGain;
+        pr.vy += (pr.x / rP) * 0.025 * alpha * vortexGain;
+        pr.vx *= (1 - 0.003 * alpha);
+        pr.vy *= (1 - 0.003 * alpha);
+      }
+
+      pr.x += pr.vx;
+      pr.y += pr.vy;
+      pr.z += pr.vz;
+      pr.trail.push({ x: pr.x, y: pr.y, z: pr.z, alpha });
+      if (pr.trail.length > 56) pr.trail.shift();
+
+      if (!pr.escaped && Math.hypot(pr.x, pr.y) > escapeRadius) {
+        pr.escaped = true;
+        escapedCount++;
+      }
+      if (pr.age > 720 || (pr.escaped && pr.age > 240)) {
+        probes.splice(i, 1);
+      }
+    }
+
+    updateStatsUI(dSum / particles.length, zSum / particles.length);
+  }
+
+  function updateStatsUI(avgD = 2.5, avgZ = 40) {
+    const power = (avgD - 1).toFixed(2);
+    statGravity.textContent = `1/r^${power}`;
+    statEscape.textContent = `${escapedCount} / ${launchedCount}`;
+    statZ.textContent = `${(avgZ / 100).toFixed(2)}`;
+    statCross.textContent = avgD > 2.85 ? '自由上下交错' : (avgD < 2.15 ? '禁止交叉 · 涡旋' : '锋面相变中');
+    const escRate = launchedCount > 0 ? Math.round((escapedCount / launchedCount) * 100) : 0;
+    hudInfo.textContent = `平均维度 D = ${avgD.toFixed(2)} · 探测星: ${launchedCount} · 逃逸率: ${escRate}%`;
+  }
+
+  // Project 3D (x, y, z) with pitch tiltDeg around X axis
+  function project(x, y, z, tiltRad) {
+    const cosT = Math.cos(tiltRad);
+    const sinT = Math.sin(tiltRad);
+    const yr = y * cosT - z * sinT;
+    const zr = y * sinT + z * cosT;
+    const camDist = 760;
+    const scale = camDist / Math.max(160, camDist - zr);
+    return {
+      sx: W * 0.5 + x * scale,
+      sy: H * 0.5 + yr * scale,
+      scale,
+      depth: zr
+    };
+  }
+
+  function render() {
+    const tiltRad = (tiltDeg * Math.PI) / 180;
+    const cosTilt = Math.max(0, Math.cos(tiltRad));
+
+    // Clear deep space
+    ctx.fillStyle = '#05080c';
+    ctx.fillRect(0, 0, W, H);
+
+    // 2D Photon lock darkness calculation
+    const full2D = mode === '2d';
+    const photonVis2D = photonLock.checked ? Math.pow(cosTilt, 1.35) : Math.max(0.28, cosTilt);
+    const isPitchBlack = full2D && photonLock.checked && tiltDeg >= 87;
+    darknessOverlay.classList.toggle('show', isPitchBlack);
+
+    // Background stars (fade only if pitch black side view in pure 2D? Keep faint deep space stars outside plane)
+    ctx.save();
+    for (const st of bgStars) {
+      ctx.fillStyle = `rgba(180,205,225,${st.a * (isPitchBlack ? 0.12 : 0.7)})`;
+      ctx.beginPath();
+      ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle 2D flat plane grid on the 2D side
+    if (mode !== '3d') {
+      ctx.save();
+      const gridAlpha = 0.08 * (photonLock.checked ? photonVis2D : 0.7);
+      ctx.strokeStyle = `rgba(125,211,200,${gridAlpha})`;
+      ctx.lineWidth = 1;
+      const limitX = mode === '2d' ? W : frontNorm * W;
+      ctx.beginPath();
+      ctx.rect(0, 0, limitX, H);
+      ctx.clip();
+      for (let gx = -320; gx <= 320; gx += 64) {
+        const a = project(gx, -240, 0, tiltRad);
+        const b = project(gx, 240, 0, tiltRad);
+        ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      }
+      for (let gy = -240; gy <= 240; gy += 64) {
+        const a = project(-320, gy, 0, tiltRad);
+        const b = project(320, gy, 0, tiltRad);
+        ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Center gravity well indicator
+    const cProj = project(0, 0, 0, tiltRad);
+    const centerAlpha = mode === '2d' ? photonVis2D : 1;
+    if (centerAlpha > 0.02) {
+      const grad = ctx.createRadialGradient(cProj.sx, cProj.sy, 2, cProj.sx, cProj.sy, 56);
+      grad.addColorStop(0, `rgba(230,184,106,${0.45 * centerAlpha})`);
+      grad.addColorStop(0.5, `rgba(125,211,200,${0.12 * centerAlpha})`);
+      grad.addColorStop(1, 'rgba(5,8,12,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cProj.sx, cProj.sy, 56, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sort particles back-to-front by projected depth
+    const drawList = particles.map(p => ({ p, pr: project(p.x, p.y, p.z, tiltRad) }));
+    drawList.sort((a, b) => a.pr.depth - b.pr.depth);
+
+    // Draw trails first
+    if (showTrails.checked) {
+      for (const item of drawList) {
+        const p = item.p;
+        if (p.trail.length < 2) continue;
+        const alpha = 3.0 - p.localD;
+        const vis = (1 - alpha) + alpha * photonVis2D;
+        if (vis < 0.015) continue;
+        ctx.beginPath();
+        for (let k = 0; k < p.trail.length; k++) {
+          const pt = p.trail[k];
+          const pp = project(pt.x, pt.y, pt.z, tiltRad);
+          if (k === 0) ctx.moveTo(pp.sx, pp.sy);
+          else ctx.lineTo(pp.sx, pp.sy);
+        }
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha = (0.14 + alpha * 0.28) * vis;
+        ctx.lineWidth = (1.0 + alpha * 0.9) * item.pr.scale;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Draw particles
+    for (const item of drawList) {
+      const { p, pr } = item;
+      const alpha = 3.0 - p.localD; // 0=3D, 1=2D
+      const vis = (1 - alpha) + alpha * photonVis2D;
+      if (vis < 0.015) continue;
+
+      const r = p.baseR * pr.scale * (1 + p.unfolded * 0.95); // Area expands on 2D unfold!
+
+      ctx.save();
+      ctx.globalAlpha = vis;
+      if (alpha < 0.5) {
+        // 3D shaded sphere with roll equator line
+        const g = ctx.createRadialGradient(pr.sx - r * 0.35, pr.sy - r * 0.35, r * 0.1, pr.sx, pr.sy, r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, p.color);
+        g.addColorStop(1, '#091119');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(pr.sx, pr.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3D tumbling axis cue
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.ellipse(pr.sx, pr.sy, r * 0.85, Math.max(0.6, Math.abs(Math.sin(p.spin)) * r * 0.55), p.spin * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // 2D flat unshaded blueprint cross-section (zero 3D shadow, internal rings exposed!)
+        const ry = Math.max(0.7, r * Math.max(0.06, cosTilt));
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.ellipse(pr.sx, pr.sy, r, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Exposed inner core & shell rings (normally hidden inside 3D sphere)
+        if (showTrails.checked) {
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = vis * 0.28;
+          ctx.beginPath();
+          ctx.ellipse(pr.sx, pr.sy, r * 0.62, ry * 0.62, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = vis * 0.9;
+          ctx.beginPath();
+          ctx.ellipse(pr.sx, pr.sy, r * 0.24, Math.max(0.5, ry * 0.24), 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // Draw high-speed probes
+    for (const prb of probes) {
+      const D = getLocalD(prb.x);
+      const alpha = 3.0 - D;
+      const vis = (1 - alpha) + alpha * photonVis2D;
+      if (vis < 0.02) continue;
+
+      if (prb.trail.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        for (let k = 0; k < prb.trail.length; k++) {
+          const pp = project(prb.trail[k].x, prb.trail[k].y, prb.trail[k].z, tiltRad);
+          if (k === 0) ctx.moveTo(pp.sx, pp.sy);
+          else ctx.lineTo(pp.sx, pp.sy);
+        }
+        ctx.strokeStyle = '#ff9f5a';
+        ctx.globalAlpha = 0.85 * vis;
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+        ctx.restore();
+      }
+      const pp = project(prb.x, prb.y, prb.z, tiltRad);
+      ctx.save();
+      ctx.globalAlpha = vis;
+      ctx.fillStyle = '#fff3e0';
+      ctx.beginPath();
+      ctx.arc(pp.sx, pp.sy, 4.2 * pp.scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // If photonLock is OFF and tilt >= 82 in 2D mode, draw the common sci-fi misconception "glowing thin line"
+    if (!photonLock.checked && full2D && tiltDeg >= 82) {
+      ctx.save();
+      const lg = ctx.createLinearGradient(0, H * 0.5, W, H * 0.5);
+      lg.addColorStop(0, 'rgba(125,211,200,0)');
+      lg.addColorStop(0.5, 'rgba(220,250,248,0.95)');
+      lg.addColorStop(1, 'rgba(125,211,200,0)');
+      ctx.strokeStyle = lg;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.08, H * 0.5);
+      ctx.lineTo(W * 0.92, H * 0.5);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(232,122,79,0.9)';
+      ctx.font = '11px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲ 常见科幻误区：侧视发光细线（违背二维光子锁死）', W * 0.5, H * 0.5 - 14);
+      ctx.restore();
+    }
+
+    // Phase front boundary line (silent, crisp, no explosion)
+    if (mode === 'front') {
+      const fx = frontNorm * W;
+      ctx.save();
+      const fg = ctx.createLinearGradient(fx - 18, 0, fx + 18, 0);
+      fg.addColorStop(0, 'rgba(125,211,200,0)');
+      fg.addColorStop(0.5, 'rgba(220,248,245,0.65)');
+      fg.addColorStop(1, 'rgba(125,211,200,0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(fx - 18, 0, 36, H);
+
+      ctx.strokeStyle = 'rgba(235,252,250,0.9)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(fx, 0);
+      ctx.lineTo(fx, H);
+      ctx.stroke();
+
+      ctx.font = '11px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = 'rgba(125,211,200,0.88)';
+      ctx.textAlign = 'right';
+      ctx.fillText('← D = 2.00 (1/r 涡旋 · 无阴影剖面)', Math.max(195, fx - 10), 22);
+      ctx.fillStyle = 'rgba(230,184,106,0.88)';
+      ctx.textAlign = 'left';
+      ctx.fillText('D = 3.00 (1/r² · 立体交错) →', Math.min(W - 195, fx + 10), 22);
+      ctx.restore();
+    }
+
+    // Drag aim vector preview
+    if (dragStart && dragCurr) {
+      ctx.save();
+      ctx.strokeStyle = '#ff9f5a';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(dragStart.x, dragStart.y);
+      ctx.lineTo(dragCurr.x, dragCurr.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function loop() {
+    stepPhysics();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  initSystem();
+  syncModeButtons();
+  // Seed one initial probe so trajectories are immediately visible
+  setTimeout(() => launchProbe(-130, -60, 4.6, 1.9), 400);
+  loop();
+})();
+</script>
+</body>
+</html>
