@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lab 23 · 巴赫与音乐莫比乌斯带 | 无住 Wuzhu</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #111821;
+    --panel-2: #151e29;
+    --line: #213040;
+    --text: #e6e4dd;
+    --muted: #8ea0b2;
+    --cyan: #7dd3c8;
+    --amber: #e8a86b;
+    --rose: #ef6f6c;
+    --violet: #a796e8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11, 15, 20, 0.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .topbar .left { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px;
+    color: var(--text); font-size: 12px;
+  }
+  .back:hover { border-color: var(--cyan); color: var(--cyan); }
+  .badge {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+    color: var(--cyan); padding: 3px 8px; border: 1px solid rgba(125,211,200,0.35);
+    border-radius: 999px; background: rgba(125,211,200,0.08);
+  }
+  .wrap {
+    max-width: 1240px; margin: 0 auto; padding: 20px 20px 44px;
+  }
+  .hero {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+    gap: 16px; margin-bottom: 18px;
+  }
+  .hero h1 {
+    margin: 0 0 6px; font-size: clamp(22px, 3vw, 30px); font-weight: 600; letter-spacing: -0.01em;
+  }
+  .hero p {
+    margin: 0; color: var(--muted); font-size: 14px; max-width: 760px; line-height: 1.6;
+  }
+  .status-pill {
+    font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 8px;
+    border: 1px solid rgba(125,211,200,0.35); background: rgba(125,211,200,0.08);
+    color: var(--cyan); white-space: nowrap;
+  }
+  .status-pill.broken {
+    border-color: rgba(239,111,108,0.5); background: rgba(239,111,108,0.12); color: var(--rose);
+  }
+  .layout {
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
+    gap: 16px; align-items: start;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .stage-card, .panel-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  }
+  .canvas-box {
+    position: relative; width: 100%; height: 470px;
+    background: radial-gradient(circle at 50% 44%, #152231 0%, #0b1016 74%);
+    cursor: grab; user-select: none; touch-action: none;
+  }
+  .canvas-box:active { cursor: grabbing; }
+  .canvas-box canvas { width: 100%; height: 100%; display: block; }
+  .hud-tl {
+    position: absolute; top: 12px; left: 14px; pointer-events: none;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .hud-tl strong { color: var(--text); font-size: 12px; font-weight: 500; }
+  .hud-tr {
+    position: absolute; top: 12px; right: 14px; pointer-events: none;
+    display: flex; gap: 10px; font-size: 11px; font-family: var(--mono);
+  }
+  .dot { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+  .dot i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .hud-bl {
+    position: absolute; bottom: 10px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .score-strip {
+    border-top: 1px solid var(--line); background: #0e141c;
+    padding: 12px 14px 10px;
+  }
+  .score-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px; font-size: 11px; font-family: var(--mono); color: var(--muted);
+  }
+  #scoreCanvas { width: 100%; height: 128px; display: block; border-radius: 6px; background: #0a0f15; }
+  .panel-card { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .sec-title {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+    color: var(--muted); text-transform: uppercase; margin: 0 0 8px;
+  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font-family: var(--sans); cursor: pointer; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+    padding: 9px 13px; font-size: 13px; transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--cyan); }
+  button.primary {
+    background: linear-gradient(135deg, rgba(125,211,200,0.22), rgba(125,211,200,0.1));
+    border-color: var(--cyan); color: #e9fffa; font-weight: 600; flex: 1;
+  }
+  button.primary.playing {
+    background: linear-gradient(135deg, rgba(232,168,107,0.24), rgba(232,168,107,0.1));
+    border-color: var(--amber); color: #fff4e6;
+  }
+  button.seg { flex: 1; font-size: 12px; padding: 7px 10px; }
+  button.seg.active {
+    background: rgba(125,211,200,0.16); border-color: var(--cyan); color: var(--cyan); font-weight: 600;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 6px; }
+  .ctrl-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 12px;
+  }
+  .ctrl-head span { color: var(--muted); }
+  .ctrl-head strong { font-family: var(--mono); color: var(--cyan); font-weight: 500; }
+  input[type=range] {
+    width: 100%; accent-color: var(--cyan); cursor: pointer;
+  }
+  .ticks {
+    display: flex; justify-content: space-between;
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+  }
+  .metrics-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .m-box {
+    background: #0d131b; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px;
+  }
+  .m-box .k { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .m-box .v { font-family: var(--mono); font-size: 14px; color: var(--text); font-weight: 600; }
+  .m-box .v.ok { color: var(--cyan); }
+  .m-box .v.warn { color: var(--rose); }
+  .note-box {
+    background: #0d131b; border-left: 2px solid var(--cyan); border-radius: 0 8px 8px 0;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.65; color: #c7d1dc;
+  }
+  .note-box b { color: var(--text); }
+  .footer-note {
+    margin-top: 18px; padding: 14px 16px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px;
+    font-size: 13px; line-height: 1.7; color: var(--muted);
+  }
+  .footer-note strong { color: var(--text); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="left">
+    <a class="back" href="../index.html">← 返回实验馆</a>
+    <span class="badge">LAB 23 · TOPOLOGY × COUNTERPOINT</span>
+  </div>
+  <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">BWV 1087 · GLIDE-REFLECTION</div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>巴赫与音乐莫比乌斯带</h1>
+      <p>普通循环卡农活在圆柱面上；但当巴赫在《哥德堡变奏曲》低音主题（BWV 1087）里让倒影声部恰好在<strong>半周期（50%）</strong>切入时，整段乐谱获得了<strong>滑移反射对称</strong>——它可以严丝合缝地折叠进一条单面不可定向的莫比乌斯带。</p>
+    </div>
+    <div id="symBadge" class="status-pill">✓ 滑移反射对称成立 · 莫比乌斯带无缝闭合</div>
+  </section>
+
+  <section class="layout">
+    <div class="stage-card">
+      <div class="canvas-box" id="stageBox">
+        <canvas id="mobiusCanvas"></canvas>
+        <div class="hud-tl">
+          <strong id="topoLabel">莫比乌斯带 · 单面拓扑（720° 回归原点）</strong>
+          <span id="axisLabel">对称轴：B3（领唱 G3–G2 ↔ 倒影 D4–D5）</span>
+        </div>
+        <div class="hud-tr">
+          <span class="dot"><i style="background:var(--cyan)"></i>领唱正行</span>
+          <span class="dot"><i style="background:var(--amber)"></i>半周期倒影</span>
+          <span class="dot" id="duplexLegend" style="display:none"><i style="background:var(--violet)"></i>第二莫比乌斯带</span>
+        </div>
+        <div class="hud-bl">
+          <span>拖拽旋转 3D 视角 · 滚轮缩放</span>
+          <span id="phaseReadout">LOOP 0° / 720° · BEAT 1/8</span>
+        </div>
+      </div>
+
+      <div class="score-strip">
+        <div class="score-head">
+          <span>展开稳态乐谱（8 拍完整周期 · 虚线为倒影对称轴）</span>
+          <span id="chordReadout">当前和声：G3 + B4（大十度 · 协和）</span>
+        </div>
+        <canvas id="scoreCanvas"></canvas>
+      </div>
+    </div>
+
+    <aside class="panel-card">
+      <div>
+        <div class="sec-title">播放与声部模式</div>
+        <div class="btn-row" style="margin-bottom:8px">
+          <button id="playBtn" class="primary">▶ 演奏卡农</button>
+          <button id="stepBtn" title="单拍步进">单拍 ⏭</button>
+          <button id="resetViewBtn" title="重置 3D 视角">复位视角</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px">
+          <button class="seg active" data-mode="canon3">Canon 3（二声部原典）</button>
+          <button class="seg" data-mode="duplex4">Canon 5 拓扑（四声部双带）</button>
+        </div>
+        <div class="btn-row">
+          <button class="seg active" data-timbre="harpsichord">羽管键琴</button>
+          <button class="seg" data-timbre="celadon">天青瓷磬</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>拓扑变形（平面 → 圆柱 → 莫比乌斯带）</span>
+          <strong id="morphVal">2.00 · 莫比乌斯带</strong>
+        </div>
+        <input id="morphSlider" type="range" min="0" max="2" step="0.01" value="2">
+        <div class="ticks">
+          <span>0.0 平面纸带</span>
+          <span>1.0 圆柱循环</span>
+          <span>2.0 扭转折叠</span>
+        </div>
+        <div class="btn-row" style="margin-top:4px">
+          <button class="seg" data-morph="0">平面</button>
+          <button class="seg" data-morph="1">圆柱</button>
+          <button class="seg active" data-morph="2">莫比乌斯带</button>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>倒影声部切入相位（检验拓扑定理）</span>
+          <strong id="offsetVal">4 拍（50% · 严格半周期）</strong>
+        </div>
+        <input id="offsetSlider" type="range" min="1" max="7" step="1" value="4">
+        <div class="ticks">
+          <span>1拍(12.5%)</span>
+          <span>4拍(50%对称)</span>
+          <span>7拍(87.5%)</span>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <div class="ctrl-head">
+          <span>演奏速度（BPM）</span>
+          <strong id="bpmVal">84 BPM</strong>
+        </div>
+        <input id="bpmSlider" type="range" min="52" max="132" step="2" value="84">
+      </div>
+
+      <div class="metrics-grid">
+        <div class="m-box">
+          <div class="k">滑移反射重合率</div>
+          <div id="matchMetric" class="v ok">100% (8/8)</div>
+        </div>
+        <div class="m-box">
+          <div class="k">对位协和率</div>
+          <div id="consMetric" class="v ok">100% (8/8)</div>
+        </div>
+      </div>
+
+      <div class="note-box" id="insightText">
+        <b>为什么只有 50% 切入才成立？</b><br>
+        把乐谱向右平移半个周期（4 拍）再关于对称轴 <b>B3</b> 上下翻转，前四拍（G–F#–E–D）正好变成后四拍的倒影，后四拍（B–C–D–G）正好变成前四拍的倒影。把相位滑块拖离 4 拍，立刻能看到莫比乌斯带上的红色接缝撕裂与听觉不协和。
+      </div>
+    </aside>
+  </section>
+
+  <section class="footer-note">
+    <strong>关于本实验的音乐与拓扑核验：</strong>
+    灵感来自数学家 Tony Phillips（AMS Feature Column / <em>Musical Times</em>）对巴赫《哥德堡变奏曲》手稿背面 14 首卡农（BWV 1087）的拓扑分析。Canon 3 采用哥德堡低音前 8 音（G3–F#3–E3–D3–B2–C3–D3–G2）与其以 B3 为自然音阶对称轴的严格倒影（D4–E4–F#4–G4–B4–A4–G4–D5），延迟半周期（4 拍）构成全协和平行十度与八度解决；四声部模式按 Canon 5（<em>duplex, a 4</em>）原理叠加第二条独立对称轴（F#4/G4）的滑移反射莫比乌斯带。正如 Tony Phillips 在修订中指出的：并非所有反向运动卡农都能编码在莫比乌斯带上，只有延迟恰好为半周期、满足二次滑移反射归位时，曲面才无缝闭合。
+  </section>
+</main>
+
+<script>
+(() => {
+  // === 1. 音乐理论与巴赫 BWV 1087 精确数据 ===
+  // G 大调自然音阶度数: 0=G2, 1=A2, 2=B2, 3=C3, 4=D3, 5=E3, 6=F#3, 7=G3, ...
+  const SCALE_SEMI = [0, 2, 4, 5, 7, 9, 11]; // G, A, B, C, D, E, F#
+  const NOTE_NAMES = ['G', 'A', 'B', 'C', 'D', 'E', 'F#'];
+
+  function degToMidi(d) {
+    const oct = Math.floor(d / 7);
+    const step = ((d % 7) + 7) % 7;
+    return 43 + oct * 12 + SCALE_SEMI[step]; // 0 -> G2 (MIDI 43)
+  }
+  function midiToFreq(m) {
+    return 440 * Math.pow(2, (m - 69) / 12);
+  }
+  function degToName(d) {
+    const step = ((d % 7) + 7) % 7;
+    const sciOct = 2 + Math.floor((d + 4) / 7);
+    return NOTE_NAMES[step] + sciOct;
+  }
+  function intervalLabel(d1, d2) {
+    const diff = Math.abs(d2 - d1);
+    const simple = (diff % 7) + 1;
+    const cons = (simple === 1 || simple === 3 || simple === 5 || simple === 6);
+    const names = {1:'纯八度', 2:'二度', 3:'三/十度', 4:'四度', 5:'五度', 6:'六度', 7:'七度'};
+    return { simple, cons, label: names[simple] + (cons ? ' · 协和' : ' · 不协和') };
+  }
+
+  // BWV 1087 Canon 3: 哥德堡低音主题前 8 音
+  const V1_C3 = [7, 6, 5, 4, 2, 3, 4, 0]; // G3, F#3, E3, D3, B2, C3, D3, G2
+  const AXIS_C3 = 9; // B3 -> S = 18
+  const INV_C3 = V1_C3.map(d => 2 * AXIS_C3 - d); // D4, E4, F#4, G4, B4, A4, G4, D5
+
+  // 四声部 Duplex 模式（Canon 5 拓扑原理：两条独立对称轴的莫比乌斯带）
+  // 下带：Canon 3 追随降八度（V1=G3..G2, V2_raw=D3..D4, axis=5.5 E3/F#3）
+  const V1_D4 = [7, 6, 5, 4, 2, 3, 4, 0];
+  const AXIS_D4_LOW = 5.5;
+  const INV_D4_LOW = V1_D4.map(d => Math.round(2 * AXIS_D4_LOW - d));
+  // 上带：互补四部和声的滑移反射双声部（S2=27, axis=13.5 F#4/G4）
+  const V3_D4 = [16, 15, 14, 13, 11, 14, 15, 16]; // B4, A4, G4, F#4, D4, G4, A4, B4
+  const AXIS_D4_HI = 13.5;
+  const INV_D4_HI = V3_D4.map(d => Math.round(2 * AXIS_D4_HI - d));
+
+  // === 2. 状态 ===
+  const state = {
+    mode: 'canon3',       // 'canon3' | 'duplex4'
+    timbre: 'harpsichord',// 'harpsichord' | 'celadon'
+    morph: 2.0,           // 0=平面, 1=圆柱, 2=莫比乌斯带
+    targetMorph: 2.0,
+    phaseOffset: 4,       // 1..7, 4=严格半周期 50%
+    bpm: 84,
+    playing: false,
+    playPos: 0,           // 0..8 连续拍位置
+    lastBeatIdx: -1,
+    yaw: -0.45,
+    pitch: 0.42,
+    zoom: 1.0,
+    autoSpin: true,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    flash: new Array(8).fill(0)
+  };
+
+  // 获取当前模式下的声部数组（按 phaseOffset 错开）
+  function getVoices() {
+    const off = state.phaseOffset;
+    if (state.mode === 'canon3') {
+      const v1 = V1_C3;
+      const v2 = V1_C3.map((_, i) => INV_C3[(i - off + 8) % 8]);
+      return { v1, v2, axis: AXIS_C3, v3: null, v4: null, axis2: null };
+    } else {
+      const v1 = V1_D4;
+      const v2 = V1_D4.map((_, i) => INV_D4_LOW[(i - off + 8) % 8]);
+      const v3 = V3_D4;
+      const v4 = V3_D4.map((_, i) => INV_D4_HI[(i - off + 8) % 8]);
+      return { v1, v2, axis: AXIS_D4_LOW, v3, v4, axis2: AXIS_D4_HI };
+    }
+  }
+
+  // 计算滑移反射重合率与对位协和率
+  function computeMetrics() {
+    const { v1, v2, axis } = getVoices();
+    let match = 0;
+    let cons = 0;
+    for (let i = 0; i < 8; i++) {
+      // 滑移反射检验：将第 i 拍的 (v1[i], v2[i]) 平移半周期(4拍)并关于 axis 翻转，应与第 (i+4)%8 拍完全重合
+      const j = (i + 4) % 8;
+      const ref1 = Math.round(2 * axis - v1[i]);
+      const ref2 = Math.round(2 * axis - v2[i]);
+      const okPair = (ref1 === v2[j] && ref2 === v1[j]) || (ref1 === v1[j] && ref2 === v2[j]);
+      if (okPair) match++;
+      if (intervalLabel(v1[i], v2[i]).cons) cons++;
+    }
+    return { match, cons };
+  }
+
+  // === 3. Web Audio 物理音色合成 ===
+  let audioCtx = null;
+  let masterGain = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.36;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playNote(deg, durSec, pan = 0, gainScale = 1.0) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const freq = midiToFreq(degToMidi(deg));
+
+    const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+    const dest = panner ? panner : masterGain;
+    if (panner) {
+      panner.pan.value = pan;
+      panner.connect(masterGain);
+    }
+
+    if (state.timbre === 'harpsichord') {
+      // 羽管键琴：锯齿+高频谐波+快起音低通扫频
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      const g2 = audioCtx.createGain();
+      g2.gain.value = 0.28;
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(5400, freq * 9), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.9), now + durSec * 1.15);
+      filter.Q.value = 1.4;
+
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.24 * gainScale, now + 0.007);
+      env.gain.exponentialRampToValueAtTime(0.0008, now + durSec * 1.35);
+
+      osc1.connect(filter);
+      osc2.connect(g2); g2.connect(filter);
+      filter.connect(env); env.connect(dest);
+
+      osc1.start(now); osc2.start(now);
+      osc1.stop(now + durSec * 1.4); osc2.stop(now + durSec * 1.4);
+    } else {
+      // 天青瓷磬：基频 + 非整数陶瓷模态泛音 (2.756)
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const env1 = audioCtx.createGain();
+      const env2 = audioCtx.createGain();
+
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2.756, now);
+
+      env1.gain.setValueAtTime(0.0001, now);
+      env1.gain.linearRampToValueAtTime(0.26 * gainScale, now + 0.012);
+      env1.gain.exponentialRampToValueAtTime(0.0006, now + durSec * 2.1);
+
+      env2.gain.setValueAtTime(0.0001, now);
+      env2.gain.linearRampToValueAtTime(0.055 * gainScale, now + 0.006);
+      env2.gain.exponentialRampToValueAtTime(0.0004, now + durSec * 0.65);
+
+      osc1.connect(env1); env1.connect(dest);
+      osc2.connect(env2); env2.connect(dest);
+
+      osc1.start(now); osc2.start(now);
+      osc1.stop(now + durSec * 2.2); osc2.stop(now + durSec * 0.7);
+    }
+  }
+
+  function triggerBeat(idx) {
+    ensureAudio();
+    const { v1, v2, v3, v4 } = getVoices();
+    const beatDur = 60 / state.bpm;
+    state.flash[idx] = 1.0;
+
+    if (state.mode === 'canon3') {
+      playNote(v1[idx], beatDur, -0.35, 1.0);
+      playNote(v2[idx], beatDur, 0.35, 0.92);
+    } else {
+      playNote(v1[idx], beatDur, -0.45, 0.85);
+      playNote(v2[idx], beatDur, -0.15, 0.75);
+      playNote(v3[idx], beatDur, 0.2, 0.72);
+      playNote(v4[idx], beatDur, 0.45, 0.72);
+    }
+    updateChordReadout(idx);
+  }
+
+  function updateChordReadout(idx) {
+    const { v1, v2, v3, v4 } = getVoices();
+    const iv = intervalLabel(v1[idx], v2[idx]);
+    const el = document.getElementById('chordReadout');
+    if (state.mode === 'canon3') {
+      el.textContent = `拍 ${idx + 1}/8：${degToName(v1[idx])} + ${degToName(v2[idx])}（${iv.label}）`;
+      el.style.color = iv.cons ? '#7dd3c8' : '#ef6f6c';
+    } else {
+      el.textContent = `拍 ${idx + 1}/8：[${degToName(v1[idx])}, ${degToName(v2[idx])}] + [${degToName(v3[idx])}, ${degToName(v4[idx])}]`;
+      el.style.color = iv.cons ? '#a796e8' : '#ef6f6c';
+    }
+  }
+
+  // === 4. 3D 拓扑曲面参数化 (平面 -> 圆柱 -> 莫比乌斯带) ===
+  // u in [0, 1] 表示基本环参数，v in [-1, 1] 表示纸带宽度（音高相对对称轴的偏移）
+  function surfacePoint(u, v, morph, radiusScale = 1.0) {
+    const R = 1.55 * radiusScale;
+    const W = 0.62 * radiusScale;
+
+    // 1) 平面纸带: u in [0,1] -> x in [-2.6, 2.6], y = v * W, z = 0
+    const px = (u - 0.5) * 4.8 * radiusScale;
+    const py = v * W * 1.15;
+    const pz = 0;
+
+    // 2) 圆柱面: theta = u * 2*PI
+    const thCyl = u * Math.PI * 2 - Math.PI / 2;
+    const cx = R * Math.cos(thCyl);
+    const cy = v * W;
+    const cz = R * Math.sin(thCyl);
+
+    // 3) 莫比乌斯带: theta = u * 2*PI, 半扭转 half = theta / 2
+    const thMob = u * Math.PI * 2 - Math.PI / 2;
+    const half = u * Math.PI;
+    const rMob = R + v * W * Math.cos(half);
+    const mx = rMob * Math.cos(thMob);
+    const my = v * W * Math.sin(half);
+    const mz = rMob * Math.sin(thMob);
+
+    if (morph <= 1.0) {
+      const k = smoothstep(morph);
+      return [
+        lerp(px, cx, k),
+        lerp(py, cy, k),
+        lerp(pz, cz, k)
+      ];
+    } else {
+      const k = smoothstep(morph - 1.0);
+      return [
+        lerp(cx, mx, k),
+        lerp(cy, my, k),
+        lerp(cz, mz, k)
+      ];
+    }
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smoothstep(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+
+  function project3D(p, w, h) {
+    const [x, y, z] = p;
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    // 绕 Y 轴旋转
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    // 绕 X 轴俯仰
+    const y2 = y * cp - z1 * sp;
+    const z2 = y * sp + z1 * cp;
+
+    const camDist = 6.2 / state.zoom;
+    const persp = camDist / (camDist + z2 + 2.2);
+    const scale = Math.min(w, h) * 0.34 * state.zoom;
+    return {
+      x: w * 0.5 + x1 * scale * persp,
+      y: h * 0.52 - y2 * scale * persp,
+      z: z2,
+      s: persp
+    };
+  }
+
+  // 把拍位 t in [0, 8) 与相对音高偏移 rel (-1..1) 映射到当前拓扑参数 (u, v)
+  function scoreToUV(beatPos, relPitch, morph) {
+    // 平面(0)和圆柱(1)上，完整周期是 8 拍 -> u = beatPos / 8
+    // 莫比乌斯带(2)上，由于滑移反射对称，4 拍绕一圈 360° 后翻面再绕一圈 360°：
+    //   u = (beatPos % 4) / 4, 且在后半周期 (4..8) 时 v 取反（落在纸带另一侧！）
+    const uFull = (beatPos % 8) / 8;
+    const vFull = relPitch;
+
+    const inSecondHalf = (beatPos % 8) >= 4;
+    const uMob = (beatPos % 4) / 4;
+    const vMob = inSecondHalf ? -relPitch : relPitch;
+
+    if (morph <= 1.0) {
+      return { u: uFull, v: vFull };
+    }
+    const k = smoothstep(morph - 1.0);
+    // 在 1 -> 2 过渡时平滑把双层折拢成莫比乌斯带
+    return {
+      u: lerp(uFull, uMob, k),
+      v: lerp(vFull, vMob, k)
+    };
+  }
+
+  // === 5. 画布绘制 ===
+  const mobCanvas = document.getElementById('mobiusCanvas');
+  const mctx = mobCanvas.getContext('2d');
+  const scoreCanvas = document.getElementById('scoreCanvas');
+  const sctx = scoreCanvas.getContext('2d');
+
+  function resizeCanvases() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    [mobCanvas, scoreCanvas].forEach(c => {
+      const r = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(r.width * dpr));
+      c.height = Math.max(1, Math.round(r.height * dpr));
+    });
+  }
+  window.addEventListener('resize', resizeCanvases);
+  resizeCanvases();
+
+  function drawMobius() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = mobCanvas.width / dpr;
+    const h = mobCanvas.height / dpr;
+    mctx.save();
+    mctx.scale(dpr, dpr);
+    mctx.clearRect(0, 0, w, h);
+
+    const morph = state.morph;
+    const { v1, v2, axis, v3, v4, axis2 } = getVoices();
+    const { match } = computeMetrics();
+    const isBroken = match < 8;
+
+    // 1. 生成纸带网格面片并按深度排序
+    const Nu = 88, Nv = 8;
+    const quads = [];
+
+    function addStripMesh(rScale, tint) {
+      for (let i = 0; i < Nu; i++) {
+        const u0 = i / Nu;
+        const u1 = (i + 1) / Nu;
+        for (let j = 0; j < Nv; j++) {
+          const v0 = -1 + (2 * j) / Nv;
+          const v1v = -1 + (2 * (j + 1)) / Nv;
+          const p00 = surfacePoint(u0, v0, morph, rScale);
+          const p10 = surfacePoint(u1, v0, morph, rScale);
+          const p11 = surfacePoint(u1, v1v, morph, rScale);
+          const p01 = surfacePoint(u0, v1v, morph, rScale);
+
+          const q00 = project3D(p00, w, h);
+          const q10 = project3D(p10, w, h);
+          const q11 = project3D(p11, w, h);
+          const q01 = project3D(p01, w, h);
+
+          // 简易法向光照
+          const ux = p10[0] - p00[0], uy = p10[1] - p00[1], uz = p10[2] - p00[2];
+          const vx = p01[0] - p00[0], vy = p01[1] - p00[1], vz = p01[2] - p00[2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const nlen = Math.hypot(nx, ny, nz) || 1;
+          const light = Math.abs((nx * 0.35 + ny * 0.65 + nz * 0.67) / nlen);
+          const zAvg = (q00.z + q10.z + q11.z + q01.z) * 0.25;
+
+          quads.push({
+            pts: [q00, q10, q11, q01],
+            z: zAvg,
+            light,
+            isEdge: (j === 0 || j === Nv - 1),
+            isBar: (i % (Nu / 4) === 0),
+            tint
+          });
+        }
+      }
+    }
+
+    addStripMesh(1.0, 'cyan');
+    if (state.mode === 'duplex4') {
+      addStripMesh(0.62, 'violet');
+    }
+
+    quads.sort((a, b) => b.z - a.z);
+
+    for (const q of quads) {
+      const [a, b, c, d] = q.pts;
+      mctx.beginPath();
+      mctx.moveTo(a.x, a.y);
+      mctx.lineTo(b.x, b.y);
+      mctx.lineTo(c.x, c.y);
+      mctx.lineTo(d.x, d.y);
+      mctx.closePath();
+
+      const alpha = 0.16 + q.light * 0.24;
+      if (q.tint === 'cyan') {
+        mctx.fillStyle = isBroken && morph > 1.5
+          ? `rgba(210, 120, 125, ${alpha * 0.88})`
+          : `rgba(118, 200, 192, ${alpha})`;
+      } else {
+        mctx.fillStyle = `rgba(167, 150, 232, ${alpha * 0.85})`;
+      }
+      mctx.fill();
+
+      if (q.isBar) {
+        mctx.strokeStyle = 'rgba(230,228,221,0.16)';
+        mctx.lineWidth = 0.8;
+        mctx.beginPath();
+        mctx.moveTo(a.x, a.y);
+        mctx.lineTo(d.x, d.y);
+        mctx.stroke();
+      }
+    }
+
+    // 2. 绘制对称中轴线（B3）和上下边界线
+    function drawStripCurve(vVal, rScale, strokeStyle, width, dash = []) {
+      mctx.save();
+      mctx.strokeStyle = strokeStyle;
+      mctx.lineWidth = width;
+      mctx.setLineDash(dash);
+      mctx.beginPath();
+      const steps = 120;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const q = project3D(surfacePoint(u, vVal, morph, rScale), w, h);
+        if (i === 0) mctx.moveTo(q.x, q.y); else mctx.lineTo(q.x, q.y);
+      }
+      mctx.stroke();
+      mctx.restore();
+    }
+
+    drawStripCurve(0, 1.0, 'rgba(232, 168, 107, 0.55)', 1.2, [4, 4]);
+    drawStripCurve(-1, 1.0, 'rgba(125, 211, 200, 0.45)', 1.1);
+    drawStripCurve(1, 1.0, 'rgba(125, 211, 200, 0.45)', 1.1);
+    if (state.mode === 'duplex4') {
+      drawStripCurve(0, 0.62, 'rgba(167, 150, 232, 0.45)', 1.0, [3, 4]);
+    }
+
+    // 3. 绘制巴赫音符与连续 720° 莫比乌斯旋律曲线
+    const curBeat = Math.floor(state.playPos) % 8;
+    const span = 10; // 音高归一化跨度
+
+    function drawVoiceOnStrip(notes, axisVal, rScale, color, isSecondary = false) {
+      const pts = [];
+      for (let i = 0; i < 8; i++) {
+        const rel = Math.max(-0.92, Math.min(0.92, (notes[i] - axisVal) / span));
+        const { u, v } = scoreToUV(i + 0.5, rel, morph);
+        const p3 = surfacePoint(u, v, morph, rScale);
+        const q = project3D(p3, w, h);
+        pts.push({ q, i, deg: notes[i], u, v, rel });
+      }
+
+      // 沿曲面插值绘制连续旋律轨迹（莫比乌斯带下清晰展示 720° 穿面连线）
+      mctx.save();
+      mctx.strokeStyle = color.replace('1)', isSecondary ? '0.45)' : '0.68)');
+      mctx.lineWidth = isSecondary ? 1.2 : 1.7;
+      mctx.beginPath();
+      const segSub = 10;
+      const totalSeg = morph < 0.25 ? 7 : 8;
+      for (let i = 0; i < totalSeg; i++) {
+        const iNext = (i + 1) % 8;
+        const r0 = pts[i].rel, r1 = pts[iNext].rel;
+        for (let s = 0; s <= segSub; s++) {
+          if (i > 0 && s === 0) continue;
+          const frac = s / segSub;
+          const bPos = (i + 0.5 + frac) % 8;
+          const rel = lerp(r0, r1, frac);
+          const { u, v } = scoreToUV(bPos, rel, morph);
+          const q = project3D(surfacePoint(u, v, morph, rScale), w, h);
+          if (i === 0 && s === 0) mctx.moveTo(q.x, q.y); else mctx.lineTo(q.x, q.y);
+        }
+      }
+      mctx.stroke();
+      mctx.restore();
+
+      const mergedMode = !isBroken && morph > 1.55;
+
+      // 音符节点
+      for (const item of pts) {
+        const isActive = state.playing && item.i === curBeat;
+        const fl = state.flash[item.i];
+        const baseR = mergedMode
+          ? (isSecondary ? 3.2 : 6.2)
+          : (isSecondary ? 4.4 : 5.4);
+        const r = baseR * item.q.s + fl * 3.5;
+
+        // 若相位错位且处于莫比乌斯带模式，次声部呈现撕裂预警红环
+        if (isSecondary && isBroken && morph > 1.35) {
+          mctx.beginPath();
+          mctx.arc(item.q.x, item.q.y, r + 4.5, 0, Math.PI * 2);
+          mctx.strokeStyle = 'rgba(239, 111, 108, 0.85)';
+          mctx.lineWidth = 1.6;
+          mctx.stroke();
+        }
+
+        if (isActive || fl > 0.05) {
+          mctx.beginPath();
+          mctx.arc(item.q.x, item.q.y, r + 7 * fl, 0, Math.PI * 2);
+          mctx.fillStyle = color.replace('1)', `${0.28 * Math.max(fl, 0.4)})`);
+          mctx.fill();
+        }
+
+        mctx.beginPath();
+        mctx.arc(item.q.x, item.q.y, r, 0, Math.PI * 2);
+        mctx.fillStyle = isActive ? '#ffffff' : color;
+        mctx.fill();
+        mctx.strokeStyle = mergedMode && isSecondary ? 'rgba(11,15,20,0.65)' : '#0b0f14';
+        mctx.lineWidth = 1.0;
+        mctx.stroke();
+
+        // 在较近侧标注音名
+        if (!isSecondary || morph < 1.5 || isBroken) {
+          if (item.q.z < 1.4 && rScale > 0.8) {
+            mctx.font = '10px ui-monospace, Menlo, monospace';
+            mctx.fillStyle = 'rgba(230,228,221,0.88)';
+            mctx.fillText(degToName(item.deg), item.q.x + r + 4, item.q.y + 3);
+          }
+        }
+      }
+    }
+
+    drawVoiceOnStrip(v1, axis, 1.0, 'rgba(125, 211, 200, 1)', false);
+    drawVoiceOnStrip(v2, axis, 1.0, 'rgba(232, 168, 107, 1)', true);
+    if (state.mode === 'duplex4') {
+      drawVoiceOnStrip(v3, axis2, 0.62, 'rgba(167, 150, 232, 1)', false);
+      drawVoiceOnStrip(v4, axis2, 0.62, 'rgba(244, 211, 94, 1)', true);
+    }
+
+    // 4. 实时发光播放游标（沿纸带横截面扫描）
+    const { u: pu } = scoreToUV(state.playPos, 0, morph);
+    const pBot = project3D(surfacePoint(pu, -1.04, morph, 1.0), w, h);
+    const pTop = project3D(surfacePoint(pu, 1.04, morph, 1.0), w, h);
+    mctx.save();
+    mctx.strokeStyle = isBroken ? '#ef6f6c' : '#ffffff';
+    mctx.lineWidth = 2.2;
+    mctx.shadowColor = isBroken ? '#ef6f6c' : '#7dd3c8';
+    mctx.shadowBlur = 12;
+    mctx.beginPath();
+    mctx.moveTo(pBot.x, pBot.y);
+    mctx.lineTo(pTop.x, pTop.y);
+    mctx.stroke();
+    mctx.restore();
+
+    mctx.restore();
+  }
+
+  // === 6. 底部 2D 展开乐谱与滑移反射对称对照窗 ===
+  function drawScoreStrip() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = scoreCanvas.width / dpr;
+    const h = scoreCanvas.height / dpr;
+    sctx.save();
+    sctx.scale(dpr, dpr);
+    sctx.clearRect(0, 0, w, h);
+
+    const padL = 42, padR = 16, padT = 14, padB = 18;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+
+    const { v1, v2, axis, v3, v4 } = getVoices();
+    const minD = -2, maxD = state.mode === 'duplex4' ? 19 : 17.5;
+    const yOf = d => padT + ph * (1 - (d - minD) / (maxD - minD));
+    const xOf = b => padL + (b / 8) * pw;
+
+    // 标出前半周期 (0..4) 与后半周期 (4..8) 的滑移反射区域
+    sctx.fillStyle = 'rgba(125,211,200,0.045)';
+    sctx.fillRect(xOf(0), padT, pw * 0.5, ph);
+    sctx.fillStyle = 'rgba(232,168,107,0.045)';
+    sctx.fillRect(xOf(4), padT, pw * 0.5, ph);
+
+    // 小节分隔线
+    for (let i = 0; i <= 8; i++) {
+      const x = xOf(i);
+      sctx.strokeStyle = i === 4 ? 'rgba(232,168,107,0.45)' : 'rgba(255,255,255,0.08)';
+      sctx.lineWidth = i === 4 ? 1.4 : 1;
+      sctx.beginPath(); sctx.moveTo(x, padT); sctx.lineTo(x, padT + ph); sctx.stroke();
+      if (i < 8) {
+        sctx.fillStyle = '#6f8194';
+        sctx.font = '10px ui-monospace, Menlo, monospace';
+        sctx.fillText(String(i + 1), x + pw / 16 - 3, h - 4);
+      }
+    }
+
+    // 对称轴虚线
+    const ay = yOf(axis);
+    sctx.save();
+    sctx.setLineDash([4, 4]);
+    sctx.strokeStyle = 'rgba(232,168,107,0.65)';
+    sctx.lineWidth = 1.2;
+    sctx.beginPath(); sctx.moveTo(padL, ay); sctx.lineTo(w - padR, ay); sctx.stroke();
+    sctx.restore();
+    sctx.fillStyle = '#e8a86b';
+    sctx.font = '10px ui-monospace, Menlo, monospace';
+    sctx.fillText(state.mode === 'canon3' ? '轴 B3' : '轴 E/F#', 4, ay + 3);
+
+    // 绘制播放扫描竖线
+    const px = xOf(state.playPos % 8);
+    sctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    sctx.lineWidth = 1.5;
+    sctx.beginPath(); sctx.moveTo(px, padT); sctx.lineTo(px, padT + ph); sctx.stroke();
+
+    function drawVoiceLine(arr, color, r, labelDir = 0) {
+      sctx.strokeStyle = color;
+      sctx.lineWidth = 1.6;
+      sctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const x = xOf(i + 0.5), y = yOf(arr[i]);
+        if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+      }
+      sctx.stroke();
+
+      const cur = Math.floor(state.playPos) % 8;
+      for (let i = 0; i < 8; i++) {
+        const x = xOf(i + 0.5), y = yOf(arr[i]);
+        const hi = state.playing && i === cur;
+        sctx.beginPath();
+        sctx.arc(x, y, hi ? r + 2.2 : r, 0, Math.PI * 2);
+        sctx.fillStyle = hi ? '#ffffff' : color;
+        sctx.fill();
+        if (labelDir !== 0 && state.mode === 'canon3') {
+          sctx.font = '9.5px ui-monospace, Menlo, monospace';
+          sctx.fillStyle = 'rgba(230,228,221,0.75)';
+          sctx.fillText(degToName(arr[i]), x - 8, y + (labelDir > 0 ? 13 : -7));
+        }
+      }
+    }
+
+    drawVoiceLine(v1, '#7dd3c8', 4.2, 1);
+    drawVoiceLine(v2, '#e8a86b', 4.2, -1);
+    if (state.mode === 'duplex4') {
+      drawVoiceLine(v3, '#a796e8', 3.4, 0);
+      drawVoiceLine(v4, '#f4d35e', 3.4, 0);
+    }
+
+    sctx.restore();
+  }
+
+  // === 7. UI 同步与交互绑定 ===
+  const playBtn = document.getElementById('playBtn');
+  const morphSlider = document.getElementById('morphSlider');
+  const offsetSlider = document.getElementById('offsetSlider');
+  const bpmSlider = document.getElementById('bpmSlider');
+
+  function refreshUI() {
+    const { match, cons } = computeMetrics();
+    const ok = match === 8;
+
+    const badge = document.getElementById('symBadge');
+    badge.className = 'status-pill' + (ok ? '' : ' broken');
+    badge.textContent = ok
+      ? '✓ 滑移反射对称成立 · 莫比乌斯带无缝闭合'
+      : `✕ 相位偏移撕裂 · 无法折叠为莫比乌斯带 (${match}/8)`;
+
+    const mEl = document.getElementById('matchMetric');
+    mEl.textContent = `${Math.round((match / 8) * 100)}% (${match}/8)`;
+    mEl.className = 'v ' + (ok ? 'ok' : 'warn');
+
+    const cEl = document.getElementById('consMetric');
+    cEl.textContent = `${Math.round((cons / 8) * 100)}% (${cons}/8)`;
+    cEl.className = 'v ' + (cons === 8 ? 'ok' : 'warn');
+
+    const offPct = Math.round((state.phaseOffset / 8) * 1000) / 10;
+    document.getElementById('offsetVal').textContent =
+      `${state.phaseOffset} 拍（${offPct}%${state.phaseOffset === 4 ? ' · 严格半周期' : ' · 非对称'}）`;
+
+    const mv = state.morph;
+    let mLabel = '莫比乌斯带';
+    if (mv < 0.35) mLabel = '平面纸带';
+    else if (mv < 0.75) mLabel = '卷曲成圆柱中';
+    else if (mv < 1.25) mLabel = '圆柱面循环';
+    else if (mv < 1.75) mLabel = '扭转折叠中';
+    document.getElementById('morphVal').textContent = `${mv.toFixed(2)} · ${mLabel}`;
+
+    const topoLabel = document.getElementById('topoLabel');
+    if (mv < 0.5) topoLabel.textContent = '2D 矩形乐谱 · 时间（水平）× 音高（垂直）';
+    else if (mv < 1.5) topoLabel.textContent = '圆柱面拓扑 · 普通循环卡农的稳态曲面';
+    else topoLabel.textContent = ok
+      ? '莫比乌斯带 · 单面拓扑（绕行 720° 回归原点）'
+      : '莫比乌斯带（撕裂状态）· 接缝处音符无法重合';
+
+    document.getElementById('axisLabel').textContent = state.mode === 'canon3'
+      ? '对称轴：B3（领唱 G3–G2 ↔ 倒影 D4–D5）'
+      : '双带独立对称轴：外带 E3/F#3 + 内带 F#4/G4（4 声部）';
+    document.getElementById('duplexLegend').style.display = state.mode === 'duplex4' ? 'inline-flex' : 'none';
+  }
+
+  playBtn.onclick = () => {
+    ensureAudio();
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? '⏸ 暂停演奏' : '▶ 演奏卡农';
+    playBtn.classList.toggle('playing', state.playing);
+    if (state.playing) {
+      state.lastBeatIdx = -1;
+    }
+  };
+
+  document.getElementById('stepBtn').onclick = () => {
+    ensureAudio();
+    state.playing = false;
+    playBtn.textContent = '▶ 演奏卡农';
+    playBtn.classList.remove('playing');
+    const next = (Math.floor(state.playPos) + 1) % 8;
+    state.playPos = next + 0.05;
+    triggerBeat(next);
+  };
+
+  document.getElementById('resetViewBtn').onclick = () => {
+    state.yaw = -0.45; state.pitch = 0.42; state.zoom = 1.0; state.autoSpin = true;
+  };
+
+  document.querySelectorAll('[data-mode]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      refreshUI();
+      updateChordReadout(Math.floor(state.playPos) % 8);
+    };
+  });
+
+  document.querySelectorAll('[data-timbre]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-timbre]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.timbre = btn.dataset.timbre;
+    };
+  });
+
+  document.querySelectorAll('[data-morph]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-morph]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.targetMorph = parseFloat(btn.dataset.morph);
+      morphSlider.value = btn.dataset.morph;
+    };
+  });
+
+  morphSlider.oninput = () => {
+    state.targetMorph = parseFloat(morphSlider.value);
+    state.morph = state.targetMorph;
+    document.querySelectorAll('[data-morph]').forEach(b => {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.morph) - state.morph) < 0.08);
+    });
+    refreshUI();
+  };
+
+  offsetSlider.oninput = () => {
+    state.phaseOffset = parseInt(offsetSlider.value, 10);
+    refreshUI();
+    updateChordReadout(Math.floor(state.playPos) % 8);
+  };
+
+  bpmSlider.oninput = () => {
+    state.bpm = parseInt(bpmSlider.value, 10);
+    document.getElementById('bpmVal').textContent = state.bpm + ' BPM';
+  };
+
+  // 鼠标/触控拖拽旋转 3D 莫比乌斯带
+  const stageBox = document.getElementById('stageBox');
+  stageBox.addEventListener('pointerdown', e => {
+    state.dragging = true;
+    state.autoSpin = false;
+    state.lastX = e.clientX;
+    state.lastY = e.clientY;
+    stageBox.setPointerCapture(e.pointerId);
+  });
+  stageBox.addEventListener('pointermove', e => {
+    if (!state.dragging) return;
+    const dx = e.clientX - state.lastX;
+    const dy = e.clientY - state.lastY;
+    state.yaw += dx * 0.008;
+    state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch + dy * 0.008));
+    state.lastX = e.clientX;
+    state.lastY = e.clientY;
+  });
+  stageBox.addEventListener('pointerup', () => { state.dragging = false; });
+  stageBox.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.zoom = Math.max(0.65, Math.min(1.65, state.zoom - e.deltaY * 0.001));
+  }, { passive: false });
+
+  // === 8. 主动画循环 ===
+  let lastTs = performance.now();
+  function tick(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    // 平滑拓扑变形
+    if (Math.abs(state.morph - state.targetMorph) > 0.002) {
+      state.morph += (state.targetMorph - state.morph) * Math.min(1, dt * 7);
+      morphSlider.value = state.morph.toFixed(2);
+      refreshUI();
+    }
+
+    if (state.autoSpin && !state.dragging) {
+      state.yaw += dt * 0.22;
+    }
+
+    if (state.playing) {
+      const beatsPerSec = state.bpm / 60;
+      state.playPos = (state.playPos + dt * beatsPerSec) % 8;
+      const idx = Math.floor(state.playPos) % 8;
+      if (idx !== state.lastBeatIdx) {
+        state.lastBeatIdx = idx;
+        triggerBeat(idx);
+      }
+    }
+
+    for (let i = 0; i < 8; i++) {
+      state.flash[i] = Math.max(0, state.flash[i] - dt * 2.4);
+    }
+
+    const deg720 = Math.round((state.playPos / 8) * 720);
+    document.getElementById('phaseReadout').textContent =
+      `LOOP ${deg720}° / 720° · BEAT ${Math.floor(state.playPos) + 1}/8`;
+
+    drawMobius();
+    drawScoreStrip();
+    requestAnimationFrame(tick);
+  }
+
+  refreshUI();
+  updateChordReadout(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
