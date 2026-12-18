@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MCP Data Pipelines · Wuzhu (Apify Store &amp; Open Source)</title>
+  <meta name="description" content="Zero-browser, official-API MCP data pipelines on Apify Store: Plugin Marketplace Intel, Global KYB Entity Resolver (LEI+SEC+OFAC), SEC Form D Startup Funding Leads, and Cross-Atlantic GovCon Recompete & Public Procurement.">
+  <link rel="stylesheet" href="./styles/main.css">
+  <style>
+    .mcp-hero{padding:64px 0 38px;display:grid;grid-template-columns:1.35fr .65fr;gap:36px;align-items:end}
+    .mcp-hero>div,.mcp-card,.snippet-box{min-width:0}
+    .mcp-hero h1{font-size:clamp(32px,5vw,58px);line-height:1.06;margin:14px 0 18px;letter-spacing:-.04em}
+    .mcp-hero p{color:var(--muted);font-size:15.5px;max-width:680px;margin:0;line-height:1.68}
+    .mcp-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+    .mcp-badge{padding:5px 10px;border:1px solid var(--line);background:var(--panel);color:var(--cyan);font:12px var(--mono);border-radius:3px}
+    .mcp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+    .mcp-card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:14px;transition:.2s}
+    .mcp-card:hover{border-color:var(--cyan)}
+    .mcp-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+    .mcp-num{font:12px var(--mono);color:var(--cyan);letter-spacing:.1em}
+    .mcp-price{font:11.5px var(--mono);color:var(--amber);border:1px solid #4d352a;background:#1f1714;padding:3px 8px;border-radius:2px}
+    .mcp-card h3{margin:0;font-size:21px;letter-spacing:-.02em}
+    .mcp-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+    .mcp-points{margin:0;padding-left:18px;color:#c9d1d9;font-size:13.5px;line-height:1.72}
+    .mcp-code{margin:0;padding:12px 14px;background:#0d1117;border:1px solid var(--line);border-radius:3px;font:12px/1.55 var(--mono);color:#9cdcfe;overflow-x:auto;white-space:pre}
+    .mcp-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:6px}
+    .mcp-actions .btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:9px 14px;cursor:pointer}
+    .mcp-actions .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+    .snippet-box{background:var(--panel);border:1px solid var(--line);padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .snippet-box h3{margin:0 0 10px;font-size:17px}
+    .snippet-box p,.snippet-box li{color:var(--muted);font-size:14px;line-height:1.7}
+    .snippet-box ul{margin:0;padding-left:18px}
+    @media(max-width:900px){
+      .mcp-hero,.mcp-grid,.snippet-box{grid-template-columns:1fr}
+    }
+    @media(max-width:560px){
+      .mcp-hero{padding:36px 0 24px}
+      .mcp-hero h1{font-size:30px}
+      .mcp-card{padding:18px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="./index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="./mcp.html" style="color:var(--cyan)">MCP Hub</a>
+        <a href="./physics.html">物理教具</a>
+        <a href="./cleantable/">CleanTable</a>
+        <a href="./index.html#labs">实验馆</a>
+        <a href="./index.html#notes">札记</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="mcp-hero shell">
+      <div>
+        <div class="eyebrow">APIFY STORE · MODEL CONTEXT PROTOCOL (MCP)</div>
+        <h1>Zero-Browser B2B<br><span style="color:var(--cyan)">MCP Data Pipelines</span></h1>
+        <p>Four production, official-registry MCP Actors built with zero headless browsers, 256 MB lightweight containers, strict rate limits, and transparent Pay-Per-Event pricing. Filtered noise and zero-match runs are never charged.</p>
+        <div class="mcp-badges">
+          <span class="mcp-badge">ZERO BROWSER · 256 MB</span>
+          <span class="mcp-badge">OFFICIAL PUBLIC APIS ONLY</span>
+          <span class="mcp-badge">PAY-PER-EVENT · $0 ON EMPTY</span>
+          <span class="mcp-badge">MIT OPEN SOURCE</span>
+        </div>
+      </div>
+      <div class="manifesto">
+        <div class="eyebrow">DESIGN PRINCIPLE</div>
+        <p>Built for AI Agents, analysts, and automated workflows that need <b>reproducible structured truth</b>—not fragile DOM scrapers.</p>
+      </div>
+    </section>
+
+    <section class="section shell">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">LIVE ON APIFY STORE / 01—04</div>
+          <h2>Four Orthogonal Intelligence Pipelines</h2>
+        </div>
+        <span class="tag">HTTP MCP · REST API · CLI</span>
+      </div>
+
+      <div class="mcp-grid">
+        <article class="mcp-card">
+          <div class="mcp-card-head">
+            <span class="mcp-num">MCP 01 · SAAS &amp; MICRO-PE</span>
+            <span class="mcp-price">$0.002 / $0.005 PPE</span>
+          </div>
+          <h3>Plugin Marketplace Intel MCP</h3>
+          <p>Unifies Atlassian Marketplace (Jira/Confluence), VS Code Marketplace, and WordPress.org into one normalized schema with a transparent 0–100 dormant acquisition score.</p>
+          <ul class="mcp-points">
+            <li>Surfaces high-install, high-rating, independent plugins untouched for 365+ days.</li>
+            <li>Optional Atlassian detail enrichment for vendor support and acquisition signals.</li>
+            <li>Events: <code>plugin-record</code> ($0.002) &amp; <code>plugin-record-enriched</code> ($0.005).</li>
+          </ul>
+          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/plugin-marketplace-intel-mcp</pre>
+          <div class="mcp-actions">
+            <a class="btn" href="https://apify.com/wuzhu/plugin-marketplace-intel-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
+            <a class="btn ghost" href="https://github.com/wuzhu2026/plugin-marketplace-intel-mcp" target="_blank" rel="noopener">GitHub</a>
+            <button class="btn ghost copy-btn" data-actor="wuzhu/plugin-marketplace-intel-mcp">Copy MCP JSON</button>
+          </div>
+        </article>
+
+        <article class="mcp-card">
+          <div class="mcp-card-head">
+            <span class="mcp-num">MCP 02 · COMPLIANCE &amp; KYB</span>
+            <span class="mcp-price">$0.015 / ENTITY PPE</span>
+          </div>
+          <h3>Global KYB Entity Resolver MCP</h3>
+          <p>Multi-source corporate identity &amp; risk screening combining GLEIF LEI, US SEC EDGAR filings, and US Treasury OFAC SDN sanctions into one normalized JSON &amp; MCP tool.</p>
+          <ul class="mcp-points">
+            <li>Resolves legal name, jurisdiction, LEI registration status, and SEC CIK in one call.</li>
+            <li>Deterministic OFAC SDN fuzzy &amp; exact sanctions screening with structured risk flags.</li>
+            <li>Event: <code>entity-verified</code> ($0.015); unresolved empty queries are never charged.</li>
+          </ul>
+          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/global-kyb-entity-resolver-mcp</pre>
+          <div class="mcp-actions">
+            <a class="btn" href="https://apify.com/wuzhu/global-kyb-entity-resolver-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
+            <a class="btn ghost" href="https://github.com/wuzhu2026/global-kyb-entity-resolver-mcp" target="_blank" rel="noopener">GitHub</a>
+            <button class="btn ghost copy-btn" data-actor="wuzhu/global-kyb-entity-resolver-mcp">Copy MCP JSON</button>
+          </div>
+        </article>
+
+        <article class="mcp-card">
+          <div class="mcp-card-head">
+            <span class="mcp-num">MCP 03 · B2B SDR &amp; VC</span>
+            <span class="mcp-price">$0.008 / LEAD PPE</span>
+          </div>
+          <h3>SEC Form D Startup Funding MCP</h3>
+          <p>Real-time SEC EDGAR Form D private financing tracker with a 4-signal hard fund/SPV noise filter, structured executive rosters, SAFE/Equity parsing, and 0–100 signal scoring.</p>
+          <ul class="mcp-points">
+            <li>Filters 60–95% pooled investment funds, 3C exemptions, SPVs, and real estate LPs.</li>
+            <li>Extracts CEO/Executive roster, reported sales, first-sale date, and official filing URLs.</li>
+            <li>Event: <code>startup-funding-lead</code> ($0.008); filtered funds are never charged.</li>
+          </ul>
+          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/sec-form-d-startup-funding-mcp</pre>
+          <div class="mcp-actions">
+            <a class="btn" href="https://apify.com/wuzhu/sec-form-d-startup-funding-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
+            <a class="btn ghost" href="https://github.com/wuzhu2026/sec-form-d-startup-funding-mcp" target="_blank" rel="noopener">GitHub</a>
+            <button class="btn ghost copy-btn" data-actor="wuzhu/sec-form-d-startup-funding-mcp">Copy MCP JSON</button>
+          </div>
+        </article>
+
+        <article class="mcp-card">
+          <div class="mcp-card-head">
+            <span class="mcp-num">MCP 04 · GOVCON &amp; TENDERS</span>
+            <span class="mcp-price">$0.008 / ITEM PPE</span>
+          </div>
+          <h3>GovCon Recompete &amp; Procurement MCP</h3>
+          <p>Cross-Atlantic public procurement intelligence unifying US USAspending.gov expiring federal contracts (recompete pipeline), UK Contracts Finder OCDS, and EU TED v3 tenders.</p>
+          <ul class="mcp-points">
+            <li>Surfaces expiring US federal contracts 30–365 days out with incumbent vendor &amp; NAICS.</li>
+            <li>Normalizes UK &amp; EU active public tenders with CPV codes, deadlines, and USD estimates.</li>
+            <li>Event: <code>procurement-opportunity</code> ($0.008); zero-match runs cost $0.</li>
+          </ul>
+          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/govcon-recompete-procurement-mcp</pre>
+          <div class="mcp-actions">
+            <a class="btn" href="https://apify.com/wuzhu/govcon-recompete-procurement-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
+            <a class="btn ghost" href="https://github.com/wuzhu2026/govcon-recompete-procurement-mcp" target="_blank" rel="noopener">GitHub</a>
+            <button class="btn ghost copy-btn" data-actor="wuzhu/govcon-recompete-procurement-mcp">Copy MCP JSON</button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section shell">
+      <div class="snippet-box">
+        <div>
+          <h3>Connect All 4 Tools in One MCP Config</h3>
+          <p>Paste this into Claude Desktop, Cursor, or any Streamable HTTP MCP client and authenticate with your Apify token:</p>
+          <pre class="mcp-code">{
+  "mcpServers": {
+    "wuzhu-intel": {
+      "type": "http",
+      "url": "https://mcp.apify.com/?actors=wuzhu/plugin-marketplace-intel-mcp,wuzhu/global-kyb-entity-resolver-mcp,wuzhu/sec-form-d-startup-funding-mcp,wuzhu/govcon-recompete-procurement-mcp"
+    }
+  }
+}</pre>
+        </div>
+        <div>
+          <h3>Engineering Guarantees</h3>
+          <ul>
+            <li><strong>Official Public Sources Only</strong>: Zero CAPTCHA bypassing, zero account scraping, compliant rate-limiting and descriptive User-Agent headers.</li>
+            <li><strong>Deterministic Scoring</strong>: Every 0–100 score includes an explicit <code>scoreReasons</code> breakdown—no opaque LLM hallucinations in the data pipeline.</li>
+            <li><strong>Open Source &amp; Self-Hostable</strong>: All four repositories are MIT-licensed with offline unit tests and live smoke tests.</li>
+            <li><strong>Contact &amp; Custom Pipelines</strong>: <a href="mailto:wuzhu2026@gmail.com" style="color:var(--cyan);font-family:var(--mono)">wuzhu2026@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">Wuzhu · Digital Studio &amp; Open MCP Infrastructure · Zero trackers, native web primitives.</div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const actor = btn.dataset.actor;
+        const key = actor.split('/')[1];
+        const json = JSON.stringify({
+          mcpServers: {
+            [key]: { type: 'http', url: `https://mcp.apify.com/?actors=${actor}` }
+          }
+        }, null, 2);
+        try {
+          await navigator.clipboard.writeText(json);
+          const orig = btn.textContent;
+          btn.textContent = 'Copied ✓';
+          setTimeout(() => { btn.textContent = orig; }, 1600);
+        } catch {
+          prompt('Copy MCP config:', json);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
