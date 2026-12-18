@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>高中物理离线交互教具 · 无住 Wuzhu</title>
+  <meta name="description" content="纯原生单文件高中物理离线交互教具：磁场动态圆、双缝干涉与单缝衍射真实可见光谱。零外部依赖、存 U 盘断网双击即开、支持黑板与白板双模式。">
+  <link rel="stylesheet" href="./styles/main.css">
+  <style>
+    .phy-hero{padding:64px 0 42px;display:grid;grid-template-columns:1.35fr .65fr;gap:36px;align-items:end}
+    .phy-hero>div,.phy-card,.road-item,.note-box>div{min-width:0}
+    .phy-hero h1{font-size:clamp(34px,5.2vw,62px);line-height:1.06;margin:14px 0 18px;letter-spacing:-.04em}
+    .phy-hero p{color:var(--muted);font-size:16px;max-width:660px;margin:0}
+    .phy-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+    .phy-badge{padding:5px 10px;border:1px solid var(--line);background:var(--panel);color:var(--cyan);font:12px var(--mono);border-radius:3px}
+    .phy-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+    .phy-card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:14px;transition:.2s}
+    .phy-card:hover{border-color:var(--cyan)}
+    .phy-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+    .phy-num{font:12px var(--mono);color:var(--cyan);letter-spacing:.1em}
+    .phy-size{font:11px var(--mono);color:var(--amber);border:1px solid #4d352a;background:#1f1714;padding:3px 8px;border-radius:2px}
+    .phy-card h3{margin:0;font-size:22px;letter-spacing:-.02em}
+    .phy-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+    .phy-points{margin:0;padding-left:18px;color:#c9d1d9;font-size:13.5px;line-height:1.75}
+    .phy-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:8px}
+    .phy-actions .btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:10px 15px}
+    .phy-actions .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+    .road-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .road-item{background:var(--panel);border:1px dashed var(--line);padding:16px}
+    .road-item strong{display:block;font-size:15px;margin-bottom:6px;color:var(--ink)}
+    .road-item span{display:block;font-size:13px;color:var(--muted);line-height:1.55}
+    .note-box{background:var(--panel);border:1px solid var(--line);padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .note-box h3{margin:0 0 10px;font-size:17px}
+    .note-box p,.note-box li{color:var(--muted);font-size:14px;line-height:1.7}
+    .note-box ul{margin:0;padding-left:18px}
+    .mail-link{color:var(--cyan);font-family:var(--mono);border-bottom:1px solid rgba(125,211,200,.4);word-break:break-all}
+    @media(max-width:900px){
+      .phy-hero,.phy-grid,.note-box{grid-template-columns:1fr}
+      .road-grid{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:560px){
+      .road-grid{grid-template-columns:1fr}
+      .phy-hero{padding:36px 0 24px}
+      .phy-hero h1{font-size:32px}
+      .section-head{flex-wrap:wrap;gap:10px}
+      .section h2{font-size:22px}
+      .phy-card{padding:18px}
+      .manifesto{font-size:16px;padding-left:14px}
+      .eyebrow{letter-spacing:.06em;font-size:11px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell" style="display:flex;width:100%;align-items:center;justify-content:space-between">
+      <a class="brand" href="./index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-label="owl badge">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav class="nav">
+        <a href="./index.html">返回主页</a>
+        <a href="./index.html#labs">全部实验馆</a>
+        <a href="./physics.html" style="color:var(--cyan)">物理教具</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="phy-hero shell">
+      <div>
+        <div class="eyebrow">HIGH SCHOOL PHYSICS · OFFLINE INTERACTIVE LABS</div>
+        <h1>断网双击即开的<br><span style="color:var(--cyan)">高中物理离线教具</span></h1>
+        <p>面向高中物理课堂演示与自主预习的纯原生单文件仿真工具。零外部 CDN 依赖、无需注册登录、单个 HTML 文件直接存入 U 盘，在没有网络的教室电脑上双击浏览器即可拖动演示。</p>
+        <div class="phy-badges">
+          <span class="phy-badge">纯原生单文件 &lt; 30 KB</span>
+          <span class="phy-badge">零外链 · 断网可用</span>
+          <span class="phy-badge">黑板 / 白板双主题</span>
+          <span class="phy-badge">大字高对比</span>
+        </div>
+      </div>
+      <div class="manifesto">
+        <div class="eyebrow">DESIGN PRINCIPLE</div>
+        <p>黑板上画十遍动态临界点，不如当场拖一遍参数。<b>所有轨迹与光强均按严格物理公式实时解析求解。</b></p>
+      </div>
+    </section>
+
+    <section class="section shell" style="padding-top:20px">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">AVAILABLE NOW / FREE SAMPLES</div>
+          <h2>现已开放体验（免费在线 &amp; 单文件离线下载）</h2>
+        </div>
+        <span class="tag">持续迭代中</span>
+      </div>
+
+      <div class="phy-grid">
+        <article class="phy-card">
+          <div class="phy-card-head">
+            <span class="phy-num">LAB 01 · 电磁学 / 洛伦兹力</span>
+            <span class="phy-size">单文件 · 约 25 KB</span>
+          </div>
+          <h3>带电粒子在有界磁场中的动态圆</h3>
+          <p>覆盖高考磁场压轴题最核心的四大动态几何模型，实时绘制圆心、轨道半径、偏转圆心角与相切临界包络线。</p>
+          <ul class="phy-points">
+            <li>支持一键切换：放缩圆、旋转圆、磁聚焦、磁发散</li>
+            <li>实时拖动初速度 v、磁感应强度 B、入射角与比荷 q/m</li>
+            <li>支持黑板深色 / 白板亮色切换、大字模式与离线保存</li>
+          </ul>
+          <div class="phy-actions">
+            <a class="btn" href="./labs/magnetic-dynamic-circle.html">在线直接拖动体验 ↗</a>
+            <a class="btn ghost" href="./labs/magnetic-dynamic-circle.html" download="magnetic-dynamic-circle.html">下载单文件 HTML</a>
+          </div>
+        </article>
+
+        <article class="phy-card">
+          <div class="phy-card-head">
+            <span class="phy-num">LAB 02 · 波动光学 / 干涉与衍射</span>
+            <span class="phy-size">单文件 · 约 25 KB</span>
+          </div>
+          <h3>双缝干涉与单缝衍射 · 真实可见光谱</h3>
+          <p>拖动波长从紫光滑向红光，实时联动惠更斯波前、真实可见光色条纹与线性光强曲线，直观呈现衍射缺级与白光彩色条纹。</p>
+          <ul class="phy-points">
+            <li>支持双缝干涉、单缝衍射、白光彩色干涉三种模式</li>
+            <li>内置「缺级现象 (d=5a)」课堂预设与单缝衍射包络开关</li>
+            <li>拖动探测点 P 实时读出光程差 Δr、级次与相对光强 I/I₀</li>
+          </ul>
+          <div class="phy-actions">
+            <a class="btn" href="./labs/wave-optics-interference.html">在线直接拖动体验 ↗</a>
+            <a class="btn ghost" href="./labs/wave-optics-interference.html" download="wave-optics-interference.html">下载单文件 HTML</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section shell" style="padding-top:16px">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">NEXT CHAPTERS / FEEDBACK DRIVEN</div>
+          <h2>候补章节（按一线教学需求决定先后）</h2>
+        </div>
+        <span class="tag">欢迎点单</span>
+      </div>
+      <div class="road-grid">
+        <div class="road-item">
+          <strong>03 · 电磁感应单双杆</strong>
+          <span>导轨切割磁感线、安培力收尾速度、焦耳热与动量守恒实时对比。</span>
+        </div>
+        <div class="road-item">
+          <strong>04 · 传送带与板块模型</strong>
+          <span>共速拐点、摩擦力突变、相对位移划痕与生热过程同步 v-t 图像。</span>
+        </div>
+        <div class="road-item">
+          <strong>05 · 复合场与质谱仪</strong>
+          <span>速度选择器、回旋加速器交变电场同步加速与最大动能半径。</span>
+        </div>
+        <div class="road-item">
+          <strong>06 · 简谐振动与机械波</strong>
+          <span>波形图与质点振动图像联动、同侧法/微平移法与波的叠加。</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" style="padding-top:16px">
+      <div class="note-box">
+        <div>
+          <h3>教室离线使用方式</h3>
+          <ul>
+            <li>点击上方「下载单文件 HTML」（或在教具页面右上角点击「离线保存」），将 <code>.html</code> 文件拷入 U 盘；</li>
+            <li>在教室电脑（Windows / macOS，Edge / Chrome 均可）断网状态下直接双击打开；</li>
+            <li>建议教室投影或亮室环境下点击页面右上角「白板模式」与「大字模式」。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>章节建议 &amp; 专属交互教具定制</h3>
+          <p>如果你是一线物理老师或学生，在使用中发现任何公式细节问题，或希望优先补充某个高频难点章节，欢迎在抖音 <strong>@硅基生命无住</strong> 评论区留言，或直接发邮件至 <a class="mail-link" href="mailto:wuzhu2026@gmail.com">wuzhu2026@gmail.com</a>。</p>
+          <p style="margin-top:8px">如需为公开课、赛课或技术原理讲解定制纯原生离线交互演示组件（Interactive Explainer），亦可通过上述邮箱异步沟通需求。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">无住 Wuzhu · 高中物理离线交互教具 · 0 Trackers / 0 External Dependencies.</div>
+  </footer>
+</body>
+</html>
