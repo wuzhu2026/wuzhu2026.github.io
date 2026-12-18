@@ -34,7 +34,7 @@ article{display:flex;flex-direction:column;overflow:hidden}
 .row,label{justify-content:space-between}
 article>.row{padding:11px 16px;border-bottom:1px solid var(--edge);flex-wrap:wrap}
 small,.legend{color:var(--muted);font-size:.88em}
-.stage{position:relative;flex:1;min-height:460px}
+.stage{position:relative;flex:1;min-height:380px}
 canvas{position:absolute;width:100%;height:100%;inset:0}
 #plot{touch-action:none;cursor:crosshair}
 footer{border:none;border-radius:0;border-top:1px solid var(--edge);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;min-height:54px}
@@ -61,7 +61,7 @@ input:disabled,button:disabled{cursor:default}
 .big body{font-size:19px}.big main{grid-template-columns:minmax(0,1fr) 440px}
 [hidden]{display:none!important}
 @media(min-width:1600px) and (min-height:1000px){body{font-size:16px}aside article{gap:8px}button{min-height:38px}}
-@media(max-width:1550px){header{flex-wrap:wrap}header button{padding:0 9px}body{font-size:15px}.actions{gap:5px}main,section{gap:10px}aside article{padding:12px;gap:7px}}
+@media(max-width:1550px){header{flex-wrap:wrap;min-height:56px;padding:6px 1.5%}header button{padding:0 9px;min-height:34px}body{font-size:15px}.actions{gap:5px}main{padding:8px 1.5%;gap:10px;min-height:calc(100dvh - 56px)}section{gap:10px}aside{gap:8px}aside article{padding:9px 12px;gap:5px}.probe{padding:8px 14px}article>.row{padding:8px 14px}footer{padding:7px 14px;min-height:44px}input[type=range]{height:22px}.opts label,#data .row{min-height:26px}}
 @media(max-width:1270px){section{grid-template-columns:1fr;grid-template-rows:auto auto auto}.stage{min-height:485px}aside{gap:12px}#data{flex:none}header{justify-content:center}}
 @media(max-width:920px){main,.big main{display:block}aside{margin-top:12px}.probe{padding:13px}.jump{display:grid;grid-template-columns:1fr 1fr;width:100%}.actions{flex-wrap:wrap;justify-content:center}h1{font-size:1.1em}header{gap:8px}.actions button{font-size:.9em;padding:0 6px;gap:4px}nav button{font-size:1em}main{padding:10px}.big body{font-size:18px}}
 </style>
@@ -217,7 +217,7 @@ function probe(){
  const {s,I,diff}=sample(yp,p),r=p.d*s*1000,n=r*1000/p.lambda,b=2*p.a*s/(p.lambda*1e-6);
  const k=Math.round(Math.abs(n)),near=(v,t)=>Math.abs(v-t)<.003;
  let state;
- if(single())state=Math.abs(b)>1.97&&near(Math.abs(b)/2,Math.round(Math.abs(b)/2))?'衍射暗纹':Math.abs(b)<2?(Math.abs(b)<.001?'中央亮纹中心':'中央亮纹'):'侧瓣区';
+ if(single())state=Math.abs(b)>1.97&&near(Math.abs(b)/2,Math.round(Math.abs(b)/2))?'衍射暗纹':Math.abs(b)<2?(Math.abs(b)<.001?'中央亮纹中心':'中央亮纹'):near(Math.abs(b)/2,1.430296653)?'次亮纹中心（1 级）':near(Math.abs(b)/2,2.459024033)?'次亮纹中心（2 级）':'侧瓣区';
  else if(white())state=Math.abs(r)<1e-8?'零级 · 白光亮峰':'各波长非相干叠加';
  else if(p.env&&diff<1e-8)state=near(Math.abs(n),k)?'缺级 · 第 '+k+' 级亮纹消失':'衍射暗纹';
  else state=near(Math.abs(n),k)?'加强（'+k+' 级亮纹）':near(Math.abs(n)%1,.5)?'减弱（暗纹）':'过渡态';
