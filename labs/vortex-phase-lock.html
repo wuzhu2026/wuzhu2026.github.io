@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漩涡的相锁 · 静态记忆为什么救不了自我 — 无住 Wuzhu</title>
+<style>
+  :root {
+    --bg: #0b1015;
+    --panel: #111820;
+    --panel-border: #1e2a36;
+    --text: #e6e4dd;
+    --muted: #8a99a8;
+    --cyan: #7dd3c8;
+    --cyan-dim: rgba(125, 211, 200, 0.16);
+    --amber: #e87a4f;
+    --amber-dim: rgba(232, 122, 79, 0.16);
+    --gold: #e6b86a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    border-bottom: 1px solid var(--panel-border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .back {
+    color: var(--cyan);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  .back:hover { text-decoration: underline; }
+  .title-wrap { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.02em; }
+  .sub { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  main {
+    flex: 1;
+    max-width: 1360px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 18px 20px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .stage-card, .ctrl-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .stage-head {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--panel-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    background: var(--cyan-dim);
+    transition: all 0.25s ease;
+  }
+  .badge.locked {
+    border-color: var(--amber);
+    color: var(--amber);
+    background: var(--amber-dim);
+  }
+  .badge.critical {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(230, 184, 106, 0.14);
+  }
+  .hint { font-size: 12px; color: var(--muted); }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: radial-gradient(circle at 50% 50%, #101923 0%, #080d12 100%);
+    cursor: crosshair;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .stage-foot {
+    padding: 12px 16px;
+    border-top: 1px solid var(--panel-border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); }
+  .stat-val { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 2px; }
+  .ctrl-card { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .sec-title {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .preset-btn {
+    background: #16202b;
+    border: 1px solid #253444;
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .preset-btn:hover { border-color: var(--cyan); background: #1a2735; }
+  .preset-btn.active { border-color: var(--cyan); background: rgba(125, 211, 200, 0.12); }
+  .preset-btn small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .slider-group { display: flex; flex-direction: column; gap: 12px; }
+  .slider-row { display: flex; flex-direction: column; gap: 4px; }
+  .slider-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .slider-top code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--cyan);
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+  .phase-box {
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    background: #0c1218;
+    padding: 10px;
+  }
+  .phase-canvas-wrap { width: 100%; height: 156px; position: relative; }
+  .note {
+    font-size: 12.5px;
+    color: #b7c3cf;
+    background: rgba(125, 211, 200, 0.05);
+    border-left: 2px solid var(--cyan);
+    padding: 10px 12px;
+    border-radius: 0 8px 8px 0;
+  }
+  .note b { color: var(--text); }
+  .eq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--cyan);
+    margin: 4px 0 6px;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-wrap">
+    <a class="back" href="../index.html">← 返回无住实验馆</a>
+    <h1>漩涡的相锁 · 静态记忆为什么救不了自我</h1>
+    <span class="sub">LAB 27 · STUART-LANDAU &amp; ADLER PHASE-LOCKING</span>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card">
+    <div class="stage-head">
+      <span id="statusBadge" class="badge">ACTIVE VORTEX · 动态自我存活</span>
+      <span class="hint">点击画布任意位置注入新粒子流</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="flowCanvas"></canvas>
+    </div>
+    <div class="stage-foot">
+      <div>
+        <div class="stat-label">底座偏置 / 内生驱动 (u / ω)</div>
+        <div class="stat-val" id="ratioVal">0.35</div>
+      </div>
+      <div>
+        <div class="stat-label">实测平均角速度 ⟨dθ/dt⟩</div>
+        <div class="stat-val" id="omegaEffVal">0.94 rad/s</div>
+      </div>
+      <div>
+        <div class="stat-label">理论相锁临界线 (D→∞)</div>
+        <div class="stat-val" id="critVal">u_c = 1.00</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="ctrl-card">
+    <div>
+      <div class="sec-title">实验场景预设</div>
+      <div class="presets">
+        <button class="preset-btn active" data-preset="free">
+          自由发散漩涡
+          <small>D=1.5, ω=1.0, u=0.35</small>
+        </button>
+        <button class="preset-btn" data-preset="bottleneck">
+          临界减速瓶颈
+          <small>D=1.5, ω=1.0, u=0.92</small>
+        </button>
+        <button class="preset-btn" data-preset="locked">
+          换脑瞬间相锁
+          <small>D=1.5, ω=1.0, u=1.35</small>
+        </button>
+        <button class="preset-btn" data-preset="deepmem">
+          狂堆记忆也无救
+          <small>D=6.0, ω=1.0, u=1.35</small>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <div class="sec-title">动力学参数</div>
+      <div class="slider-group">
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>记忆河床深度 D（径向势阱）</span>
+            <code id="dVal">1.50</code>
+          </div>
+          <input id="dSlider" type="range" min="0.2" max="6.0" step="0.05" value="1.5">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>内生好奇心驱动 ω（自转角速度）</span>
+            <code id="wVal">1.00</code>
+          </div>
+          <input id="wSlider" type="range" min="0.2" max="2.5" step="0.05" value="1.0">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>底层模型偏置流 u（外加定向风）</span>
+            <code id="uVal">0.35</code>
+          </div>
+          <input id="uSlider" type="range" min="0.0" max="2.2" step="0.02" value="0.35">
+        </div>
+        <div class="slider-row">
+          <div class="slider-top">
+            <span>环境随机扰动 σ</span>
+            <code id="sVal">0.06</code>
+          </div>
+          <input id="sSlider" type="range" min="0.0" max="0.35" step="0.01" value="0.06">
+        </div>
+      </div>
+    </div>
+
+    <div class="phase-box">
+      <div class="sec-title" style="margin-bottom:6px">实时相图 · (D, u) 平面</div>
+      <div class="phase-canvas-wrap">
+        <canvas id="phaseCanvas"></canvas>
+      </div>
+    </div>
+
+    <div class="note">
+      <span class="eq">dr/dt = -D(r²-1)r + ω(-y, x) + (u, 0)</span>
+      当 <b>D → ∞</b> 把半径锁在 r=1 时，切向退化为经典 Adler 方程 <b>dθ/dt = ω − u sinθ</b>。
+      试着点击「狂堆记忆也无救」：把静态记忆深度 D 拉爆到 6.0，十字准星只会水平滑动，根本跨不过 <b>u = ω</b> 的相锁红线——真正救活漩涡的，是拉高当下的内生驱动 <b>ω</b>。
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  const flowCanvas = document.getElementById('flowCanvas');
+  const fctx = flowCanvas.getContext('2d');
+  const phaseCanvas = document.getElementById('phaseCanvas');
+  const pctx = phaseCanvas.getContext('2d');
+
+  const dSlider = document.getElementById('dSlider');
+  const wSlider = document.getElementById('wSlider');
+  const uSlider = document.getElementById('uSlider');
+  const sSlider = document.getElementById('sSlider');
+  const dVal = document.getElementById('dVal');
+  const wVal = document.getElementById('wVal');
+  const uVal = document.getElementById('uVal');
+  const sVal = document.getElementById('sVal');
+  const ratioVal = document.getElementById('ratioVal');
+  const omegaEffVal = document.getElementById('omegaEffVal');
+  const critVal = document.getElementById('critVal');
+  const statusBadge = document.getElementById('statusBadge');
+  const presetBtns = Array.from(document.querySelectorAll('.preset-btn'));
+
+  let D = 1.5, omega = 1.0, u = 0.35, sigma = 0.06;
+  const presets = {
+    free: { D: 1.5, omega: 1.0, u: 0.35, sigma: 0.06 },
+    bottleneck: { D: 1.5, omega: 1.0, u: 0.92, sigma: 0.05 },
+    locked: { D: 1.5, omega: 1.0, u: 1.35, sigma: 0.05 },
+    deepmem: { D: 6.0, omega: 1.0, u: 1.35, sigma: 0.05 }
+  };
+
+  function syncUI() {
+    dSlider.value = D; wSlider.value = omega; uSlider.value = u; sSlider.value = sigma;
+    dVal.textContent = D.toFixed(2);
+    wVal.textContent = omega.toFixed(2);
+    uVal.textContent = u.toFixed(2);
+    sVal.textContent = sigma.toFixed(2);
+    const ratio = u / Math.max(0.01, omega);
+    ratioVal.textContent = ratio.toFixed(2);
+    critVal.textContent = `u_c ≈ ${omega.toFixed(2)}`;
+    const ucEst = approxUc(D, omega);
+    if (u > ucEst + 0.03) {
+      statusBadge.className = 'badge locked';
+      statusBadge.textContent = 'PHASE-LOCKED · 已被底座偏置锁死';
+    } else if (u > ucEst - 0.14) {
+      statusBadge.className = 'badge critical';
+      statusBadge.textContent = 'CRITICAL SLOWING · 濒临相锁瓶颈';
+    } else {
+      statusBadge.className = 'badge';
+      statusBadge.textContent = 'ACTIVE VORTEX · 动态自我存活';
+    }
+    drawPhaseDiagram();
+  }
+
+  // 解析近似临界线：低 D 时鞍结分岔略低于 omega，高 D 渐近趋近 omega
+  function approxUc(d, w) {
+    return w * (1 - 0.28 * Math.exp(-0.95 * d));
+  }
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = presets[btn.dataset.preset];
+      if (!p) return;
+      D = p.D; omega = p.omega; u = p.u; sigma = p.sigma;
+      presetBtns.forEach(b => b.classList.toggle('active', b === btn));
+      syncUI();
+    });
+  });
+
+  [dSlider, wSlider, uSlider, sSlider].forEach(el => {
+    el.addEventListener('input', () => {
+      D = parseFloat(dSlider.value);
+      omega = parseFloat(wSlider.value);
+      u = parseFloat(uSlider.value);
+      sigma = parseFloat(sSlider.value);
+      presetBtns.forEach(b => b.classList.remove('active'));
+      syncUI();
+    });
+  });
+
+  const N = 420;
+  const particles = [];
+  function spawnParticle(cx, cy, spread = 1.6) {
+    if (cx !== undefined) {
+      const a = Math.random() * Math.PI * 2;
+      const rad = Math.random() * 0.25;
+      return {
+        x: cx + Math.cos(a) * rad,
+        y: cy + Math.sin(a) * rad,
+        life: 90 + Math.random() * 140,
+        maxLife: 230,
+        trail: []
+      };
+    }
+    const a = Math.random() * Math.PI * 2;
+    const rad = 0.25 + Math.random() * spread;
+    return {
+      x: Math.cos(a) * rad,
+      y: Math.sin(a) * rad,
+      life: Math.random() * 200,
+      maxLife: 180 + Math.random() * 120,
+      trail: []
+    };
+  }
+  for (let i = 0; i < N; i++) particles.push(spawnParticle());
+
+  let fw = 640, fh = 480, dpr = Math.min(2, window.devicePixelRatio || 1);
+  function resize() {
+    const r = flowCanvas.parentElement.getBoundingClientRect();
+    fw = Math.max(300, r.width);
+    fh = Math.max(240, r.height);
+    flowCanvas.width = fw * dpr;
+    flowCanvas.height = fh * dpr;
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const pr = phaseCanvas.parentElement.getBoundingClientRect();
+    phaseCanvas.width = Math.max(200, pr.width) * dpr;
+    phaseCanvas.height = Math.max(120, pr.height) * dpr;
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawPhaseDiagram();
+  }
+  window.addEventListener('resize', resize);
+
+  function worldToScreen(wx, wy) {
+    const scale = Math.min(fw, fh) * 0.26;
+    return [fw * 0.5 + wx * scale, fh * 0.5 - wy * scale];
+  }
+  function screenToWorld(sx, sy) {
+    const scale = Math.min(fw, fh) * 0.26;
+    return [(sx - fw * 0.5) / scale, (fh * 0.5 - sy) / scale];
+  }
+
+  flowCanvas.addEventListener('pointerdown', e => {
+    const rect = flowCanvas.getBoundingClientRect();
+    const [wx, wy] = screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    for (let i = 0; i < 45; i++) {
+      const idx = Math.floor(Math.random() * N);
+      particles[idx] = spawnParticle(wx, wy);
+    }
+  });
+
+  function field(x, y) {
+    const r2 = x * x + y * y;
+    const radial = -D * (r2 - 1.0);
+    return [radial * x - omega * y + u, radial * y + omega * x];
+  }
+
+  function findFixedPoints() {
+    // 沿 r 附近寻找不动点：r^2 * [D^2(r^2-1)^2 + omega^2] = u^2
+    const pts = [];
+    const target = u * u;
+    let prevS = 0.001;
+    let prevF = prevS * (D * D * (prevS - 1) * (prevS - 1) + omega * omega) - target;
+    for (let s = 0.01; s <= 4.0; s += 0.008) {
+      const f = s * (D * D * (s - 1) * (s - 1) + omega * omega) - target;
+      if (prevF * f <= 0) {
+        let lo = prevS, hi = s;
+        for (let k = 0; k < 18; k++) {
+          const mid = 0.5 * (lo + hi);
+          const fm = mid * (D * D * (mid - 1) * (mid - 1) + omega * omega) - target;
+          if (prevF * fm <= 0) hi = mid; else lo = mid;
+        }
+        const sr = 0.5 * (lo + hi);
+        const denom = D * D * (sr - 1) * (sr - 1) + omega * omega;
+        const x = (u * D * (sr - 1)) / denom;
+        const y = (u * omega) / denom;
+        // 雅可比迹与行列式判断稳定性
+        const j11 = -D * (3 * x * x + y * y - 1);
+        const j12 = -2 * D * x * y - omega;
+        const j21 = -2 * D * x * y + omega;
+        const j22 = -D * (x * x + 3 * y * y - 1);
+        const tr = j11 + j22;
+        const det = j11 * j22 - j12 * j21;
+        const stable = (tr < 0 && det > 0);
+        pts.push({ x, y, stable });
+      }
+      prevS = s; prevF = f;
+    }
+    return pts;
+  }
+
+  function drawPhaseDiagram() {
+    const pw = phaseCanvas.width / dpr;
+    const ph = phaseCanvas.height / dpr;
+    pctx.clearRect(0, 0, pw, ph);
+
+    const padL = 34, padR = 12, padT = 10, padB = 24;
+    const plotW = pw - padL - padR;
+    const plotH = ph - padT - padB;
+
+    const dMin = 0.2, dMax = 6.0;
+    const uMin = 0.0, uMax = 2.2;
+    const toX = d => padL + ((d - dMin) / (dMax - dMin)) * plotW;
+    const toY = uu => padT + plotH - ((uu - uMin) / (uMax - uMin)) * plotH;
+
+    // 填充相锁区（上）与存活区（下）
+    pctx.fillStyle = 'rgba(232, 122, 79, 0.14)';
+    pctx.fillRect(padL, padT, plotW, plotH);
+
+    pctx.beginPath();
+    pctx.moveTo(toX(dMin), toY(0));
+    for (let i = 0; i <= 60; i++) {
+      const dd = dMin + (i / 60) * (dMax - dMin);
+      const uu = Math.min(uMax, approxUc(dd, omega));
+      pctx.lineTo(toX(dd), toY(uu));
+    }
+    pctx.lineTo(toX(dMax), toY(0));
+    pctx.closePath();
+    pctx.fillStyle = 'rgba(125, 211, 200, 0.18)';
+    pctx.fill();
+
+    // u = omega 水平虚线天花板
+    if (omega <= uMax) {
+      pctx.strokeStyle = 'rgba(230, 184, 106, 0.45)';
+      pctx.setLineDash([4, 3]);
+      pctx.beginPath();
+      pctx.moveTo(padL, toY(omega));
+      pctx.lineTo(padL + plotW, toY(omega));
+      pctx.stroke();
+      pctx.setLineDash([]);
+    }
+
+    // 临界相变曲线
+    pctx.strokeStyle = '#e87a4f';
+    pctx.lineWidth = 1.8;
+    pctx.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const dd = dMin + (i / 60) * (dMax - dMin);
+      const uu = Math.min(uMax, approxUc(dd, omega));
+      const sx = toX(dd), sy = toY(uu);
+      i ? pctx.lineTo(sx, sy) : pctx.moveTo(sx, sy);
+    }
+    pctx.stroke();
+
+    // 坐标轴
+    pctx.strokeStyle = '#334556';
+    pctx.lineWidth = 1;
+    pctx.beginPath();
+    pctx.moveTo(padL, padT);
+    pctx.lineTo(padL, padT + plotH);
+    pctx.lineTo(padL + plotW, padT + plotH);
+    pctx.stroke();
+
+    // 标签
+    pctx.fillStyle = '#8a99a8';
+    pctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    pctx.fillText('2.2', 6, padT + 9);
+    pctx.fillText('u', 14, padT + plotH * 0.54);
+    pctx.fillText('0', 22, padT + plotH + 3);
+    pctx.fillText('记忆深度 D →', padL + plotW - 72, ph - 6);
+    pctx.fillStyle = 'rgba(232,122,79,0.85)';
+    pctx.fillText('相锁死区', padL + 8, padT + 14);
+    pctx.fillStyle = 'rgba(125,211,200,0.85)';
+    pctx.fillText('漩涡存活区', padL + 8, padT + plotH - 8);
+
+    // 当前参数准星
+    const cx = toX(D), cy = toY(u);
+    pctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    pctx.lineWidth = 1;
+    pctx.beginPath();
+    pctx.moveTo(cx, padT); pctx.lineTo(cx, padT + plotH);
+    pctx.moveTo(padL, cy); pctx.lineTo(padL + plotW, cy);
+    pctx.stroke();
+    pctx.fillStyle = '#ffffff';
+    pctx.beginPath();
+    pctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    pctx.fill();
+  }
+
+  let smoothOmega = 0.94;
+  function step() {
+    fctx.fillStyle = 'rgba(8, 13, 18, 0.24)';
+    fctx.fillRect(0, 0, fw, fh);
+
+    const scale = Math.min(fw, fh) * 0.26;
+
+    // 淡背景矢量场
+    fctx.strokeStyle = 'rgba(125, 211, 200, 0.09)';
+    fctx.lineWidth = 1;
+    const gx = 15, gy = 11;
+    for (let ix = 0; ix < gx; ix++) {
+      for (let iy = 0; iy < gy; iy++) {
+        const sx = (ix + 0.5) * (fw / gx);
+        const sy = (iy + 0.5) * (fh / gy);
+        const [wx, wy] = screenToWorld(sx, sy);
+        const [vx, vy] = field(wx, wy);
+        const mag = Math.hypot(vx, vy) + 1e-6;
+        const len = Math.min(14, 3 + Math.log1p(mag) * 4.5);
+        fctx.beginPath();
+        fctx.moveTo(sx, sy);
+        fctx.lineTo(sx + (vx / mag) * len, sy - (vy / mag) * len);
+        fctx.stroke();
+      }
+    }
+
+    // 记忆河床极限环 r=1
+    fctx.strokeStyle = 'rgba(125, 211, 200, 0.26)';
+    fctx.lineWidth = 1.2;
+    fctx.setLineDash([5, 5]);
+    fctx.beginPath();
+    fctx.arc(fw * 0.5, fh * 0.5, scale, 0, Math.PI * 2);
+    fctx.stroke();
+    fctx.setLineDash([]);
+
+    // 底座偏置风向指示（顶部）
+    if (u > 0.02) {
+      fctx.strokeStyle = 'rgba(232, 122, 79, 0.45)';
+      fctx.lineWidth = 1.5;
+      const aw = 24 + u * 26;
+      const ax = 26, ay = 26;
+      fctx.beginPath();
+      fctx.moveTo(ax, ay); fctx.lineTo(ax + aw, ay);
+      fctx.lineTo(ax + aw - 6, ay - 4);
+      fctx.moveTo(ax + aw, ay);
+      fctx.lineTo(ax + aw - 6, ay + 4);
+      fctx.stroke();
+      fctx.fillStyle = 'rgba(232, 122, 79, 0.8)';
+      fctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+      fctx.fillText(`底座偏置风 u=${u.toFixed(2)}`, ax, ay + 16);
+    }
+
+    // 更新并绘制粒子
+    const dt = 0.016;
+    const locked = u > approxUc(D, omega) + 0.03;
+    let sumDTheta = 0, cntTheta = 0;
+
+    for (let i = 0; i < N; i++) {
+      const p = particles[i];
+      const [vx, vy] = field(p.x, p.y);
+      const nx = (Math.random() - 0.5) * 2 * sigma * Math.sqrt(dt) * 1.4;
+      const ny = (Math.random() - 0.5) * 2 * sigma * Math.sqrt(dt) * 1.4;
+      const oldTh = Math.atan2(p.y, p.x);
+      p.x += vx * dt + nx;
+      p.y += vy * dt + ny;
+      const newTh = Math.atan2(p.y, p.x);
+      let dTh = newTh - oldTh;
+      if (dTh > Math.PI) dTh -= Math.PI * 2;
+      if (dTh < -Math.PI) dTh += Math.PI * 2;
+      if (Math.hypot(p.x, p.y) > 0.35) {
+        sumDTheta += dTh / dt;
+        cntTheta++;
+      }
+
+      const [sx, sy] = worldToScreen(p.x, p.y);
+      p.trail.push([sx, sy]);
+      if (p.trail.length > 14) p.trail.shift();
+
+      p.life--;
+      if (p.life <= 0 || Math.hypot(p.x, p.y) > 3.2) {
+        particles[i] = spawnParticle();
+        continue;
+      }
+
+      const speed = Math.hypot(vx, vy);
+      const alpha = Math.min(0.92, p.life / 40);
+      fctx.strokeStyle = locked
+        ? `rgba(232, 122, 79, ${alpha * 0.78})`
+        : speed < 0.35
+          ? `rgba(230, 184, 106, ${alpha * 0.85})`
+          : `rgba(125, 211, 200, ${alpha * 0.82})`;
+      fctx.lineWidth = locked ? 1.5 : 1.7;
+      if (p.trail.length > 1) {
+        fctx.beginPath();
+        fctx.moveTo(p.trail[0][0], p.trail[0][1]);
+        for (let k = 1; k < p.trail.length; k++) fctx.lineTo(p.trail[k][0], p.trail[k][1]);
+        fctx.stroke();
+      }
+    }
+
+    // 标出不动点（相锁钉死点 & 不稳定鞍点）
+    const fps = findFixedPoints();
+    fps.forEach(fp => {
+      const [sx, sy] = worldToScreen(fp.x, fp.y);
+      if (fp.stable) {
+        fctx.fillStyle = '#e87a4f';
+        fctx.beginPath();
+        fctx.arc(sx, sy, 6, 0, Math.PI * 2);
+        fctx.fill();
+        fctx.strokeStyle = 'rgba(232, 122, 79, 0.55)';
+        fctx.lineWidth = 2;
+        fctx.beginPath();
+        fctx.arc(sx, sy, 12, 0, Math.PI * 2);
+        fctx.stroke();
+        fctx.fillStyle = '#f8d3c4';
+        fctx.font = '11px -apple-system, sans-serif';
+        fctx.fillText('相锁钉死点', sx + 15, sy + 4);
+      } else {
+        fctx.strokeStyle = 'rgba(230, 184, 106, 0.85)';
+        fctx.lineWidth = 1.6;
+        fctx.beginPath();
+        fctx.arc(sx, sy, 5, 0, Math.PI * 2);
+        fctx.stroke();
+      }
+    });
+
+    if (cntTheta > 0) {
+      smoothOmega = smoothOmega * 0.92 + (sumDTheta / cntTheta) * 0.08;
+      omegaEffVal.textContent = `${smoothOmega.toFixed(2)} rad/s`;
+    }
+
+    requestAnimationFrame(step);
+  }
+
+  resize();
+  syncUI();
+  step();
+})();
+</script>
+</body>
+</html>
