@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>双摆命运相图 · 翻转时间分形边界 — 无住 Wuzhu</title>
+<style>
+  :root{
+    --bg:#070b12;--panel:#0d1420;--panel2:#111b2a;--border:#1d2b3e;
+    --text:#e6edf7;--muted:#889bb4;--cyan:#38bdf8;--amber:#fb923c;
+    --teal:#2dd4bf;--rose:#f43f5e;--mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
+    line-height:1.5;min-height:100vh;
+  }
+  a{color:var(--cyan);text-decoration:none}
+  .top{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 24px;border-bottom:1px solid var(--border);background:rgba(7,11,18,.88);
+    backdrop-filter:blur(8px);position:sticky;top:0;z-index:20;
+  }
+  .top-left{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .back{
+    font-size:13px;color:var(--muted);padding:5px 10px;border:1px solid var(--border);
+    border-radius:8px;transition:.15s;
+  }
+  .back:hover{color:var(--text);border-color:var(--cyan)}
+  h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.2px}
+  .sub{font-size:12px;color:var(--muted)}
+  .wrap{max-width:1380px;margin:0 auto;padding:18px 22px 36px}
+  .intro{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+    margin-bottom:14px;padding:12px 16px;background:var(--panel);
+    border:1px solid var(--border);border-radius:12px;font-size:13px;color:var(--muted);
+  }
+  .intro b{color:var(--text)}
+  .presets{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{
+    background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    padding:6px 11px;border-radius:8px;font-size:12px;cursor:pointer;transition:.15s;
+  }
+  .btn:hover{border-color:var(--cyan);color:#fff}
+  .btn.active{border-color:var(--cyan);background:rgba(56,189,248,.14);color:#fff}
+  .btn.warn:hover{border-color:var(--amber)}
+  .grid{
+    display:grid;grid-template-columns:minmax(340px,1.08fr) minmax(340px,1fr);
+    gap:18px;align-items:start;
+  }
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    padding:14px;display:flex;flex-direction:column;gap:12px;
+  }
+  .card-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  }
+  .card-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .badge{
+    font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:999px;
+    background:rgba(56,189,248,.12);color:var(--cyan);border:1px solid rgba(56,189,248,.28);
+  }
+  .stage{
+    position:relative;width:100%;aspect-ratio:1/1;background:#05080f;
+    border:1px solid var(--border);border-radius:10px;overflow:hidden;user-select:none;
+  }
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #mapOverlay{cursor:crosshair}
+  .legend{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    font-size:11px;color:var(--muted);font-family:var(--mono);
+  }
+  .cbar{
+    flex:1;min-width:180px;height:10px;border-radius:999px;
+    background:linear-gradient(90deg,#fde68a 0%,#f59e0b 18%,#e11d48 42%,#7c3aed 68%,#1e1b4b 88%,#0d2238 94%,#07111d 100%);
+    border:1px solid rgba(255,255,255,.12);
+  }
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  }
+  @media (max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{
+    background:var(--panel2);border:1px solid var(--border);border-radius:9px;
+    padding:8px 10px;
+  }
+  .stat .k{font-size:11px;color:var(--muted)}
+  .stat .v{font-family:var(--mono);font-size:13px;font-weight:600;margin-top:2px;color:var(--text)}
+  .sim-stage{
+    position:relative;width:100%;aspect-ratio:1.22/1;background:#05080f;
+    border:1px solid var(--border);border-radius:10px;overflow:hidden;
+  }
+  .sim-stage canvas{width:100%;height:100%;display:block}
+  .div-box{
+    background:#060a13;border:1px solid var(--border);border-radius:10px;padding:10px 12px;
+  }
+  .div-head{
+    display:flex;justify-content:space-between;align-items:center;font-size:11px;
+    color:var(--muted);font-family:var(--mono);margin-bottom:6px;
+  }
+  #divCanvas{width:100%;height:92px;display:block}
+  .controls{
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;color:var(--muted);
+  }
+  .controls label{display:flex;align-items:center;gap:6px}
+  .controls input[type=range]{accent-color:var(--cyan);width:100px}
+  .note{
+    margin-top:16px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);
+    border-radius:12px;font-size:13px;color:var(--muted);display:grid;
+    grid-template-columns:repeat(3,1fr);gap:14px;
+  }
+  @media (max-width:860px){.note{grid-template-columns:1fr}}
+  .note h3{margin:0 0 4px;font-size:13px;color:var(--text)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-left">
+    <a class="back" href="../index.html">← 返回实验馆</a>
+    <div>
+      <h1>双摆命运相图 · 翻转时间分形边界</h1>
+      <div class="sub">Double Pendulum Flip-Time Fractal Map · RK4 Lagrangian Solver (m₁=m₂=1, L₁=L₂=1, g=9.81)</div>
+    </div>
+  </div>
+  <div class="presets" id="presetBar">
+    <button class="btn" data-preset="barrier">能量禁区 · 永恒同步</button>
+    <button class="btn" data-preset="kam">KAM 规则岛</button>
+    <button class="btn active" data-preset="coast">分形海岸线 · 剧烈分裂</button>
+    <button class="btn" data-preset="chaos">混沌深海 · 极速翻转</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <b>操作指南：</b>左侧每个像素都是一组初始静止角度 <b>(θ₁, θ₂)</b>，颜色代表首次翻转耗时。<b>单击</b>任意位置在右侧释放相差仅 <b>0.005°</b> 的孪生双摆；<b>鼠标拖拽框选</b>可无限放大分形海岸线。
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn" id="btnZoomOut">返回上一级</button>
+      <button class="btn warn" id="btnResetView">重置全图 [-π, π]²</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Left: Flip-Time Fractal Phase Map -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          初始角度相空间 (θ₁ 横轴, θ₂ 纵轴)
+          <span class="badge" id="renderBadge">渲染中...</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted)" id="viewRange">θ₁,θ₂ ∈ [-180°, 180°]</div>
+      </div>
+
+      <div class="stage" id="mapStage">
+        <canvas id="mapCanvas"></canvas>
+        <canvas id="mapOverlay"></canvas>
+      </div>
+
+      <div class="legend">
+        <span>0.4s 极速翻转</span>
+        <div class="cbar"></div>
+        <span>18s / 未翻 / 能量禁区</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">选中 θ₁</div><div class="v" id="stT1">—</div></div>
+        <div class="stat"><div class="k">选中 θ₂</div><div class="v" id="stT2">—</div></div>
+        <div class="stat"><div class="k">A 摆首次翻转</div><div class="v" id="stFlipA">—</div></div>
+        <div class="stat"><div class="k">B 摆首次翻转</div><div class="v" id="stFlipB">—</div></div>
+      </div>
+    </section>
+
+    <!-- Right: Live Twin Double Pendulum -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          实时孪生双摆对照
+          <span class="badge" style="color:var(--amber);border-color:rgba(251,146,60,.35);background:rgba(251,146,60,.1)">Δθ₂ = 0.005°</span>
+        </div>
+        <div class="controls">
+          <button class="btn" id="btnPause">暂停</button>
+          <button class="btn" id="btnRestart">重新释放</button>
+          <label>倍速 <input type="range" id="speedRange" min="0.25" max="2" step="0.25" value="1"><span id="speedVal" style="font-family:var(--mono)">1.0×</span></label>
+        </div>
+      </div>
+
+      <div class="sim-stage">
+        <canvas id="simCanvas"></canvas>
+      </div>
+
+      <div class="div-box">
+        <div class="div-head">
+          <span>两摆下臂夹角分歧 |θ₂A − θ₂B| (rad)</span>
+          <span id="divNow">t = 0.00s · Δ = 0.0001 rad</span>
+        </div>
+        <canvas id="divCanvas"></canvas>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">初始总机械能 E₀</div><div class="v" id="stE0">—</div></div>
+        <div class="stat"><div class="k">RK4 能量漂移 |ΔE|</div><div class="v" id="stDE">—</div></div>
+        <div class="stat"><div class="k">解析翻转判据</div><div class="v" id="stBarrier">—</div></div>
+        <div class="stat"><div class="k">模拟时钟 t</div><div class="v" id="stTime">0.00 s</div></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="note">
+    <div>
+      <h3>1. 解析能量禁区（中间暗色杏仁区）</h3>
+      <p style="margin:0">从静止释放时，初态总能为 <b>E₀ = −g(2cosθ₁ + cosθ₂)</b>。下摆要翻过竖直最高点至少需要 <b>E₀ &gt; −g</b>，即 <b>2cosθ₁ + cosθ₂ &lt; 1</b>。白色虚线以内区域能量绝对不足，永远不会翻转。</p>
+    </div>
+    <div>
+      <h3>2. 能量够了，为什么还有深蓝“孤岛”？</h3>
+      <p style="margin:0">虚线之外能量已足够翻转，但仍存在大片深海蓝色的规则/准周期区域（KAM 岛），双摆在其中陷入稳定共振，18 秒内始终保持规律摆动而不翻转。</p>
+    </div>
+    <div>
+      <h3>3. 分形海岸线：误差的指数放大</h3>
+      <p style="margin:0">规则区与混沌海的交界不是光滑曲线，而是自相似的分形边界。鼠标框选放大边缘会看到层层嵌套的丝带——落在此处的孪生双摆，哪怕只差 0.005°，也会在几秒内彻底分道扬镳。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const G = 9.81;
+  const PI = Math.PI;
+  const TWO_PI = Math.PI * 2;
+  const T_MAX_MAP = 18.0;
+  const DT_MAP = 0.015;
+  const DT_SIM = 0.004;
+  const DELTA_DEG = 0.005;
+  const DELTA_RAD = DELTA_DEG * PI / 180;
+
+  // Exact Lagrangian derivatives for m1=m2=1, L1=L2=1
+  function deriv(t1, t2, w1, w2, out) {
+    const d = t1 - t2;
+    const sd = Math.sin(d);
+    const cd = Math.cos(d);
+    const den = 3.0 - Math.cos(2.0 * d);
+    const w1sq = w1 * w1;
+    const w2sq = w2 * w2;
+    out[0] = w1;
+    out[1] = w2;
+    out[2] = (-3.0 * G * Math.sin(t1) - G * Math.sin(t1 - 2.0 * t2) - 2.0 * sd * (w2sq + w1sq * cd)) / den;
+    out[3] = (2.0 * sd * (2.0 * w1sq + 2.0 * G * Math.cos(t1) + w2sq * cd)) / den;
+  }
+
+  const k1 = new Float64Array(4);
+  const k2 = new Float64Array(4);
+  const k3 = new Float64Array(4);
+  const k4 = new Float64Array(4);
+
+  function rk4Step(s, dt) {
+    const t1 = s[0], t2 = s[1], w1 = s[2], w2 = s[3];
+    const h = dt * 0.5;
+    deriv(t1, t2, w1, w2, k1);
+    deriv(t1 + h * k1[0], t2 + h * k1[1], w1 + h * k1[2], w2 + h * k1[3], k2);
+    deriv(t1 + h * k2[0], t2 + h * k2[1], w1 + h * k2[2], w2 + h * k2[3], k3);
+    deriv(t1 + dt * k3[0], t2 + dt * k3[1], w1 + dt * k3[2], w2 + dt * k3[3], k4);
+    const c = dt / 6.0;
+    s[0] = t1 + c * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    s[1] = t2 + c * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    s[2] = w1 + c * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+    s[3] = w2 + c * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+  }
+
+  function totalEnergy(s) {
+    const t1 = s[0], t2 = s[1], w1 = s[2], w2 = s[3];
+    const T = w1 * w1 + 0.5 * w2 * w2 + w1 * w2 * Math.cos(t1 - t2);
+    const V = -2.0 * G * Math.cos(t1) - G * Math.cos(t2);
+    return T + V;
+  }
+
+  // Returns flip time in seconds, -1 if inside analytic energy barrier, 0 if no flip within T_MAX_MAP
+  const tmpState = new Float64Array(4);
+  function computeFlipTime(t1, t2) {
+    if (2.0 * Math.cos(t1) + Math.cos(t2) >= 1.0) return -1;
+    tmpState[0] = t1;
+    tmpState[1] = t2;
+    tmpState[2] = 0;
+    tmpState[3] = 0;
+    const steps = Math.ceil(T_MAX_MAP / DT_MAP);
+    for (let i = 1; i <= steps; i++) {
+      rk4Step(tmpState, DT_MAP);
+      if (Math.abs(tmpState[1]) > PI || Math.abs(tmpState[0]) > PI) {
+        return i * DT_MAP;
+      }
+    }
+    return 0;
+  }
+
+  // Scientific perceptual color ramp (Inferno/Plasma-inspired)
+  const STOPS = [
+    [0.00, [253, 230, 138]],
+    [0.16, [245, 158, 11]],
+    [0.38, [225, 29, 72]],
+    [0.64, [124, 58, 237]],
+    [0.86, [37, 31, 107]],
+    [1.00, [18, 26, 58]]
+  ];
+  function colorForFlip(val, outRgb) {
+    if (val < 0) { // Analytic energy barrier
+      outRgb[0] = 7; outRgb[1] = 17; outRgb[2] = 29;
+      return;
+    }
+    if (val === 0) { // Enough energy, did not flip within 18s (KAM / regular)
+      outRgb[0] = 13; outRgb[1] = 34; outRgb[2] = 56;
+      return;
+    }
+    // Log-compressed time mapping for crisp fractal contrast
+    const u = Math.max(0, Math.min(1, Math.log(1 + val * 0.9) / Math.log(1 + T_MAX_MAP * 0.9)));
+    for (let i = 0; i < STOPS.length - 1; i++) {
+      const [a, ca] = STOPS[i];
+      const [b, cb] = STOPS[i + 1];
+      if (u <= b) {
+        const f = (u - a) / (b - a);
+        outRgb[0] = Math.round(ca[0] + (cb[0] - ca[0]) * f);
+        outRgb[1] = Math.round(ca[1] + (cb[1] - ca[1]) * f);
+        outRgb[2] = Math.round(ca[2] + (cb[2] - ca[2]) * f);
+        return;
+      }
+    }
+    outRgb[0] = 18; outRgb[1] = 26; outRgb[2] = 58;
+  }
+
+  // --- Map View & Progressive Renderer ---
+  const mapCanvas = document.getElementById('mapCanvas');
+  const mapCtx = mapCanvas.getContext('2d');
+  const mapOverlay = document.getElementById('mapOverlay');
+  const ovCtx = mapOverlay.getContext('2d');
+  const renderBadge = document.getElementById('renderBadge');
+  const viewRangeEl = document.getElementById('viewRange');
+
+  let view = { xMin: -PI, xMax: PI, yMin: -PI, yMax: PI };
+  const viewStack = [];
+  const PASSES = [64, 128, 256, 384];
+  let passIdx = 0;
+  let pixelIdx = 0;
+  let imgData = null;
+  let offCanvas = document.createElement('canvas');
+  let offCtx = offCanvas.getContext('2d');
+  const rgb = [0, 0, 0];
+
+  function startMapRender() {
+    passIdx = 0;
+    pixelIdx = 0;
+    initPass();
+    updateViewLabel();
+    drawOverlay();
+  }
+
+  function initPass() {
+    const N = PASSES[passIdx];
+    offCanvas.width = N;
+    offCanvas.height = N;
+    imgData = offCtx.createImageData(N, N);
+    pixelIdx = 0;
+    renderBadge.textContent = `计算中 ${N}×${N}`;
+  }
+
+  function updateViewLabel() {
+    const d = r => (r * 180 / PI).toFixed(1) + '°';
+    viewRangeEl.textContent = `θ₁∈[${d(view.xMin)}, ${d(view.xMax)}] · θ₂∈[${d(view.yMin)}, ${d(view.yMax)}]`;
+  }
+
+  function stepMapRender() {
+    if (passIdx >= PASSES.length) return;
+    const N = PASSES[passIdx];
+    const total = N * N;
+    const t0 = performance.now();
+    const data = imgData.data;
+    const dx = (view.xMax - view.xMin) / N;
+    const dy = (view.yMax - view.yMin) / N;
+
+    while (pixelIdx < total && (performance.now() - t0) < 11) {
+      const ix = pixelIdx % N;
+      const iy = (pixelIdx / N) | 0;
+      const t1 = view.xMin + (ix + 0.5) * dx;
+      const t2 = view.yMax - (iy + 0.5) * dy; // y up = +pi
+      const flip = computeFlipTime(t1, t2);
+      colorForFlip(flip, rgb);
+      const off = pixelIdx * 4;
+      data[off] = rgb[0];
+      data[off + 1] = rgb[1];
+      data[off + 2] = rgb[2];
+      data[off + 3] = 255;
+      pixelIdx++;
+    }
+
+    offCtx.putImageData(imgData, 0, 0);
+    mapCtx.imageSmoothingEnabled = passIdx < 2;
+    mapCtx.drawImage(offCanvas, 0, 0, mapCanvas.width, mapCanvas.height);
+
+    if (pixelIdx >= total) {
+      passIdx++;
+      if (passIdx < PASSES.length) {
+        initPass();
+      } else {
+        renderBadge.textContent = `完成 ${N}×${N}`;
+      }
+    }
+  }
+
+  // --- Overlay: Energy barrier contour, axes, crosshair, drag zoom box ---
+  let selT1 = 2.40, selT2 = 2.40; // Fractal coastline default
+  let dragStart = null, dragCurr = null;
+
+  function toCanvasXY(t1, t2, w, h) {
+    const x = ((t1 - view.xMin) / (view.xMax - view.xMin)) * w;
+    const y = ((view.yMax - t2) / (view.yMax - view.yMin)) * h;
+    return [x, y];
+  }
+
+  function fromCanvasXY(x, y, w, h) {
+    const t1 = view.xMin + (x / w) * (view.xMax - view.xMin);
+    const t2 = view.yMax - (y / h) * (view.yMax - view.yMin);
+    return [t1, t2];
+  }
+
+  function drawOverlay() {
+    const w = mapOverlay.width, h = mapOverlay.height;
+    ovCtx.clearRect(0, 0, w, h);
+
+    // Subtle zero axes
+    ovCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ovCtx.lineWidth = 1;
+    const [zx, zy] = toCanvasXY(0, 0, w, h);
+    if (zx >= 0 && zx <= w) {
+      ovCtx.beginPath(); ovCtx.moveTo(zx, 0); ovCtx.lineTo(zx, h); ovCtx.stroke();
+    }
+    if (zy >= 0 && zy <= h) {
+      ovCtx.beginPath(); ovCtx.moveTo(0, zy); ovCtx.lineTo(w, zy); ovCtx.stroke();
+    }
+
+    // Analytic energy barrier contour: 2*cos(t1) + cos(t2) = 1 => cos(t2) = 1 - 2*cos(t1)
+    ovCtx.save();
+    ovCtx.strokeStyle = 'rgba(226,232,240,0.48)';
+    ovCtx.setLineDash([5, 5]);
+    ovCtx.lineWidth = 1.4;
+    for (const sign of [1, -1]) {
+      ovCtx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 240; i++) {
+        const t1 = -PI / 2 + (i / 240) * PI; // cos(t1) in [0,1], 1-2cos(t1) in [-1,1]
+        const c2 = 1 - 2 * Math.cos(t1);
+        if (c2 < -1 || c2 > 1) continue;
+        const t2 = sign * Math.acos(c2);
+        const [px, py] = toCanvasXY(t1, t2, w, h);
+        if (!started) { ovCtx.moveTo(px, py); started = true; }
+        else ovCtx.lineTo(px, py);
+      }
+      ovCtx.stroke();
+    }
+    ovCtx.restore();
+
+    // Selected point crosshair
+    const [sx, sy] = toCanvasXY(selT1, selT2, w, h);
+    if (sx >= -10 && sx <= w + 10 && sy >= -10 && sy <= h + 10) {
+      ovCtx.strokeStyle = 'rgba(56,189,248,0.85)';
+      ovCtx.lineWidth = 1.5;
+      ovCtx.beginPath();
+      ovCtx.moveTo(sx - 12, sy); ovCtx.lineTo(sx + 12, sy);
+      ovCtx.moveTo(sx, sy - 12); ovCtx.lineTo(sx, sy + 12);
+      ovCtx.stroke();
+      ovCtx.fillStyle = '#fff';
+      ovCtx.beginPath(); ovCtx.arc(sx, sy, 3.5, 0, TWO_PI); ovCtx.fill();
+    }
+
+    // Drag selection rectangle
+    if (dragStart && dragCurr) {
+      const rx = Math.min(dragStart[0], dragCurr[0]);
+      const ry = Math.min(dragStart[1], dragCurr[1]);
+      const rw = Math.abs(dragCurr[0] - dragStart[0]);
+      const rh = Math.abs(dragCurr[1] - dragStart[1]);
+      ovCtx.fillStyle = 'rgba(56,189,248,0.16)';
+      ovCtx.strokeStyle = '#38bdf8';
+      ovCtx.lineWidth = 1.5;
+      ovCtx.fillRect(rx, ry, rw, rh);
+      ovCtx.strokeRect(rx, ry, rw, rh);
+    }
+  }
+
+  // --- Twin Pendulum Live Simulation ---
+  const simCanvas = document.getElementById('simCanvas');
+  const simCtx = simCanvas.getContext('2d');
+  const divCanvas = document.getElementById('divCanvas');
+  const divCtx = divCanvas.getContext('2d');
+
+  const stT1 = document.getElementById('stT1');
+  const stT2 = document.getElementById('stT2');
+  const stFlipA = document.getElementById('stFlipA');
+  const stFlipB = document.getElementById('stFlipB');
+  const stE0 = document.getElementById('stE0');
+  const stDE = document.getElementById('stDE');
+  const stBarrier = document.getElementById('stBarrier');
+  const stTime = document.getElementById('stTime');
+  const divNow = document.getElementById('divNow');
+
+  let stateA = new Float64Array(4);
+  let stateB = new Float64Array(4);
+  let trailA = [];
+  let trailB = [];
+  let divHistory = [];
+  let simTime = 0;
+  let E0 = 0;
+  let flipTimeA = null;
+  let flipTimeB = null;
+  let flashA = 0, flashB = 0;
+  let paused = false;
+  let speed = 1.0;
+
+  function launchSimulation(t1, t2) {
+    selT1 = t1;
+    selT2 = t2;
+    stateA[0] = t1; stateA[1] = t2; stateA[2] = 0; stateA[3] = 0;
+    stateB[0] = t1; stateB[1] = t2 + DELTA_RAD; stateB[2] = 0; stateB[3] = 0;
+    trailA = [];
+    trailB = [];
+    divHistory = [];
+    simTime = 0;
+    E0 = totalEnergy(stateA);
+    flipTimeA = null;
+    flipTimeB = null;
+    flashA = 0;
+    flashB = 0;
+
+    stT1.textContent = (t1 * 180 / PI).toFixed(2) + '°';
+    stT2.textContent = (t2 * 180 / PI).toFixed(2) + '°';
+    stFlipA.textContent = '观测中...';
+    stFlipB.textContent = '观测中...';
+    stE0.textContent = E0.toFixed(3) + ' J';
+    stDE.textContent = '0.00e+0';
+    const barrierVal = 2 * Math.cos(t1) + Math.cos(t2);
+    if (barrierVal >= 1.0) {
+      stBarrier.textContent = '能量禁区';
+      stBarrier.style.color = '#38bdf8';
+      stFlipA.textContent = '永不翻转';
+      stFlipB.textContent = '永不翻转';
+    } else {
+      stBarrier.textContent = '允许翻转';
+      stBarrier.style.color = '#fb923c';
+    }
+    drawOverlay();
+  }
+
+  function stepSim(frameDt) {
+    if (paused) return;
+    const targetDt = Math.min(0.035, frameDt) * speed;
+    const subSteps = Math.max(1, Math.round(targetDt / DT_SIM));
+    const h = targetDt / subSteps;
+
+    for (let i = 0; i < subSteps; i++) {
+      rk4Step(stateA, h);
+      rk4Step(stateB, h);
+      simTime += h;
+      if (flipTimeA === null && (Math.abs(stateA[1]) > PI || Math.abs(stateA[0]) > PI)) {
+        flipTimeA = simTime;
+        flashA = 1.0;
+        stFlipA.textContent = flipTimeA.toFixed(2) + ' s';
+      }
+      if (flipTimeB === null && (Math.abs(stateB[1]) > PI || Math.abs(stateB[0]) > PI)) {
+        flipTimeB = simTime;
+        flashB = 1.0;
+        stFlipB.textContent = flipTimeB.toFixed(2) + ' s';
+      }
+    }
+
+    const x2A = Math.sin(stateA[0]) + Math.sin(stateA[1]);
+    const y2A = Math.cos(stateA[0]) + Math.cos(stateA[1]);
+    const x2B = Math.sin(stateB[0]) + Math.sin(stateB[1]);
+    const y2B = Math.cos(stateB[0]) + Math.cos(stateB[1]);
+    trailA.push([x2A, y2A]);
+    trailB.push([x2B, y2B]);
+    if (trailA.length > 220) trailA.shift();
+    if (trailB.length > 220) trailB.shift();
+
+    const diff = Math.abs(stateA[1] - stateB[1]);
+    divHistory.push(diff);
+    if (divHistory.length > 260) divHistory.shift();
+
+    const dE = Math.abs(totalEnergy(stateA) - E0);
+    stDE.textContent = dE.toExponential(2);
+    stTime.textContent = simTime.toFixed(2) + ' s';
+    divNow.textContent = `t = ${simTime.toFixed(2)}s · Δ = ${diff.toFixed(4)} rad`;
+
+    if (flashA > 0) flashA = Math.max(0, flashA - 0.04);
+    if (flashB > 0) flashB = Math.max(0, flashB - 0.04);
+  }
+
+  function drawPendulum(ctx, s, trail, color, glow, cx, cy, scale) {
+    const x1 = cx + Math.sin(s[0]) * scale;
+    const y1 = cy + Math.cos(s[0]) * scale;
+    const x2 = x1 + Math.sin(s[1]) * scale;
+    const y2 = y1 + Math.cos(s[1]) * scale;
+
+    // Trail
+    if (trail.length > 1) {
+      for (let i = 1; i < trail.length; i++) {
+        const a = (i / trail.length) * 0.55;
+        ctx.strokeStyle = color.replace('1)', a.toFixed(3) + ')');
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx + trail[i - 1][0] * scale, cy + trail[i - 1][1] * scale);
+        ctx.lineTo(cx + trail[i][0] * scale, cy + trail[i][1] * scale);
+        ctx.stroke();
+      }
+    }
+
+    // Rods
+    ctx.strokeStyle = color.replace('1)', '0.88)');
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Bobs
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x1, y1, 5.5, 0, TWO_PI); ctx.fill();
+    ctx.beginPath(); ctx.arc(x2, y2, 7.2, 0, TWO_PI); ctx.fill();
+
+    if (glow > 0) {
+      ctx.strokeStyle = color.replace('1)', glow.toFixed(2) + ')');
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x2, y2, 12 + (1 - glow) * 26, 0, TWO_PI); ctx.stroke();
+    }
+  }
+
+  function drawSim() {
+    const w = simCanvas.width, h = simCanvas.height;
+    simCtx.clearRect(0, 0, w, h);
+
+    const cx = w * 0.5, cy = h * 0.48;
+    const scale = Math.min(w, h) * 0.21;
+
+    // Subtle concentric guide rings
+    simCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+    simCtx.lineWidth = 1;
+    simCtx.beginPath(); simCtx.arc(cx, cy, scale, 0, TWO_PI); simCtx.stroke();
+    simCtx.beginPath(); simCtx.arc(cx, cy, scale * 2, 0, TWO_PI); simCtx.stroke();
+
+    // Pivot
+    simCtx.fillStyle = '#94a3b8';
+    simCtx.beginPath(); simCtx.arc(cx, cy, 4, 0, TWO_PI); simCtx.fill();
+
+    // Draw B first then A on top
+    drawPendulum(simCtx, stateB, trailB, 'rgba(251,146,60,1)', flashB, cx, cy, scale);
+    drawPendulum(simCtx, stateA, trailA, 'rgba(56,189,248,1)', flashA, cx, cy, scale);
+
+    // Legend tags
+    simCtx.font = '12px ui-monospace, monospace';
+    simCtx.fillStyle = '#38bdf8';
+    simCtx.fillText('● A 摆 (θ₁, θ₂)', 14, 22);
+    simCtx.fillStyle = '#fb923c';
+    simCtx.fillText('● B 摆 (θ₂ + 0.005°)', 14, 40);
+  }
+
+  function drawDivChart() {
+    const w = divCanvas.width, h = divCanvas.height;
+    divCtx.clearRect(0, 0, w, h);
+
+    // Reference pi line
+    const maxY = Math.max(PI, ...divHistory, 0.2);
+    const piY = h - (PI / maxY) * (h - 14) - 7;
+    divCtx.strokeStyle = 'rgba(244,63,94,0.35)';
+    divCtx.setLineDash([4, 4]);
+    divCtx.beginPath(); divCtx.moveTo(0, piY); divCtx.lineTo(w, piY); divCtx.stroke();
+    divCtx.setLineDash([]);
+    divCtx.fillStyle = 'rgba(244,63,94,0.75)';
+    divCtx.font = '10px ui-monospace, monospace';
+    divCtx.fillText('π rad (彻底反相)', 6, Math.max(12, piY - 3));
+
+    if (divHistory.length < 2) return;
+    divCtx.strokeStyle = '#38bdf8';
+    divCtx.lineWidth = 1.8;
+    divCtx.beginPath();
+    for (let i = 0; i < divHistory.length; i++) {
+      const x = (i / (divHistory.length - 1)) * w;
+      const y = h - (divHistory[i] / maxY) * (h - 14) - 7;
+      if (i === 0) divCtx.moveTo(x, y);
+      else divCtx.lineTo(x, y);
+    }
+    divCtx.stroke();
+  }
+
+  // --- Interaction Handlers ---
+  function resizeAll() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const ms = document.getElementById('mapStage').getBoundingClientRect();
+    const mw = Math.max(300, Math.round(ms.width));
+    mapCanvas.width = mw;
+    mapCanvas.height = mw;
+    mapOverlay.width = mw;
+    mapOverlay.height = mw;
+
+    const ss = simCanvas.parentElement.getBoundingClientRect();
+    simCanvas.width = Math.max(300, Math.round(ss.width * dpr));
+    simCanvas.height = Math.max(240, Math.round(ss.height * dpr));
+    simCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const ds = divCanvas.getBoundingClientRect();
+    divCanvas.width = Math.max(260, Math.round(ds.width * dpr));
+    divCanvas.height = Math.max(80, Math.round(ds.height * dpr));
+    divCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (offCanvas.width > 0) {
+      mapCtx.drawImage(offCanvas, 0, 0, mapCanvas.width, mapCanvas.height);
+    }
+    drawOverlay();
+  }
+
+  function getOverlayPos(e) {
+    const r = mapOverlay.getBoundingClientRect();
+    return [
+      ((e.clientX - r.left) / r.width) * mapOverlay.width,
+      ((e.clientY - r.top) / r.height) * mapOverlay.height
+    ];
+  }
+
+  mapOverlay.addEventListener('pointerdown', e => {
+    mapOverlay.setPointerCapture(e.pointerId);
+    dragStart = getOverlayPos(e);
+    dragCurr = dragStart;
+  });
+
+  mapOverlay.addEventListener('pointermove', e => {
+    if (!dragStart) return;
+    dragCurr = getOverlayPos(e);
+    drawOverlay();
+  });
+
+  mapOverlay.addEventListener('pointerup', e => {
+    if (!dragStart) return;
+    const end = getOverlayPos(e);
+    const dx = Math.abs(end[0] - dragStart[0]);
+    const dy = Math.abs(end[1] - dragStart[1]);
+    if (dx < 8 && dy < 8) {
+      const [t1, t2] = fromCanvasXY(end[0], end[1], mapOverlay.width, mapOverlay.height);
+      launchSimulation(t1, t2);
+    } else {
+      const x1 = Math.min(dragStart[0], end[0]);
+      const x2 = Math.max(dragStart[0], end[0]);
+      const y1 = Math.min(dragStart[1], end[1]);
+      const y2 = Math.max(dragStart[1], end[1]);
+      const [nt1Min, nt2Max] = fromCanvasXY(x1, y1, mapOverlay.width, mapOverlay.height);
+      const [nt1Max, nt2Min] = fromCanvasXY(x2, y2, mapOverlay.width, mapOverlay.height);
+      // Keep square aspect ratio in phase space
+      const cx = (nt1Min + nt1Max) * 0.5;
+      const cy = (nt2Min + nt2Max) * 0.5;
+      const span = Math.max(nt1Max - nt1Min, nt2Max - nt2Min, 0.002);
+      viewStack.push({ ...view });
+      view = { xMin: cx - span * 0.5, xMax: cx + span * 0.5, yMin: cy - span * 0.5, yMax: cy + span * 0.5 };
+      startMapRender();
+    }
+    dragStart = null;
+    dragCurr = null;
+    drawOverlay();
+  });
+
+  document.getElementById('btnZoomOut').onclick = () => {
+    if (viewStack.length) {
+      view = viewStack.pop();
+      startMapRender();
+    }
+  };
+  document.getElementById('btnResetView').onclick = () => {
+    viewStack.length = 0;
+    view = { xMin: -PI, xMax: PI, yMin: -PI, yMax: PI };
+    startMapRender();
+  };
+
+  const btnPause = document.getElementById('btnPause');
+  btnPause.onclick = () => {
+    paused = !paused;
+    btnPause.textContent = paused ? '继续' : '暂停';
+  };
+  document.getElementById('btnRestart').onclick = () => launchSimulation(selT1, selT2);
+
+  const speedRange = document.getElementById('speedRange');
+  const speedVal = document.getElementById('speedVal');
+  speedRange.oninput = () => {
+    speed = parseFloat(speedRange.value);
+    speedVal.textContent = speed.toFixed(2).replace(/0$/, '') + '×';
+  };
+
+  const PRESETS = {
+    barrier: [0.65, 0.85],
+    kam: [1.55, 0.35],
+    coast: [2.40, 2.40],
+    chaos: [2.00, -2.60]
+  };
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const [t1, t2] = PRESETS[btn.dataset.preset];
+      launchSimulation(t1, t2);
+    };
+  });
+
+  // --- Main Loop ---
+  window.addEventListener('resize', resizeAll);
+  resizeAll();
+  launchSimulation(selT1, selT2);
+  startMapRender();
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    stepMapRender();
+    stepSim(dt);
+    drawSim();
+    drawDivChart();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
