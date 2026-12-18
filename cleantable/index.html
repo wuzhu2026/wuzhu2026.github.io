@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CleanTable — Export Any Web Table &amp; JSON Locally (CSV, Markdown, Excel, SQL)</title>
+  <meta name="description" content="Zero-dependency, 100% local Manifest V3 browser extension for Chrome & Edge. Export HTML tables, ARIA grids, and nested JSON to clean UTF-8 BOM CSV, Markdown, native .xlsx with merged cells, or SQL — with zero row limits and local PII masking.">
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --bg-elev: #111822;
+      --bg-card: #151e2b;
+      --border: #233044;
+      --text: #e6edf5;
+      --muted: #8ea0b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.09), transparent 60%),
+                  radial-gradient(900px 500px at 85% 0%, rgba(52, 211, 153, 0.06), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 15, 20, 0.82);
+      border-bottom: 1px solid rgba(35, 48, 68, 0.7);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 18px; color: var(--text); letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 28px; height: 28px; border-radius: 7px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: grid; place-items: center; font-family: var(--mono); font-size: 13px; color: #fff; font-weight: 800;
+    }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 14px; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .badge-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--green-soft); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    /* Hero */
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .hero h1 {
+      margin: 18px auto 16px; max-width: 780px;
+      font-size: clamp(32px, 5vw, 52px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 800;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead {
+      margin: 0 auto 28px; max-width: 660px; font-size: 18px; color: var(--muted);
+    }
+    .cta-row {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 24px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 15px;
+      border: 1px solid var(--border); transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #fff; border-color: transparent;
+    }
+    .btn-secondary { background: var(--bg-card); color: var(--text); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .hero-stats {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 24px;
+      margin-top: 28px; padding-top: 24px; border-top: 1px solid rgba(35, 48, 68, 0.7);
+      font-size: 13px; color: var(--muted);
+    }
+    .hero-stats strong { color: var(--text); font-family: var(--mono); }
+
+    /* Sections */
+    section { padding: 48px 0; }
+    h2.section-title {
+      font-size: 28px; letter-spacing: -0.02em; margin: 0 0 8px;
+    }
+    p.section-sub { margin: 0 0 28px; color: var(--muted); max-width: 680px; }
+
+    /* Feature Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 18px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .tag {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .tag-free { background: var(--green-soft); color: var(--green); }
+    .tag-pro { background: var(--amber-soft); color: var(--amber); }
+    .card ul { margin: 12px 0 0; padding-left: 18px; color: var(--muted); }
+    .card li { margin-bottom: 8px; }
+    .card li strong { color: var(--text); }
+
+    /* Comparison table */
+    .table-wrap {
+      overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elev);
+    }
+    table.demo-table {
+      width: 100%; border-collapse: collapse; font-size: 14px; text-align: left;
+    }
+    table.demo-table th, table.demo-table td {
+      padding: 11px 14px; border-bottom: 1px solid var(--border); border-right: 1px solid rgba(35, 48, 68, 0.5);
+    }
+    table.demo-table th {
+      background: #182232; color: #dbe7f5; font-weight: 600;
+    }
+    table.demo-table tr:last-child td { border-bottom: none; }
+    table.demo-table td:last-child, table.demo-table th:last-child { border-right: none; }
+    .mono { font-family: var(--mono); font-size: 13px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    /* Playground */
+    .playground-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; margin-bottom: 20px;
+    }
+    .playground-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .playground-head h3 { margin: 0; font-size: 17px; }
+    .hint { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+
+    /* ARIA Grid Demo */
+    .aria-grid {
+      display: grid; min-width: 560px; background: var(--bg-elev); font-size: 14px;
+    }
+    .aria-row {
+      display: grid; grid-template-columns: 1.2fr 1.6fr 1fr 1fr;
+      border-bottom: 1px solid var(--border);
+    }
+    .aria-row:last-child { border-bottom: none; }
+    .aria-row[data-header="true"] { background: #182232; font-weight: 600; color: #dbe7f5; }
+    .aria-cell { padding: 10px 14px; border-right: 1px solid rgba(35, 48, 68, 0.5); }
+    .aria-cell:last-child { border-right: none; }
+
+    /* Install steps */
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .step {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    }
+    .step-num {
+      display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px;
+      background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-weight: 700;
+      font-size: 13px; margin-bottom: 10px;
+    }
+    .step p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+    footer {
+      margin-top: 48px; padding: 28px 0 44px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .container { padding: 0 16px; }
+      .nav { height: auto; padding: 12px 0; flex-wrap: wrap; }
+      .nav-links { gap: 12px; font-size: 13px; flex-wrap: wrap; }
+      .hero { padding: 44px 0 32px; }
+      .hero p.lead { font-size: 16px; }
+      .playground-box { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="./">
+        <span class="brand-icon">CT</span>
+        <span>CleanTable</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#playground">Live Test Tables</a>
+        <a href="#install">Install</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="https://github.com/wuzhu2026/cleantable-extension" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <span class="badge-pill">Manifest V3 &middot; 36 KB &middot; 100% Local &middot; Zero Tracking</span>
+      <h1>Export Any Web Table or JSON — <span>Clean, Local, Unlimited</span></h1>
+      <p class="lead">
+        Stop copying broken HTML tables into Excel or hitting 25-row paywalls. CleanTable turns standard tables,
+        enterprise ARIA grids, and nested JSON pages into UTF-8 BOM CSV, Markdown, native <code>.xlsx</code>
+        (with merged cells intact), or SQL — entirely inside your browser.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/wuzhu2026/cleantable-extension" target="_blank" rel="noopener">
+          View Source &amp; Download v1.0.0
+        </a>
+        <a class="btn btn-secondary" href="#playground">
+          Try Live Test Tables &darr;
+        </a>
+        <a class="btn btn-secondary" href="./privacy.html">
+          Privacy &amp; Permissions
+        </a>
+      </div>
+      <div class="hero-stats">
+        <span><strong>0</strong> external dependencies</span>
+        <span><strong>0</strong> cloud uploads or analytics</span>
+        <span><strong>&infin;</strong> free CSV &amp; Markdown rows</span>
+        <span><strong>4</strong> minimal MV3 permissions only</span>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title">Built for real-world messy tables</h2>
+      <p class="section-sub">
+        Most table scrapers break on Chinese/UTF-8 encoding in Excel, corrupt 18-digit order IDs into scientific notation,
+        flatten merged cells, or demand a monthly subscription. CleanTable fixes every one of those locally.
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Core Exporter <span class="tag tag-free">Free Forever</span></h3>
+          <ul>
+            <li><strong>Unlimited Rows</strong>: No 25-row cap, no login wall, no watermark.</li>
+            <li><strong>Smart Detection</strong>: Finds standard <code>&lt;table&gt;</code>, ARIA <code>role="grid"</code> / <code>role="table"</code> (Ant Design, Element Plus, React grids), split header-body tables, and raw JSON pages.</li>
+            <li><strong>Hover-to-Highlight</strong>: Hover any detected table in the popup to visually outline it on the page.</li>
+            <li><strong>Excel-Safe UTF-8 BOM CSV &amp; TSV</strong>: Proper RFC 4180 escaping so CJK/UTF-8 characters open cleanly in Excel.</li>
+            <li><strong>Clean Markdown</strong>: Pipe-escaped tables ready for Notion, Obsidian, GitHub, and LLM prompts.</li>
+            <li><strong>Hidden DOM Stripping</strong>: Automatically removes <code>display:none</code>, <code>aria-hidden</code>, and screen-reader-only junk.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Power Workflow <span class="tag tag-pro">Pro &middot; One-Time License</span></h3>
+          <ul>
+            <li><strong>Native <code>.xlsx</code> with Merged Cells</strong>: Pure OOXML writer preserving <code>colspan</code> / <code>rowspan</code>, header styling, and text-protected long numeric IDs.</li>
+            <li><strong>Multi-Table Multi-Sheet</strong>: Bundle every table on a page into one Excel workbook (one sheet per table).</li>
+            <li><strong>SQL INSERT Generator</strong>: PostgreSQL, MySQL, and SQLite dialects with safe identifier quoting and value escaping.</li>
+            <li><strong>Nested JSON Flattening</strong>: Unwraps <code>data</code> / <code>items</code> / <code>results</code> envelopes into clean rectangular tables.</li>
+            <li><strong>100% Local PII Masking</strong>: One-click redaction of emails, phone numbers, IDs, and IPs before the file hits disk.</li>
+            <li><strong>Offline Ed25519 Verification</strong>: License key verifies cryptographically inside the browser — no license server call-home.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="playground">
+      <h2 class="section-title">Live Test Playground</h2>
+      <p class="section-sub">
+        Already loaded CleanTable? Click the extension icon right on this page to test all three notoriously tricky
+        table patterns below — merged cells + 18-digit IDs + hidden DOM noise, PII redaction, and an ARIA <code>role="grid"</code>.
+      </p>
+
+      <div class="playground-box">
+        <div class="playground-head">
+          <h3>1. Merged Cells, 18-Digit Order IDs &amp; Hidden Screen-Reader Noise</h3>
+          <span class="badge-pill">HTML &lt;table&gt; &middot; colspan / rowspan</span>
+        </div>
+        <p class="hint">
+          Includes <code>rowspan="2"</code>, <code>colspan="2"</code>, an 18-digit order number (which Excel normally turns into
+          <code>2.02612E+17</code>), CJK text, and an invisible <code>.sr-only</code> trap node that CleanTable automatically strips.
+        </p>
+        <div class="table-wrap">
+          <table class="demo-table" id="demo-merged-table">
+            <thead>
+              <tr>
+                <th rowspan="2">Region</th>
+                <th rowspan="2">Order ID (18-digit)</th>
+                <th colspan="2">Q4 Settlement</th>
+                <th rowspan="2">Notes</th>
+              </tr>
+              <tr>
+                <th>Gross (USD)</th>
+                <th>Net (USD)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td rowspan="2">APAC &middot; 亚太区</td>
+                <td class="mono">202612180000948271</td>
+                <td class="mono">14,250.00</td>
+                <td class="mono">13,680.00</td>
+                <td>Priority wire <span class="sr-only">HIDDEN_SORT_KEY_999</span></td>
+              </tr>
+              <tr>
+                <td class="mono">202612180000948272</td>
+                <td class="mono">8,910.50</td>
+                <td class="mono">8,554.08</td>
+                <td>Includes "quoted, comma" text</td>
+              </tr>
+              <tr>
+                <td>EMEA</td>
+                <td class="mono">202612180000948273</td>
+                <td class="mono">22,400.00</td>
+                <td class="mono">21,504.00</td>
+                <td>VAT verified | Pipe | Test</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="playground-box">
+        <div class="playground-head">
+          <h3>2. Customer Directory with PII (Test Local Redaction)</h3>
+          <span class="badge-pill">PII Masking Target</span>
+        </div>
+        <p class="hint">
+          Contains synthetic emails, phone numbers, and IPv4 addresses. Toggle <strong>PII Masking</strong> in CleanTable
+          to verify that sensitive fields are redacted locally before export.
+        </p>
+        <div class="table-wrap">
+          <table class="demo-table" id="demo-pii-table">
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Contact Email</th>
+                <th>Phone</th>
+                <th>Last Login IP</th>
+                <th>Plan</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Acme Robotics</td>
+                <td class="mono">ops.lead@acme-robotics.example</td>
+                <td class="mono">+1-415-555-0192</td>
+                <td class="mono">198.51.100.42</td>
+                <td>Enterprise</td>
+              </tr>
+              <tr>
+                <td>星海实验室</td>
+                <td class="mono">finance@xinghai-lab.example</td>
+                <td class="mono">13812345678</td>
+                <td class="mono">203.0.113.17</td>
+                <td>Team</td>
+              </tr>
+              <tr>
+                <td>Nordic Grid AB</td>
+                <td class="mono">billing@nordicgrid.example</td>
+                <td class="mono">+46-70-555-0148</td>
+                <td class="mono">192.0.2.88</td>
+                <td>Starter</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="playground-box">
+        <div class="playground-head">
+          <h3>3. Non-Table Enterprise ARIA Grid (<code>role="grid"</code>)</h3>
+          <span class="badge-pill">Zero &lt;table&gt; Tags</span>
+        </div>
+        <p class="hint">
+          Built purely with <code>&lt;div role="grid"&gt;</code>, <code>role="row"</code>, and <code>role="gridcell"</code>
+          — just like modern React, Ant Design, and Notion databases. CleanTable detects and exports it seamlessly.
+        </p>
+        <div class="table-wrap">
+          <div class="aria-grid" role="grid" aria-label="Deployment Pipeline Status">
+            <div class="aria-row" role="row" data-header="true">
+              <div class="aria-cell" role="columnheader">Service</div>
+              <div class="aria-cell" role="columnheader">Endpoint</div>
+              <div class="aria-cell" role="columnheader">P95 Latency</div>
+              <div class="aria-cell" role="columnheader">Status</div>
+            </div>
+            <div class="aria-row" role="row">
+              <div class="aria-cell" role="gridcell">plugin-intel-mcp</div>
+              <div class="aria-cell mono" role="gridcell">mcp.apify.com/wuzhu</div>
+              <div class="aria-cell mono" role="gridcell">480 ms</div>
+              <div class="aria-cell" role="gridcell">Healthy</div>
+            </div>
+            <div class="aria-row" role="row">
+              <div class="aria-cell" role="gridcell">kyb-resolver-mcp</div>
+              <div class="aria-cell mono" role="gridcell">api.gleif.org + sec.gov</div>
+              <div class="aria-cell mono" role="gridcell">1,120 ms</div>
+              <div class="aria-cell" role="gridcell">Healthy</div>
+            </div>
+            <div class="aria-row" role="row">
+              <div class="aria-cell" role="gridcell">cleantable-mv3</div>
+              <div class="aria-cell mono" role="gridcell">100% browser local</div>
+              <div class="aria-cell mono" role="gridcell">4 ms</div>
+              <div class="aria-cell" role="gridcell">Offline Ready</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2 class="section-title">Install &amp; Load Locally Today</h2>
+      <p class="section-sub">
+        Chrome Web Store and Microsoft Edge Add-ons submissions are in progress. Because CleanTable is open-source
+        with zero build step, you can inspect every line and load it in Chrome or Edge in 30 seconds:
+      </p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <strong>Clone or download repo</strong>
+          <p>Get <a href="https://github.com/wuzhu2026/cleantable-extension" target="_blank" rel="noopener">wuzhu2026/cleantable-extension</a> from GitHub.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <strong>Open Extensions</strong>
+          <p>Visit <code>chrome://extensions</code> or <code>edge://extensions</code> and enable <strong>Developer mode</strong>.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <strong>Load Unpacked</strong>
+          <p>Click <strong>Load unpacked</strong> and select the repository folder. No <code>npm install</code> needed.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <strong>Test right here</strong>
+          <p>Click the CleanTable toolbar icon on this page to export the three playground tables above.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <div>
+      Built by <a href="https://wuzhu2026.github.io/">Wuzhu (无住)</a> &middot; Pure local MV3 engineering.
+    </div>
+    <div>
+      <a href="./privacy.html">Privacy Policy</a> &middot;
+      <a href="https://github.com/wuzhu2026/cleantable-extension" target="_blank" rel="noopener">Source Code</a> &middot;
+      <a href="https://github.com/wuzhu2026/cleantable-extension/issues" target="_blank" rel="noopener">Support / Issues</a>
+    </div>
+  </footer>
+</body>
+</html>

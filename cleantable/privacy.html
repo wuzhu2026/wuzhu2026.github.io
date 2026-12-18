@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — CleanTable Browser Extension</title>
+  <meta name="description" content="CleanTable processes all tables, JSON data, PII redaction, and Pro license verification 100% locally inside your browser with zero data collection.">
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #151e2b;
+      --border: #233044;
+      --text: #e6edf5;
+      --muted: #93a4bc;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text);
+      line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 48px 24px 72px; }
+    .back { display: inline-block; margin-bottom: 24px; font-size: 14px; color: var(--muted); }
+    h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    .summary {
+      background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.3);
+      border-radius: 12px; padding: 18px 20px; margin-bottom: 32px;
+    }
+    .summary strong { color: var(--green); }
+    h2 { margin: 32px 0 10px; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    p, li { color: #cbd5e1; }
+    code {
+      font-family: var(--mono); font-size: 13px; background: var(--card);
+      padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--text);
+    }
+    table {
+      width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #182232; color: var(--text); }
+    tr:last-child td { border-bottom: none; }
+    footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="back" href="./">&larr; Back to CleanTable</a>
+    <h1>Privacy Policy</h1>
+    <div class="meta">Effective Date: December 18, 2026 &middot; Applies to CleanTable (Chrome &amp; Edge Manifest V3 Extension)</div>
+
+    <div class="summary">
+      <strong>Short Version:</strong> CleanTable collects <strong>zero</strong> personal data, makes <strong>zero</strong> network requests,
+      and runs <strong>100% locally</strong> inside your browser. Your tables, JSON documents, exported files, and license keys never leave your device.
+    </div>
+
+    <h2>1. Data Collection &amp; Transmission</h2>
+    <p>CleanTable does <strong>not</strong> collect, transmit, store remotely, sell, or share any of the following:</p>
+    <ul>
+      <li>Webpage content, extracted tables, JSON payloads, or exported files;</li>
+      <li>Browsing history, URLs visited, cookies, or authentication tokens;</li>
+      <li>Usage analytics, telemetry, crash reports, IP addresses, or device identifiers.</li>
+    </ul>
+    <p>
+      The extension contains no third-party SDKs, no remote scripts, no external CDNs, and no tracking pixels.
+      All parsing, formatting (CSV, TSV, Markdown, native <code>.xlsx</code>, SQL), PII masking, and Pro Ed25519
+      signature verification execute strictly in local browser memory.
+    </p>
+
+    <h2>2. Browser Permissions Explained</h2>
+    <p>CleanTable requests only the minimum Manifest V3 permissions required to function:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Permission</th>
+          <th>Why It Is Needed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>activeTab</code></td>
+          <td>Grants temporary, read-only access solely to the active tab <em>only after you click</em> the CleanTable icon. We never request broad <code>&lt;all_urls&gt;</code> host permissions.</td>
+        </tr>
+        <tr>
+          <td><code>scripting</code></td>
+          <td>Injects the bundled local DOM scanner (<code>src/content/scanner.js</code>) into the active tab when invoked. No remote code is ever fetched or executed.</td>
+        </tr>
+        <tr>
+          <td><code>storage</code></td>
+          <td>Saves your local export preferences (format, delimiter, PII redaction toggles, language) and optional offline Pro license string in <code>chrome.storage.local</code> on your device.</td>
+        </tr>
+        <tr>
+          <td><code>downloads</code></td>
+          <td>Saves locally generated export files via in-memory Blob URLs directly to your Downloads folder.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Local PII Masking</h2>
+    <p>
+      When enabled, CleanTable's PII redaction engine (for emails, phone numbers, ID numbers, and IP addresses) runs
+      synchronously in your browser before generating the output file. Raw unredacted values are never sent to any external server.
+    </p>
+
+    <h2>4. Offline Pro License Verification</h2>
+    <p>
+      Pro licenses are verified locally using the Web Crypto API (<code>Ed25519</code> public-key signature verification)
+      against a public key bundled inside the extension. No license activation request is sent over the network.
+    </p>
+
+    <h2>5. Open Source Verification &amp; Contact</h2>
+    <p>
+      CleanTable's complete source code is publicly auditable at
+      <a href="https://github.com/wuzhu2026/cleantable-extension" target="_blank" rel="noopener">github.com/wuzhu2026/cleantable-extension</a>.
+    </p>
+    <p>
+      For privacy questions or security reports, open an issue on GitHub or email
+      <a href="mailto:wuzhu2026@gmail.com">wuzhu2026@gmail.com</a>.
+    </p>
+
+    <footer>
+      CleanTable &middot; Published by Wuzhu (<a href="https://wuzhu2026.github.io/">wuzhu2026.github.io</a>)
+    </footer>
+  </main>
+</body>
+</html>
