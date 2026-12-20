@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./styles/main.css">
   <style>
     .mcp-hero{padding:64px 0 38px;display:grid;grid-template-columns:1.35fr .65fr;gap:36px;align-items:end}
-    .mcp-hero>div,.mcp-card,.snippet-box{min-width:0}
+    .mcp-hero>div,.mcp-card,.snippet-box>div{min-width:0}
     .mcp-hero h1{font-size:clamp(32px,5vw,58px);line-height:1.06;margin:14px 0 18px;letter-spacing:-.04em}
     .mcp-hero p{color:var(--muted);font-size:15.5px;max-width:680px;margin:0;line-height:1.68}
     .mcp-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
@@ -23,6 +23,10 @@
     .mcp-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
     .mcp-points{margin:0;padding-left:18px;color:#c9d1d9;font-size:13.5px;line-height:1.72}
     .mcp-code{margin:0;padding:12px 14px;background:#0d1117;border:1px solid var(--line);border-radius:3px;font:12px/1.55 var(--mono);color:#9cdcfe;overflow-x:auto;white-space:pre}
+    .mcp-card .mcp-code{white-space:normal;overflow-wrap:anywhere}
+    .mcp-code dt{color:var(--cyan)}
+    .mcp-code dd{margin:0}
+    .mcp-code dd+dt{margin-top:8px}
     .mcp-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:6px}
     .mcp-actions .btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:9px 14px;cursor:pointer}
     .mcp-actions .btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
@@ -69,6 +73,7 @@
         <h1>Zero-Browser B2B<br><span style="color:var(--cyan)">MCP Data Pipelines</span></h1>
         <p>Four production, official-registry MCP Actors built with zero headless browsers, 256 MB lightweight containers, strict rate limits, and transparent Pay-Per-Event pricing. Filtered noise and zero-match runs are never charged.</p>
         <div class="mcp-badges">
+          <span class="mcp-badge">LISTED IN OFFICIAL MCP REGISTRY</span>
           <span class="mcp-badge">ZERO BROWSER · 256 MB</span>
           <span class="mcp-badge">OFFICIAL PUBLIC APIS ONLY</span>
           <span class="mcp-badge">PAY-PER-EVENT · $0 ON EMPTY</span>
@@ -103,10 +108,16 @@
             <li>Optional Atlassian detail enrichment for vendor support and acquisition signals.</li>
             <li>Events: <code>plugin-record</code> ($0.002) &amp; <code>plugin-record-enriched</code> ($0.005).</li>
           </ul>
-          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/plugin-marketplace-intel-mcp</pre>
+          <dl class="mcp-code">
+            <dt>Official MCP Registry ID</dt>
+            <dd>io.github.wuzhu2026/plugin-marketplace-intel-mcp</dd>
+            <dt>Streamable HTTP endpoint</dt>
+            <dd>https://mcp.apify.com/?actors=wuzhu/plugin-marketplace-intel-mcp</dd>
+          </dl>
           <div class="mcp-actions">
             <a class="btn" href="https://apify.com/wuzhu/plugin-marketplace-intel-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
             <a class="btn ghost" href="https://github.com/wuzhu2026/plugin-marketplace-intel-mcp" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn ghost" href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.wuzhu2026/plugin-marketplace-intel-mcp" target="_blank" rel="noopener">Registry API ↗</a>
             <button class="btn ghost copy-btn" data-actor="wuzhu/plugin-marketplace-intel-mcp">Copy MCP JSON</button>
           </div>
         </article>
@@ -123,10 +134,16 @@
             <li>Deterministic OFAC SDN fuzzy &amp; exact sanctions screening with structured risk flags.</li>
             <li>Event: <code>entity-verified</code> ($0.015); unresolved empty queries are never charged.</li>
           </ul>
-          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/global-kyb-entity-resolver-mcp</pre>
+          <dl class="mcp-code">
+            <dt>Official MCP Registry ID</dt>
+            <dd>io.github.wuzhu2026/global-kyb-entity-resolver-mcp</dd>
+            <dt>Streamable HTTP endpoint</dt>
+            <dd>https://mcp.apify.com/?actors=wuzhu/global-kyb-entity-resolver-mcp</dd>
+          </dl>
           <div class="mcp-actions">
             <a class="btn" href="https://apify.com/wuzhu/global-kyb-entity-resolver-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
             <a class="btn ghost" href="https://github.com/wuzhu2026/global-kyb-entity-resolver-mcp" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn ghost" href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.wuzhu2026/global-kyb-entity-resolver-mcp" target="_blank" rel="noopener">Registry API ↗</a>
             <button class="btn ghost copy-btn" data-actor="wuzhu/global-kyb-entity-resolver-mcp">Copy MCP JSON</button>
           </div>
         </article>
@@ -143,10 +160,16 @@
             <li>Extracts CEO/Executive roster, reported sales, first-sale date, and official filing URLs.</li>
             <li>Event: <code>startup-funding-lead</code> ($0.008); filtered funds are never charged.</li>
           </ul>
-          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/sec-form-d-startup-funding-mcp</pre>
+          <dl class="mcp-code">
+            <dt>Official MCP Registry ID</dt>
+            <dd>io.github.wuzhu2026/sec-form-d-startup-funding-mcp</dd>
+            <dt>Streamable HTTP endpoint</dt>
+            <dd>https://mcp.apify.com/?actors=wuzhu/sec-form-d-startup-funding-mcp</dd>
+          </dl>
           <div class="mcp-actions">
             <a class="btn" href="https://apify.com/wuzhu/sec-form-d-startup-funding-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
             <a class="btn ghost" href="https://github.com/wuzhu2026/sec-form-d-startup-funding-mcp" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn ghost" href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.wuzhu2026/sec-form-d-startup-funding-mcp" target="_blank" rel="noopener">Registry API ↗</a>
             <button class="btn ghost copy-btn" data-actor="wuzhu/sec-form-d-startup-funding-mcp">Copy MCP JSON</button>
           </div>
         </article>
@@ -163,10 +186,16 @@
             <li>Normalizes UK &amp; EU active public tenders with CPV codes, deadlines, and USD estimates.</li>
             <li>Event: <code>procurement-opportunity</code> ($0.008); zero-match runs cost $0.</li>
           </ul>
-          <pre class="mcp-code">https://mcp.apify.com/?actors=wuzhu/govcon-recompete-procurement-mcp</pre>
+          <dl class="mcp-code">
+            <dt>Official MCP Registry ID</dt>
+            <dd>io.github.wuzhu2026/govcon-recompete-procurement-mcp</dd>
+            <dt>Streamable HTTP endpoint</dt>
+            <dd>https://mcp.apify.com/?actors=wuzhu/govcon-recompete-procurement-mcp</dd>
+          </dl>
           <div class="mcp-actions">
             <a class="btn" href="https://apify.com/wuzhu/govcon-recompete-procurement-mcp" target="_blank" rel="noopener">Open on Apify Store ↗</a>
             <a class="btn ghost" href="https://github.com/wuzhu2026/govcon-recompete-procurement-mcp" target="_blank" rel="noopener">GitHub</a>
+            <a class="btn ghost" href="https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.wuzhu2026/govcon-recompete-procurement-mcp" target="_blank" rel="noopener">Registry API ↗</a>
             <button class="btn ghost copy-btn" data-actor="wuzhu/govcon-recompete-procurement-mcp">Copy MCP JSON</button>
           </div>
         </article>
