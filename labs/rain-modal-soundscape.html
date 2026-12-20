@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>雨落四材质 · 纯物理模态声景 | 无住实验室</title>
+  <style>
+    :root {
+      --bg: #0b1116;
+      --bg-panel: rgba(13, 21, 28, 0.78);
+      --border: rgba(154, 198, 206, 0.18);
+      --text: #e6eff2;
+      --muted: #8ea3ae;
+      --celadon: #7ec4cf;
+      --celadon-dim: rgba(126, 196, 207, 0.22);
+      --amber: #e2b872;
+      --jade: #6eb59b;
+      --slate: #94a9b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .brand {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 12px 16px;
+      max-width: 420px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .back-link {
+      color: var(--celadon);
+      text-decoration: none;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+
+    .back-link:hover {
+      background: var(--celadon-dim);
+    }
+
+    h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .spectrum-card {
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 10px 12px;
+      width: 300px;
+    }
+
+    .spectrum-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .spectrum-head strong {
+      color: var(--celadon);
+      font-weight: 500;
+    }
+
+    #spectrumCanvas {
+      width: 100%;
+      height: 64px;
+      display: block;
+      border-radius: 8px;
+      background: rgba(5, 10, 14, 0.72);
+    }
+
+    .physics-formula {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      width: min(920px, calc(100vw - 28px));
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .dock-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .materials {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mat-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mat-btn:hover {
+      color: var(--text);
+      border-color: rgba(126, 196, 207, 0.45);
+    }
+
+    .mat-btn.active {
+      color: #091318;
+      background: var(--celadon);
+      border-color: var(--celadon);
+      font-weight: 600;
+    }
+
+    .play-btn {
+      appearance: none;
+      border: 1px solid var(--celadon);
+      background: rgba(126, 196, 207, 0.14);
+      color: var(--celadon);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-width: 124px;
+    }
+
+    .play-btn:hover {
+      background: rgba(126, 196, 207, 0.24);
+    }
+
+    .play-btn.running {
+      background: var(--celadon);
+      color: #081217;
+    }
+
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .slider-label span:last-child {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--celadon);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .hint-pill {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: rgba(9, 16, 22, 0.72);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+      transition: opacity 0.45s ease;
+      z-index: 8;
+      text-align: center;
+    }
+
+    .hint-pill.hidden {
+      opacity: 0;
+    }
+
+    @media (max-width: 760px) {
+      .spectrum-card { display: none; }
+      .sliders { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .brand { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-row">
+        <a class="back-link" href="../index.html">← 返回实验室</a>
+        <h1>雨落四材质 · 纯物理模态声景</h1>
+      </div>
+      <p class="subtitle">
+        零音频采样文件。每滴雨均由 Web Audio 实时求解：铁皮薄板非谐模态、玻璃高频脉冲、芭蕉叶高阻尼膜振与水洼 Minnaert 气泡上扫方程。点击或拖曳画布可亲手落雨。
+      </p>
+    </div>
+
+    <div class="spectrum-card">
+      <div class="spectrum-head">
+        <span>实时声学频谱 (FFT)</span>
+        <strong id="dropRateText">0 滴/秒</strong>
+      </div>
+      <canvas id="spectrumCanvas" width="244" height="64"></canvas>
+      <div class="physics-formula" id="formulaText">f_mn = f0 * (m^2 + n^2) | 等待落雨</div>
+    </div>
+  </div>
+
+  <div class="hint-pill" id="hintPill">点击「开始听雨」或轻触画布任意处落下一滴雨</div>
+
+  <div class="dock">
+    <div class="dock-top">
+      <div class="materials" role="tablist" aria-label="材质选择">
+        <button class="mat-btn active" data-mat="eaves">檐下混景</button>
+        <button class="mat-btn" data-mat="tin">铁皮棚</button>
+        <button class="mat-btn" data-mat="glass">玻璃窗</button>
+        <button class="mat-btn" data-mat="leaf">芭蕉叶</button>
+        <button class="mat-btn" data-mat="puddle">青石水洼</button>
+      </div>
+      <button class="play-btn" id="playBtn">开始听雨</button>
+    </div>
+
+    <div class="sliders">
+      <div class="slider-item">
+        <div class="slider-label">
+          <span>雨势密度</span>
+          <span id="intensityVal">中雨 · 14/s</span>
+        </div>
+        <input id="intensitySlider" type="range" min="0" max="45" step="1" value="14" />
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-label">
+          <span>雨滴粒径</span>
+          <span id="sizeVal">1.8 mm</span>
+        </div>
+        <input id="sizeSlider" type="range" min="0.8" max="3.2" step="0.1" value="1.8" />
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-label">
+          <span>风声底噪</span>
+          <span id="windVal">28%</span>
+        </div>
+        <input id="windSlider" type="range" min="0" max="100" step="1" value="28" />
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-label">
+          <span>屋檐混响</span>
+          <span id="reverbVal">38%</span>
+        </div>
+        <input id="reverbSlider" type="range" min="0" max="85" step="1" value="38" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const ctx = stage.getContext('2d');
+      const specCanvas = document.getElementById('spectrumCanvas');
+      const specCtx = specCanvas.getContext('2d');
+      const playBtn = document.getElementById('playBtn');
+      const hintPill = document.getElementById('hintPill');
+      const formulaText = document.getElementById('formulaText');
+      const dropRateText = document.getElementById('dropRateText');
+
+      const intensitySlider = document.getElementById('intensitySlider');
+      const sizeSlider = document.getElementById('sizeSlider');
+      const windSlider = document.getElementById('windSlider');
+      const reverbSlider = document.getElementById('reverbSlider');
+
+      const intensityVal = document.getElementById('intensityVal');
+      const sizeVal = document.getElementById('sizeVal');
+      const windVal = document.getElementById('windVal');
+      const reverbVal = document.getElementById('reverbVal');
+
+      const MAT_META = {
+        eaves: {
+          name: '檐下混景',
+          formula: '铁皮 · 玻璃 · 芭蕉 · 水洼 四区实时合成',
+          accent: '#7ec4cf'
+        },
+        tin: {
+          name: '铁皮棚',
+          formula: 'Kirchhoff 薄板非谐模态 [1, 1.59, 2.14, 2.65, 3.16]',
+          accent: '#8ab4c9'
+        },
+        glass: {
+          name: '玻璃窗',
+          formula: '高频窄带模态 Q=28~55 + 1.5ms 瞬态脉冲 + 滑落水痕',
+          accent: '#a9d6e5'
+        },
+        leaf: {
+          name: '芭蕉叶',
+          formula: '高阻尼有机膜 Q=3.5~6.0 | f0=170~360Hz 快速耗散',
+          accent: '#6eb59b'
+        },
+        puddle: {
+          name: '青石水洼',
+          formula: 'Minnaert 气泡共振 f0=(1/2piR)*sqrt(3*gamma*P0/rho) ↑chirp',
+          accent: '#62b6cb'
+        }
+      };
+
+      const state = {
+        material: 'eaves',
+        running: false,
+        intensity: 14,
+        meanSize: 1.8,
+        wind: 0.28,
+        reverb: 0.38,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        drops: [],
+        streaks: [],
+        leafFlex: 0,
+        recentDropTimestamps: []
+      };
+
+      // Audio graph handles
+      let audioCtx = null;
+      let masterGain = null;
+      let dryGain = null;
+      let wetGain = null;
+      let convolver = null;
+      let analyser = null;
+      let noiseBuffer = null;
+      let windGain = null;
+      let windFilter = null;
+      let activeVoices = 0;
+      const MAX_VOICES = 28;
+
+      function resize() {
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        stage.width = Math.floor(state.width * state.dpr);
+        stage.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function createImpulseResponse(ac, duration = 1.65, decay = 2.8) {
+        const length = Math.floor(ac.sampleRate * duration);
+        const ir = ac.createBuffer(2, length, ac.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = ir.getChannelData(ch);
+          let lp = 0;
+          for (let i = 0; i < length; i++) {
+            const t = i / length;
+            const env = Math.pow(1 - t, decay);
+            const white = Math.random() * 2 - 1;
+            // Air absorption: lowpass tail over time
+            lp = lp * (0.72 + 0.22 * t) + white * (0.28 - 0.22 * t);
+            // Early roof reflections
+            const early = (i === Math.floor(ac.sampleRate * 0.017) || i === Math.floor(ac.sampleRate * 0.031)) ? 0.35 : 0;
+            data[i] = lp * env * 0.65 + early;
+          }
+        }
+        return ir;
+      }
+
+      function createNoiseBuffer(ac, seconds = 2.0) {
+        const len = Math.floor(ac.sampleRate * seconds);
+        const buf = ac.createBuffer(1, len, ac.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          ch[i] = Math.random() * 2 - 1;
+        }
+        return buf;
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.85;
+
+          const limiter = audioCtx.createDynamicsCompressor();
+          limiter.threshold.value = -10;
+          limiter.knee.value = 18;
+          limiter.ratio.value = 6;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.14;
+
+          dryGain = audioCtx.createGain();
+          wetGain = audioCtx.createGain();
+          dryGain.gain.value = 1 - state.reverb * 0.4;
+          wetGain.gain.value = state.reverb;
+
+          convolver = audioCtx.createConvolver();
+          convolver.buffer = createImpulseResponse(audioCtx);
+
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          analyser.smoothingTimeConstant = 0.72;
+
+          dryGain.connect(limiter);
+          convolver.connect(wetGain);
+          wetGain.connect(limiter);
+          limiter.connect(masterGain);
+          masterGain.connect(analyser);
+          analyser.connect(audioCtx.destination);
+
+          noiseBuffer = createNoiseBuffer(audioCtx, 2.5);
+
+          // Continuous distant rain/wind ambient bed (pink-ish filtered noise)
+          const windSrc = audioCtx.createBufferSource();
+          windSrc.buffer = noiseBuffer;
+          windSrc.loop = true;
+
+          windFilter = audioCtx.createBiquadFilter();
+          windFilter.type = 'bandpass';
+          windFilter.frequency.value = 520;
+          windFilter.Q.value = 0.65;
+
+          windGain = audioCtx.createGain();
+          windGain.gain.value = 0.0001;
+
+          windSrc.connect(windFilter);
+          windFilter.connect(windGain);
+          windGain.connect(dryGain);
+          windGain.connect(convolver);
+          windSrc.start();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        updateAmbientBed();
+      }
+
+      function updateAmbientBed() {
+        if (!audioCtx || !windGain) return;
+        const now = audioCtx.currentTime;
+        const rainFactor = Math.min(1, state.intensity / 32);
+        const target = state.running ? (state.wind * 0.09 + rainFactor * 0.035) : 0.0001;
+        windGain.gain.setTargetAtTime(Math.max(0.0001, target), now, 0.35);
+        const freq = state.material === 'leaf' ? 680 : state.material === 'tin' ? 420 : 540;
+        windFilter.frequency.setTargetAtTime(freq + state.wind * 320, now, 0.4);
+      }
+
+      function resolveMaterialAt(normX) {
+        if (state.material !== 'eaves') return state.material;
+        if (normX < 0.25) return 'tin';
+        if (normX < 0.50) return 'glass';
+        if (normX < 0.75) return 'leaf';
+        return 'puddle';
+      }
+
+      // --- Physical Modal Synthesis Engines ---
+
+      function synthTinDrop(now, panNode, radiusMm, normX, normY) {
+        // Kirchhoff thin metal plate non-harmonic modes
+        const baseFreq = (195 + (1 - radiusMm / 3.4) * 145) * (0.92 + Math.random() * 0.16);
+        const ratios = [1.0, 1.59, 2.14, 2.65, 3.16, 3.89];
+        const energy = Math.min(1, Math.pow(radiusMm / 2.2, 1.65) * 0.32);
+
+        // Short metallic impact transient
+        const imp = audioCtx.createBufferSource();
+        imp.buffer = noiseBuffer;
+        const impHp = audioCtx.createBiquadFilter();
+        impHp.type = 'bandpass';
+        impHp.frequency.value = 2600 + Math.random() * 1400;
+        impHp.Q.value = 1.8;
+        const impGain = audioCtx.createGain();
+        impGain.gain.setValueAtTime(energy * 0.42, now);
+        impGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.007);
+        imp.connect(impHp);
+        impHp.connect(impGain);
+        impGain.connect(panNode);
+        imp.start(now, Math.random() * 1.5, 0.01);
+
+        // Modal bank modulated by strike coordinates sin(m*pi*x)*sin(n*pi*y)
+        ratios.forEach((ratio, idx) => {
+          const m = idx + 1;
+          const n = (idx % 3) + 1;
+          const spatialWeight = Math.max(0.18, Math.abs(Math.sin(m * Math.PI * normX) * Math.sin(n * Math.PI * normY)));
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * ratio, now);
+          // Slight pitch drop on thin sheet deflection
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * ratio * 0.988, now + 0.09);
+
+          const g = audioCtx.createGain();
+          const amp = (energy * 0.22 * spatialWeight) / (1 + idx * 0.52);
+          const decay = Math.max(0.045, (0.28 - idx * 0.036) * (0.85 + radiusMm * 0.12));
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.0018);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+
+          osc.connect(g);
+          g.connect(panNode);
+          osc.start(now);
+          osc.stop(now + decay + 0.01);
+        });
+      }
+
+      function synthGlassDrop(now, panNode, radiusMm, normX, normY) {
+        // High-stiffness glass pane: sharp transient + crisp high-Q modes
+        const baseFreq = (740 + (1 - radiusMm / 3.4) * 520) * (0.94 + Math.random() * 0.12);
+        const ratios = [1.0, 1.48, 2.31, 3.12];
+        const energy = Math.min(0.85, Math.pow(radiusMm / 2.2, 1.5) * 0.24);
+
+        const click = audioCtx.createBufferSource();
+        click.buffer = noiseBuffer;
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 3400 + Math.random() * 2200;
+        bp.Q.value = 3.2;
+        const cg = audioCtx.createGain();
+        cg.gain.setValueAtTime(energy * 0.55, now);
+        cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.004);
+        click.connect(bp);
+        bp.connect(cg);
+        cg.connect(panNode);
+        click.start(now, Math.random() * 1.5, 0.008);
+
+        ratios.forEach((ratio, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * ratio, now);
+          const g = audioCtx.createGain();
+          const amp = (energy * 0.16) / (1 + idx * 0.7);
+          const decay = 0.055 + (3 - idx) * 0.014;
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.001);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+          osc.connect(g);
+          g.connect(panNode);
+          osc.start(now);
+          osc.stop(now + decay + 0.01);
+        });
+      }
+
+      function synthLeafDrop(now, panNode, radiusMm) {
+        // Soft damped organic membrane: filtered noise thump + low-Q body resonance
+        const energy = Math.min(0.9, Math.pow(radiusMm / 2.1, 1.45) * 0.34);
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuffer;
+
+        const body = audioCtx.createBiquadFilter();
+        body.type = 'bandpass';
+        const f0 = 210 + (3.2 - radiusMm) * 65 + Math.random() * 55;
+        body.frequency.setValueAtTime(f0 * 1.25, now);
+        body.frequency.exponentialRampToValueAtTime(f0 * 0.72, now + 0.045);
+        body.Q.value = 4.2;
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(energy * 0.75, now + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+
+        src.connect(body);
+        body.connect(g);
+        g.connect(panNode);
+        src.start(now, Math.random() * 1.5, 0.07);
+
+        // Subtle leaf rustle overtone
+        const rustle = audioCtx.createBufferSource();
+        rustle.buffer = noiseBuffer;
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'bandpass';
+        hp.frequency.value = 1800 + Math.random() * 900;
+        hp.Q.value = 1.1;
+        const rg = audioCtx.createGain();
+        rg.gain.setValueAtTime(energy * 0.14, now);
+        rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+        rustle.connect(hp);
+        hp.connect(rg);
+        rg.connect(panNode);
+        rustle.start(now, Math.random() * 1.5, 0.03);
+
+        state.leafFlex = Math.min(1, state.leafFlex + radiusMm * 0.16);
+      }
+
+      function synthPuddleDrop(now, panNode, radiusMm) {
+        // Real water droplet acoustics: splash transient + Minnaert bubble upward frequency chirp!
+        const energy = Math.min(0.95, Math.pow(radiusMm / 2.2, 1.45) * 0.28);
+
+        // 1. Surface impact splash
+        const splash = audioCtx.createBufferSource();
+        splash.buffer = noiseBuffer;
+        const spFilter = audioCtx.createBiquadFilter();
+        spFilter.type = 'bandpass';
+        spFilter.frequency.value = 2100 + Math.random() * 1500;
+        spFilter.Q.value = 1.4;
+        const spGain = audioCtx.createGain();
+        spGain.gain.setValueAtTime(energy * 0.26, now);
+        spGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.012);
+        splash.connect(spFilter);
+        spFilter.connect(spGain);
+        spGain.connect(panNode);
+        splash.start(now, Math.random() * 1.5, 0.016);
+
+        // 2. Minnaert entrained air bubble (f0 ~ 3.26 / R_mm kHz)
+        // Larger drops entrain slightly larger bubbles -> lower pitch, delayed by 4~9ms
+        const bubbleDelay = 0.004 + Math.random() * 0.006;
+        const bubbleRadiusMm = Math.max(0.55, radiusMm * (0.42 + Math.random() * 0.35));
+        const fStart = Math.min(3400, Math.max(520, (3260 / bubbleRadiusMm) * 0.42));
+        const fEnd = fStart * (1.28 + Math.random() * 0.18);
+        const dur = 0.024 + (bubbleRadiusMm * 0.008);
+
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(fStart, now + bubbleDelay);
+        osc.frequency.exponentialRampToValueAtTime(fEnd, now + bubbleDelay + dur);
+
+        const bg = audioCtx.createGain();
+        bg.gain.setValueAtTime(0.0001, now + bubbleDelay);
+        bg.gain.linearRampToValueAtTime(energy * 0.48, now + bubbleDelay + 0.0025);
+        bg.gain.exponentialRampToValueAtTime(0.0001, now + bubbleDelay + dur);
+
+        osc.connect(bg);
+        bg.connect(panNode);
+        osc.start(now + bubbleDelay);
+        osc.stop(now + bubbleDelay + dur + 0.01);
+      }
+
+      function triggerDrop(x, y, customRadius = null, isManual = false) {
+        const normX = Math.max(0.02, Math.min(0.98, x / state.width));
+        const normY = Math.max(0.02, Math.min(0.98, y / state.height));
+        const mat = resolveMaterialAt(normX);
+        const radius = customRadius || Math.max(0.75, Math.min(3.5, state.meanSize * (0.62 + Math.random() * 0.78)));
+
+        // Visual ripple
+        state.drops.push({
+          x,
+          y,
+          mat,
+          radius,
+          age: 0,
+          maxAge: mat === 'puddle' ? 1.45 : mat === 'tin' ? 0.72 : mat === 'glass' ? 0.9 : 0.62,
+          maxR: (mat === 'puddle' ? 54 : mat === 'tin' ? 36 : 28) * (0.65 + radius * 0.32),
+          manual: isManual
+        });
+
+        // Glass sliding raindrop streak
+        if (mat === 'glass' && (radius > 1.75 || isManual) && state.streaks.length < 36) {
+          state.streaks.push({
+            x,
+            y,
+            vy: 18 + radius * 16,
+            len: 0,
+            maxLen: 48 + Math.random() * 110,
+            alpha: 0.55,
+            r: 1.5 + radius * 0.65
+          });
+        }
+
+        const nowMs = performance.now();
+        state.recentDropTimestamps.push(nowMs);
+
+        // Audio synthesis
+        if (audioCtx && audioCtx.state === 'running' && activeVoices < MAX_VOICES) {
+          activeVoices++;
+          const now = audioCtx.currentTime;
+          const pan = audioCtx.createStereoPanner();
+          pan.pan.value = (normX * 2 - 1) * 0.82;
+          pan.connect(dryGain);
+          pan.connect(convolver);
+
+          if (mat === 'tin') synthTinDrop(now, pan, radius, normX, normY);
+          else if (mat === 'glass') synthGlassDrop(now, pan, radius, normX, normY);
+          else if (mat === 'leaf') synthLeafDrop(now, pan, radius);
+          else synthPuddleDrop(now, pan, radius);
+
+          setTimeout(() => {
+            activeVoices = Math.max(0, activeVoices - 1);
+          }, 260);
+        }
+      }
+
+      // --- Visual Surface Rendering ---
+
+      function drawBackgroundSurface(t) {
+        const w = state.width;
+        const h = state.height;
+
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#091016');
+        grad.addColorStop(1, '#0e1820');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.material === 'eaves') {
+          const cols = [
+            { label: '铁皮棚 · 非谐薄板', color: 'rgba(138, 180, 201, 0.05)' },
+            { label: '玻璃窗 · 高频脉冲', color: 'rgba(169, 214, 229, 0.04)' },
+            { label: '芭蕉叶 · 高阻尼膜', color: 'rgba(110, 181, 155, 0.05)' },
+            { label: '青石水洼 · 气泡上扫', color: 'rgba(98, 182, 203, 0.06)' }
+          ];
+          const colW = w / 4;
+          cols.forEach((c, i) => {
+            ctx.fillStyle = c.color;
+            ctx.fillRect(i * colW, 0, colW, h);
+            if (i > 0) {
+              ctx.strokeStyle = 'rgba(154, 198, 206, 0.12)';
+              ctx.setLineDash([4, 6]);
+              ctx.beginPath();
+              ctx.moveTo(i * colW, 0);
+              ctx.lineTo(i * colW, h);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+            ctx.fillStyle = 'rgba(190, 215, 224, 0.36)';
+            ctx.font = '12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(c.label, i * colW + colW * 0.5, h - 146);
+          });
+          ctx.textAlign = 'left';
+        } else if (state.material === 'tin') {
+          // Corrugated tin roof ribs
+          const step = 36;
+          for (let x = 0; x < w; x += step) {
+            const g = ctx.createLinearGradient(x, 0, x + step, 0);
+            g.addColorStop(0, 'rgba(138, 180, 201, 0.02)');
+            g.addColorStop(0.5, 'rgba(138, 180, 201, 0.08)');
+            g.addColorStop(1, 'rgba(138, 180, 201, 0.015)');
+            ctx.fillStyle = g;
+            ctx.fillRect(x, 0, step, h);
+          }
+        } else if (state.material === 'glass') {
+          // Subtle misty window mullions
+          ctx.strokeStyle = 'rgba(169, 214, 229, 0.08)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5, 0);
+          ctx.lineTo(w * 0.5, h);
+          ctx.moveTo(0, h * 0.48);
+          ctx.lineTo(w, h * 0.48);
+          ctx.stroke();
+        } else if (state.material === 'leaf') {
+          // Stylized banana leaf veins with subtle flex
+          const flex = Math.sin(t * 9) * state.leafFlex * 6;
+          ctx.save();
+          ctx.translate(0, flex);
+          ctx.strokeStyle = 'rgba(110, 181, 155, 0.18)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(0, h * 0.56);
+          ctx.quadraticCurveTo(w * 0.5, h * 0.46, w, h * 0.52);
+          ctx.stroke();
+
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(110, 181, 155, 0.09)';
+          for (let x = 40; x < w; x += 44) {
+            ctx.beginPath();
+            ctx.moveTo(x, h * 0.52);
+            ctx.lineTo(x + 75, 0);
+            ctx.moveTo(x, h * 0.52);
+            ctx.lineTo(x + 65, h);
+            ctx.stroke();
+          }
+          ctx.restore();
+          state.leafFlex *= 0.92;
+        } else if (state.material === 'puddle') {
+          // Bluestone grid + calm reflective sheen
+          ctx.strokeStyle = 'rgba(98, 182, 203, 0.07)';
+          ctx.lineWidth = 1;
+          const tile = 92;
+          for (let x = 0; x < w; x += tile) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          for (let y = 0; y < h; y += tile) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawDropsAndStreaks(dt) {
+        // Glass streaks
+        for (let i = state.streaks.length - 1; i >= 0; i--) {
+          const s = state.streaks[i];
+          s.y += s.vy * dt;
+          s.len = Math.min(s.maxLen, s.len + s.vy * dt * 0.8);
+          s.alpha -= dt * 0.14;
+          if (s.alpha <= 0 || s.y > state.height + 40) {
+            state.streaks.splice(i, 1);
+            continue;
+          }
+          const g = ctx.createLinearGradient(s.x, s.y - s.len, s.x, s.y);
+          g.addColorStop(0, 'rgba(186, 228, 240, 0)');
+          g.addColorStop(1, `rgba(186, 228, 240, ${s.alpha.toFixed(3)})`);
+          ctx.strokeStyle = g;
+          ctx.lineWidth = s.r * 0.9;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y - s.len);
+          ctx.lineTo(s.x, s.y);
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(215, 242, 250, ${(s.alpha * 1.2).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Ripples / impacts
+        for (let i = state.drops.length - 1; i >= 0; i--) {
+          const d = state.drops[i];
+          d.age += dt;
+          if (d.age >= d.maxAge) {
+            state.drops.splice(i, 1);
+            continue;
+          }
+          const p = d.age / d.maxAge;
+          const ease = 1 - Math.pow(1 - p, 2.4);
+          const r = 2 + d.maxR * ease;
+          const alpha = (1 - p) * (d.manual ? 0.9 : 0.65);
+
+          const color =
+            d.mat === 'tin' ? `rgba(162, 206, 228, ${alpha})` :
+            d.mat === 'glass' ? `rgba(205, 238, 248, ${alpha})` :
+            d.mat === 'leaf' ? `rgba(116, 204, 170, ${alpha})` :
+            `rgba(104, 205, 224, ${alpha})`;
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = d.mat === 'tin' ? 1.8 * (1 - p) + 0.4 : 1.3;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (d.mat === 'puddle' && p > 0.14) {
+            const r2 = r * 0.56;
+            ctx.strokeStyle = `rgba(126, 216, 232, ${alpha * 0.55})`;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, r2, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          if (p < 0.15) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, 2.4 * (1 - p / 0.15), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawSpectrum() {
+        const w = specCanvas.width;
+        const h = specCanvas.height;
+        specCtx.clearRect(0, 0, w, h);
+
+        if (!analyser) {
+          specCtx.strokeStyle = 'rgba(126, 196, 207, 0.28)';
+          specCtx.beginPath();
+          specCtx.moveTo(0, h - 10);
+          specCtx.lineTo(w, h - 10);
+          specCtx.stroke();
+          return;
+        }
+
+        const bins = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(bins);
+        const barCount = 48;
+        const barW = w / barCount;
+
+        for (let i = 0; i < barCount; i++) {
+          const val = bins[Math.floor(i * 1.4)] / 255;
+          const bh = Math.max(2, val * (h - 8));
+          const hue = 186 + (i / barCount) * 24;
+          specCtx.fillStyle = `hsla(${hue}, 55%, ${52 + val * 22}%, ${0.35 + val * 0.65})`;
+          specCtx.fillRect(i * barW + 1, h - bh, Math.max(1.5, barW - 2), bh);
+        }
+      }
+
+      // --- Main Loop (Poisson Rain Arrival Process) ---
+      let lastTime = performance.now();
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const activeRate = state.running ? state.intensity : 3.2;
+        if (activeRate > 0) {
+          // Poisson process: expected lambda * dt drops per frame
+          const lambda = activeRate * dt;
+          const whole = Math.floor(lambda);
+          const frac = lambda - whole;
+          const count = whole + (Math.random() < frac ? 1 : 0);
+          for (let i = 0; i < count; i++) {
+            const x = Math.random() * state.width;
+            const y = 70 + Math.random() * (state.height - 210);
+            triggerDrop(x, y, null, false);
+          }
+        }
+
+        // Update measured drop rate
+        const cutoff = now - 1000;
+        while (state.recentDropTimestamps.length && state.recentDropTimestamps[0] < cutoff) {
+          state.recentDropTimestamps.shift();
+        }
+        dropRateText.textContent = `${state.recentDropTimestamps.length} 滴/秒`;
+
+        drawBackgroundSurface(now / 1000);
+        drawDropsAndStreaks(dt);
+        drawSpectrum();
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      // --- Controls & Pointer Interaction ---
+      function setRunning(next) {
+        state.running = next;
+        if (next) {
+          ensureAudio();
+          hintPill.classList.add('hidden');
+          playBtn.textContent = '暂停听雨';
+          playBtn.classList.add('running');
+        } else {
+          playBtn.textContent = '开始听雨';
+          playBtn.classList.remove('running');
+        }
+        updateAmbientBed();
+      }
+
+      playBtn.addEventListener('click', () => setRunning(!state.running));
+
+      document.querySelectorAll('.mat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mat-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.material = btn.dataset.mat;
+          formulaText.textContent = MAT_META[state.material].formula;
+          updateAmbientBed();
+        });
+      });
+
+      function updateSliderReadouts() {
+        const n = Number(intensitySlider.value);
+        state.intensity = n;
+        const desc = n === 0 ? '停雨' : n < 8 ? '微雨' : n < 20 ? '中雨' : n < 34 ? '急雨' : '骤雨';
+        intensityVal.textContent = `${desc} · ${n}/s`;
+
+        state.meanSize = Number(sizeSlider.value);
+        sizeVal.textContent = `${state.meanSize.toFixed(1)} mm`;
+
+        state.wind = Number(windSlider.value) / 100;
+        windVal.textContent = `${windSlider.value}%`;
+
+        state.reverb = Number(reverbSlider.value) / 100;
+        reverbVal.textContent = `${reverbSlider.value}%`;
+
+        if (dryGain && wetGain && audioCtx) {
+          dryGain.gain.setTargetAtTime(1 - state.reverb * 0.4, audioCtx.currentTime, 0.15);
+          wetGain.gain.setTargetAtTime(state.reverb, audioCtx.currentTime, 0.15);
+        }
+        updateAmbientBed();
+      }
+
+      [intensitySlider, sizeSlider, windSlider, reverbSlider].forEach(el => {
+        el.addEventListener('input', updateSliderReadouts);
+      });
+      formulaText.textContent = MAT_META[state.material].formula;
+      updateSliderReadouts();
+
+      let pointerDown = false;
+      let lastDrag = 0;
+
+      stage.addEventListener('pointerdown', (e) => {
+        pointerDown = true;
+        ensureAudio();
+        hintPill.classList.add('hidden');
+        triggerDrop(e.clientX, e.clientY, state.meanSize * 1.15, true);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!pointerDown) return;
+        const now = performance.now();
+        if (now - lastDrag > 55) {
+          lastDrag = now;
+          triggerDrop(e.clientX, e.clientY, state.meanSize * 0.95, true);
+        }
+      });
+
+      window.addEventListener('pointerup', () => { pointerDown = false; });
+    })();
+  </script>
+</body>
+</html>
