@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>转向灯、车速与后视镜盲区模拟器</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#57edc1;--line:#293941;--dim:#a0b2bd;--red:#ff7276}
+body{margin:0;background:#090f14;color:#eef6fa;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1300px;margin:auto;padding:20px 3vw}
+header,.row,footer,.buttons,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1,h2,p{margin:0}h1{font-size:clamp(20px,2.3vw,32px);letter-spacing:.02em}h2{font-size:17px}
+small,a,footer,label{color:var(--dim);font-size:13px}
+a{text-decoration:none;white-space:nowrap}a:hover,output,b{color:var(--green)}
+.kicker{font:bold 11px monospace;letter-spacing:2px;color:var(--green);margin-bottom:4px}
+nav,.grid,.params,.stats{display:grid;gap:12px}
+nav,.stats{grid-template-columns:repeat(4,1fr)}nav{margin:16px 0}
+button{cursor:pointer;font:inherit;font-weight:550;color:#cbd7de;border:1px solid #32424c;border-radius:9px;background:#17222c;padding:9px 12px;transition:background .15s}
+button:hover{background:#24343b}button[aria-pressed=true]{background:#12362f;color:var(--green);border-color:#3ccba3}
+nav button{text-align:left;font-size:15px}nav i{font:12px monospace;opacity:.7;margin-right:12px}
+.grid{grid-template-columns:minmax(0,1.95fr) minmax(350px,1fr);gap:16px}
+section,aside{background:#101921;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+section{display:flex;flex-direction:column}
+.pad,aside{padding:16px 18px}
+.badge{padding:4px 10px;border-radius:6px;color:var(--red);background:#40252b;font-weight:650}
+.safe{background:#113831;color:var(--green)}
+.stats{margin-top:14px}
+.stats strong{font-size:clamp(26px,2.5vw,38px);line-height:1.25}
+.stats span{font:13px monospace;color:#aabecb;margin-left:4px}
+.stats div+div{border-left:1px solid var(--line);padding-left:14px}
+canvas{display:block;width:100%}
+#road{height:305px;min-height:305px;flex:1 0 305px;background:#0c141a}
+#mirror{height:152px;margin:12px 0;border-radius:48px 48px 34px 34px;border:4px solid #40525e;box-shadow:0 0 0 3px #080d11}
+.legend{display:flex;gap:16px;color:#bdcbd4;font-size:13px;flex-wrap:wrap}
+.legend span:before{content:"";display:inline-block;background:var(--c);width:9px;height:9px;border-radius:2px;margin-right:5px}
+.buttons{margin-top:14px}
+#play{background:var(--green);color:#08221b;min-width:100px}
+#seek{flex:1;width:0}
+input{accent-color:var(--green);cursor:pointer;margin:0;min-width:0}
+.params{grid-template-columns:1fr 1fr;gap:14px 18px;border-top:1px solid var(--line);margin-top:15px;padding-top:15px}
+.params>div{min-width:0}
+.params input{width:100%;margin-top:9px}
+.params button{padding:6px 0;font-size:13px;flex:1}
+.params .row{gap:4px;margin-top:6px}
+output{font-weight:bold}
+footer{margin:16px 0;justify-content:start;gap:18px;border-left:3px solid var(--green);padding-left:14px}
+footer p{color:#d9e5ea;font-size:14px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}nav{grid-template-columns:1fr 1fr}#mirror{height:190px}footer{display:block}}
+@media(max-width:600px){
+main{padding:14px 10px}h1{font-size:18px}a{font-size:12px}
+nav{gap:6px;margin:12px 0}nav button{text-align:center;padding:8px 0;font-size:13px}nav i{display:none}
+.pad,aside{padding:12px}h2{font-size:15px}.stats{gap:4px;margin-top:10px}.stats strong{font-size:21px}.stats span{font-size:10px;margin-left:1px}.stats div+div{padding-left:5px}small{font-size:12px}
+#road{height:290px;min-height:290px;flex-basis:290px}.legend{gap:6px;font-size:11px}.buttons button{padding:7px;font-size:12px}#play{min-width:66px}
+.grid{gap:10px}#mirror{height:145px}.params{gap:12px}label{font-size:12px}
+}
+</style>
+<main>
+<header><div><div class="kicker">◈ &nbsp; WUZHU / MOTION LAB</div><h1>转向灯、车速与后视镜盲区模拟器</h1></div><a href="../index.html">← 返回首页</a></header>
+<nav><button><i>01</i>40 km/h 城区合规</button><button><i>02</i>80 km/h 争议现场</button><button><i>03</i>60 km/h 雨天湿滑</button><button><i>04</i>同距对比：换小轿车</button></nav>
+<div class="grid">
+<section>
+<div class="pad">
+<div class="row"><h2>俯视道路模拟</h2><div id="status" class="badge"></div></div>
+<div class="stats"></div></div>
+<canvas id="road" aria-label="后车驶向前车右转冲突点的俯视动画"></canvas>
+<div class="pad">
+<div class="legend"></div>
+<div class="buttons"><button id="play"></button><button id="slow" aria-pressed="false">慢放 0.3×</button><button id="reset">↺ 重置</button><input type="range" id="seek" min="0" step="any" aria-label="模拟时间"><small id="clock"></small></div>
+</div>
+</section>
+<aside>
+<div class="row"><h2>右后视镜 · 司机视角</h2><b id="distance"></b></div>
+<canvas id="mirror" aria-label="同距离下两种车辆的正面宽度"></canvas>
+<div class="row"><small id="width"></small><label><input id="compare" type="checkbox" checked>轿车虚线框</label></div>
+<div class="params"></div>
+</aside>
+</div>
+<footer><div><p>转向灯是告知义务，不是免责金牌；直行有优先路权，但严重超速会击穿物理预判窗口。</p>《道路交通安全法实施条例》第 44、51、52、57 条 · 具体让行义务依信号、标志和路况判断</div>
+<div>假设切入后冲突点持续被占用，后车从切入时开始反应，随后匀减速。视野与车身为示意，结果不用于事故定责。</div></footer>
+</main>
+<script>
+'use strict'
+const $=s=>document.querySelector(s), presets=[...document.querySelectorAll('nav button')]
+const controls={}, fields=[
+ ['v','后车速度','km/h',30,120,5],['d','初始车距','m',15,90,1],
+ ['mu','路面状态','',['干地','雨天'],[.7,.4]],['w','后车类型','',['摩托车','小轿车'],[.65,1.85]],
+ ['l','回头与操作','s',.8,2.5,.1],['r','后车反应','s',0,2.5,.1]]
+let p,m,t=0,running=false,slow=false,last=0
+for(const [key,title,unit,min,max,step] of fields){
+ const box=document.createElement('div')
+ $('.params').append(box)
+ box.innerHTML='<label for="'+key+'">'+title+'<output></output></label>'+(step?
+ '<input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">':
+ '<div class="row">'+min.map(x=>'<button>'+x+'</button>').join('')+'</div>')
+ const input=box.querySelector('input'),buttons=[...box.querySelectorAll('button')]
+ if(input)input.oninput=()=>configure({...p,[key]:+input.value})
+ buttons.forEach((b,i)=>b.onclick=()=>configure({...p,[key]:max[i]}))
+ controls[key]=x=>{
+ box.querySelector('output').textContent=step?(step<1?x.toFixed(1):x)+' '+unit:key==='mu'?'μ '+x.toFixed(2):x+' m'
+ if(input)input.value=x
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',x===max[i]))
+ }
+}
+const scenarios=[[40,35,.7,.65],[80,45,.7,.65],[60,40,.4,.65],[80,45,.7,1.85]].map(([v,d,mu,w])=>({v,d,mu,w,l:1.5,r:.8}))
+presets.forEach((b,i)=>b.onclick=()=>configure(scenarios[i]))
+function model({v,d,mu,l,r}){
+ const u=v/3.6,a=9.8*mu,look=u*l,react=u*r,brake=u*u/(2*a),stop=react+brake
+ const margin=d-look-stop,passed=d<look,hit=!passed&&margin<0
+ const impact=Math.sqrt(Math.max(0,u*u-2*a*Math.max(0,d-look-react)))
+ const end=passed?l:hit?(d<=look+react?d/u:l+r+(u-impact)/a):l+r+u/a
+ return {u,a,look,react,brake,stop,margin,passed,hit,impact,end}
+}
+const colors=['#ffa158','#ffda59','#ff7276','#58eac3','#b397ff']
+function configure(values){
+ p=values;m=model(p)
+ Object.keys(p).forEach(k=>controls[k](p[k]))
+ presets.forEach((b,i)=>b.setAttribute('aria-pressed',Object.keys(p).every(k=>p[k]===scenarios[i][k])))
+ const {u,look,stop,hit,passed,margin,impact,end}=m
+ $('#status').textContent=passed?'切入前已通过':hit?'预计碰撞':'安全避让'
+ $('#status').classList.toggle('safe',!hit)
+ $('.stats').innerHTML=[['每秒行驶',u,'m/s'],['回头冲刺',look,'m',colors[0]],['总刹停距',stop,'m'],passed?['已越过',look-p.d,'m',colors[3]]:hit?['碰撞速度',impact*3.6,'km/h',colors[2]]:['安全余量',margin,'m',colors[3]]].map(([name,x,unit,c])=>'<div><small>'+name+'</small><br><strong style="color:'+(c||'white')+'">'+x.toFixed(1)+'</strong><span>'+unit+'</span></div>').join('')
+ $('.legend').innerHTML=['回头 '+p.l+'s','反应 '+p.r+'s','制动','镜面视野','盲区'].map((x,i)=>'<span style="--c:'+colors[i]+'">'+x+'</span>').join('')
+ $('#width').textContent=p.w<1?'摩托宽 0.65 m · 轿车的 35%':'轿车宽 1.85 m · 摩托的 2.85 倍'
+ $('#seek').max=end
+ reset()
+}
+function reset(){running=false;t=0;render()}
+$('#reset').onclick=reset
+$('#slow').onclick=()=>$('#slow').setAttribute('aria-pressed',slow=!slow)
+$('#play').onclick=()=>{if(t>=m.end)t=0;running=!running;last=performance.now();render()}
+$('#seek').oninput=e=>{running=false;t=+e.target.value;render()}
+$('#compare').onchange=()=>render()
+let c,W,H
+function setup(id){
+ const el=$(id),s=devicePixelRatio
+ W=el.clientWidth;H=el.clientHeight
+ if(el.width!==Math.round(W*s)||el.height!==Math.round(H*s)){el.width=Math.round(W*s);el.height=Math.round(H*s)}
+ c=el.getContext('2d');c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,W,H)
+}
+function rect(x,y,w,h,color,r=0){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function path(points,color,width=0,dash=[]){
+ c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y))
+ if(width){c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])}
+ else{c.fillStyle=color;c.fill()}
+}
+function label(str,x,y,color='#e7f1fa',size=13,align='center'){
+ c.font='600 '+size+'px system-ui';c.textAlign=align;c.fillStyle=color;c.fillText(str,x,y)
+}
+function car(x,y,angle,front){
+ c.save();c.translate(x,y);c.rotate(angle)
+ const body=front?'#53e4be':'#64bcff'
+ rect(-29,-14,58,29,'#060b1088',9);rect(-28,-14,56,26,body,8)
+ rect(-19,-12,36,22,'#122635',6);rect(-11,-11,19,20,body,4)
+ rect(-25,-9,3,16,'#24444e',2)
+ for(const j of [-1,1]){
+ rect(10,j*14-3,5,5,body,2);rect(22,j*8-4,4,6,'white',2)
+ rect(-28,j*8-4,3,6,'#ff5e58',2)
+ }
+ if(front&&performance.now()%900<500){
+ c.shadowBlur=12;c.shadowColor='orange'
+ for(const a of [-26,23])rect(a-3,6,7,7,'#ffb400',3)
+ }
+ c.restore()
+}
+function road(s){
+ setup('#road')
+ const small=W<540,F=small?11:13,X=small?57:65,K=(W-X-(small?55:100))/Math.max(p.d,m.look+m.stop)
+ const B=X+p.d*K,Y=H*.46,A=Y-62,R=B+32
+ rect(0,0,W,H,'#0c151c')
+ for(let i=0;i<W;i+=24)for(let j=0;j<H;j+=24)rect(i,j,1,1,'#31404a')
+ rect(0,A-32,W,126,'#25313d')
+ rect(R-32,Y+31,64,H-Y-31,'#25313d')
+ const line=(x,y,u,v,col='#7a8996',d=[])=>path([[x,y],[u,v]],col,2,d)
+ line(0,A-32,W,A-32);line(0,Y-31,W,Y-31,'#99a5ae',[22,16])
+ line(0,Y+32,B,Y+32);line(B+64,Y+32,W,Y+32)
+ for(const x of [B,B+64])line(x,Y+32,x,H,'#697988',[7,6])
+ for(let x=26;x<W;x+=148)for(let y of [A,Y]){
+ if(Math.abs(x-B)>65)path([[x-13,y-3],[x,y-3],[x,y-9],[x+13,y],[x,y+9],[x,y+3],[x-13,y+3]],'#475563')
+ }
+ const start=Math.max(44,B-38),eye=A+15
+ path([[start,eye],[-10,eye+12],[-10,Y+32],[Math.max(-10,B-155),Y+32]],'#42e8ba30')
+ for(const [x,y] of [[-10,eye+12],[Math.max(-10,B-155),Y+32]])line(start,eye,x,y,'#51d8b9',[4,4])
+ c.beginPath();c.moveTo(start,eye);c.arc(start,eye,77,1.25,2.55);c.fillStyle='#ae85ff55';c.fill()
+ c.strokeStyle=colors[4];c.lineWidth=1;c.stroke()
+ label('盲区',Math.max(16,start-18),Y+20,colors[4],F)
+ c.beginPath();c.moveTo(start,A);c.bezierCurveTo(B+30,A,B-4,Y,R,Y+46);c.strokeStyle=colors[3];c.lineWidth=2;c.setLineDash([6,5]);c.stroke();c.setLineDash([])
+ path([[R-9,Y+42],[R+4,Y+51],[R+4,Y+36]],colors[3])
+ line(B,A-37,B,Y+37,colors[2],[4,5])
+ label('冲突点',B,A-41,colors[2],F)
+ const turn=Math.min(1,t/p.l),q=Math.max(0,(turn-.65)/.35)
+ car(start-11+(B-start+11)*q,A+62*q*q,q*1.22,true)
+ const x=X+s*K
+ if(p.w>1)car(x-26,Y,0,false)
+ else{
+ c.save();c.translate(x-20,Y)
+ rect(-19,-4,40,8,'#05090f',4);rect(-13,-7,29,14,'#42aafa',6)
+ rect(7,-11,3,22,'#a0bed2');rect(-10,-9,13,18,'#2374ca',5);rect(-6,-7,13,14,'#c4e7ff',7);rect(13,-4,5,8,'white',3);rect(-15,-4,3,8,'#ff5349');c.restore()
+ }
+ c.beginPath();c.arc(B,Y,10,0,7);c.strokeStyle=colors[2];c.lineWidth=2;c.stroke()
+ label('×',B,Y+5,colors[2],16)
+ const y=H-45
+ line(X,y-29,B,y-29,'#8496a5')
+ for(const a of [X,B])line(a,y-34,a,y-24)
+ rect((X+B)/2-36,y-40,72,20,'#0d171f',6);label('D₀ '+p.d+' m',(X+B)/2,y-25)
+ let left=X
+ ;[m.look,m.react,m.brake].forEach((v,i)=>{
+ const w=v*K
+ if(w>0)rect(left,y,w,8,colors[i],2)
+ if(w>28)label(v.toFixed(1)+(w>44?' m':''),left+w/2,y+27,colors[i],F)
+ left+=w
+ })
+ path([[x-5,y-9],[x+5,y-9],[x,y-2]],'white')
+ label(t>=m.end?$('#status').textContent:t<p.l?'观察回头':t<p.l+p.r?'后车反应':'紧急制动',12,20,colors[3],F,'left')
+}
+function mirror(d,s){
+ setup('#mirror')
+ const h=H*.42,x=W*.5,g=c.createLinearGradient(0,0,0,H)
+ g.addColorStop(0,'#416793');g.addColorStop(.41,'#ffca9d');g.addColorStop(.44,'#576271');g.addColorStop(1,'#192433')
+ rect(0,0,W,H,g)
+ rect(W*.76,h-26,17,17,'#ffe7ba',9)
+ for(let j=0;j<2;j++){
+ const pts=[[0,h+2]]
+ for(let i=0;i<=W+10;i+=8)pts.push([i,h-(1-j*.5)*(6+18*Math.abs(Math.sin(i*.016+j))+4*Math.sin(i*.19))*(Math.abs(x-i)/x)])
+ path([...pts,[W,h+3]],j?'#233848':'#55637a')
+ }
+ for(const k of [-1,1]){
+ const a=k*1.25
+ path([[x,h],[x+a*H,H],[x+a*H*1.05,H]],'#f8e4c9')
+ for(let i=1;i<13;i++){
+ const z=310/(i*6-s%6+3),u=x+k*z*2.45
+ rect(u,h-z*.75,2,z*1.6,'#273d49')
+ path([[u-z*.4,h],[u,h-z*1.4],[u+z*.4,h]],'#192f38')
+ const b=310/(i*6-s%6+6)
+ path([[x+k*z*.51,h+z],[x+k*z*.56,h+z],[x+k*b*.56,h+b],[x+k*b*.51,h+b]],'#dddcd4')
+ }
+ }
+ const f=Math.min(W*1.95,820)/Math.max(d,1)
+ c.save();c.translate(x,h+1.35*f);c.scale(f,f)
+ if(p.w<1){
+ rect(-.09,-.66,.18,.66,'#060b10',.08)
+ rect(-.24,-1.29,.48,.68,'#142237',.17)
+ rect(-.17,-1.58,.34,.34,'#d3eaff',.16);rect(-.15,-1.5,.3,.14,'#172d40',.06)
+ rect(-.325,-.99,.65,.08,'#0f141f',.03)
+ rect(-.24,-.94,.48,.48,'#348ce3',.17)
+ }else{
+ rect(-.81,-.48,1.62,.48,'#0d1821',.1)
+ path([[-.9,-.85],[-.61,-1.43],[.61,-1.43],[.9,-.85]],'#8dc9ff')
+ path([[-.78,-.87],[-.56,-1.34],[.56,-1.34],[.78,-.87]],'#18293d')
+ rect(-.925,-.9,1.85,.72,'#579ee4',.14);rect(-.46,-.6,.92,.35,'#172634',.07)
+ }
+ c.shadowBlur=9;c.shadowColor='#ffecc1'
+ for(const j of [-1,1])rect(j*p.w*.34-p.w*.1,-.77,p.w*.2,.15,'#fff7db',.04)
+ c.restore()
+ if($('#compare').checked){
+ c.strokeStyle='#c6cdd4';c.lineWidth=1.5;c.setLineDash([4,3]);c.strokeRect(x-.925*f,h-.25*f,1.85*f,1.6*f);c.setLineDash([])
+ }
+ if(d<=0){rect(0,0,W,H,'#0b141ccd');label(m.passed?'已通过':'到达冲突点',x,H/2)}
+}
+function render(){
+ const b=Math.max(0,t-p.l-p.r),s=m.u*t-.5*m.a*b*b
+ $('#play').textContent=running?'Ⅱ 暂停':t>=m.end?'▶ 重播':'▶ 播放'
+ $('#clock').textContent=t.toFixed(2)+' s'
+ $('#seek').value=t
+ $('#distance').textContent='剩余 '+Math.max(0,p.d-s).toFixed(1)+' m'
+ road(s);mirror(p.d-s<1e-6?0:p.d-s,s)
+}
+function frame(now){
+ if(running){
+ t=Math.min(m.end,t+Math.max(0,now-last)/1000*(slow?.3:1))
+ if(t>=m.end)running=false
+ render()
+ }else if((now%900<500)!==(last%900<500))render()
+ last=now;requestAnimationFrame(frame)
+}
+configure(scenarios[1]);window.onresize=render;requestAnimationFrame(frame)
+</script>
+</html>
