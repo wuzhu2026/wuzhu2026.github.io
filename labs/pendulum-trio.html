@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单摆三剑客 · Wuzhu Lab</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#000;--panel:#090f14;--edge:#22303b;--ink:#effaff;--muted:#9cb1c1;--a:#42f4ff;--tint:#09292f;--o:#ff963d;--r:#ff408e}
+.light{color-scheme:light;--bg:#fff;--panel:#f5f9fb;--edge:#cbd9e2;--ink:#12232f;--muted:#486274;--a:#007987;--tint:#dbf6f6;--o:#bb5100;--r:#ce165c}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"PingFang SC",sans-serif}
+header,nav,footer,label,.row{display:flex;align-items:center;gap:12px}
+header{padding:0 3%;height:72px;border-bottom:1px solid var(--edge)}
+h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:1px}h2{font-size:18px}
+a{color:var(--a);text-decoration:none}
+small,p{color:var(--muted)}
+button,header a{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:9px;padding:0 14px;font:inherit;cursor:pointer;min-height:44px;display:grid;place-items:center}
+button:hover,a:hover{border-color:var(--a);color:var(--a)}
+header a:first-child{border:0;background:none;color:var(--a);padding:0}
+#theme{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:18px 3%;height:calc(100dvh - 72px);min-height:626px;max-width:1600px;margin:auto}
+section,aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+nav,article,footer,.board{border:1px solid var(--edge);background:var(--panel);border-radius:15px}
+nav{padding:5px;gap:4px}
+nav button{flex:1;background:none;border-color:transparent;color:var(--muted);font-weight:600}
+[aria-pressed=true]{color:var(--a);background:var(--tint);border-color:var(--a)}
+.board{position:relative;overflow:hidden;flex:1;background:var(--bg)}
+canvas{position:absolute;width:100%;height:100%}
+.hud{position:absolute;inset:15px 17px auto;justify-content:space-between;color:var(--a);pointer-events:none}
+#clock,output,b,.tag{font:600 15px ui-monospace,monospace}
+.tag{color:var(--a);font-size:12px;letter-spacing:2px}
+.credit{position:absolute;bottom:10px;right:16px;font-size:12px}
+footer{padding:12px;justify-content:center}
+footer button{min-width:22%}
+#play{background:var(--a);color:var(--bg);font-weight:700}
+article{padding:18px}
+label,.row{justify-content:space-between}
+label{margin-top:12px}
+output{color:var(--a)}
+input{width:100%;margin:4px 0;height:28px;accent-color:var(--a);cursor:pointer}
+#readings .row{margin-top:10px;padding-top:10px;border-top:1px solid var(--edge)}
+p{margin-top:8px;font-size:15px}
+aside article:last-child{flex:1}
+@media(max-width:800px){
+header{height:56px;gap:8px}h1{font-size:18px}header small{display:none}
+header a,header button{font-size:13px;padding:0 7px;min-height:36px}
+main{display:block;padding:10px;height:auto;min-height:0}
+section,aside{gap:9px}aside{margin-top:9px}
+nav button{padding:0 2px;font-size:clamp(12px,3.42vw,16px);white-space:nowrap}
+nav button:last-child{flex:1.38}
+.board{flex:none;height:clamp(300px,43dvh,520px)}
+footer{padding:7px;gap:6px}footer button{flex:1;padding:0}
+article{padding:12px 15px}h2{font-size:16px}
+label{margin-top:5px}input{margin:0}
+#readings{display:flex;gap:5px}#readings .row{flex:1;flex-direction:column;gap:4px;font-size:13px;margin-top:6px;padding-top:6px}
+b{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header><a href="../physics.html">← 教具</a><h1>单摆三剑客</h1><small class="tag">LAB 06</small>
+<button id="theme">白板模式</button><a href="pendulum-trio.html" download id="download">下载单文件</a></header>
+<main>
+<section>
+<nav aria-label="实验模式"><button>① 自由单摆</button><button>② 钉子挡摆</button><button>③ 0.001° 混沌双摆</button></nav>
+<div class="board">
+<canvas aria-label="摆球运动与轨迹"></canvas>
+<div class="hud row"><span id="status"></span><span id="clock"></span></div>
+<small class="credit">无住 Wuzhu · LAB 06</small>
+</div>
+<footer><button id="play">暂停</button><button id="reset">↺ 重置</button><button id="clear">清轨迹</button></footer>
+</section>
+<aside>
+<article><h2>实验参数</h2>
+<label for="param"><span id="name"></span><output id="value"></output></label>
+<input type="range" id="param"><small id="hint"></small>
+</article>
+<article><div class="row"><h2 id="title"></h2><small id="unit"></small></div><div id="readings"></div></article>
+<article><span class="tag" id="act"></span><h2 id="question"></h2><p id="note"></p></article>
+</aside>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const tabs=[...document.querySelectorAll('nav button')];
+const scenes=[
+  ['初始角 θ₀',5,90,1,58,'°','L = 1 m · 向右、向上为正','速度分解','m/s',['速率 v','水平 vx','竖直 vy'],
+   '最低点的速度指向哪里？','沿摆线的方向没有速度。摆球经过最低点时，竖直分量为零，水平分量的绝对值达到最大。试着增大释放角，比较峰值。'],
+  ['钉距 d/L',.6,.88,.01,.7,'','上下拖动橙色钉子，或滑动调节','过钉前后','L = 1 m',['钉距 d','小圆半径','速率 v'],
+   '为什么能绕过最高点？','从左侧水平静止释放。钉子距悬点 d，碰钉瞬间速率不变，半径缩为 L − d。当 d/L ≥ 0.60，绳子可保持张紧绕圈。忽略钉子粗细和缠绕损耗。'],
+  ['初值差 Δθ₀',0,.01,.0001,.001,'°','θ₁ = 151° · θ₂ = 174° · 初速度为零','末端间距','m',['青 ↔ 橙','橙 ↔ 玫红','青 ↔ 玫红'],
+   '多久能看出三条轨迹？','三组的第一杆初角依次增加 0、Δθ₀、2Δθ₀，第二杆相同。把差值调到零作对照。两杆各长 1 m，摆球等质量，采用四阶 Runge–Kutta 积分。']
+];
+const {sin,cos,PI,hypot}=Math, rad=PI/180,g=9.81,dt=1/480;
+let mode,states,time,caught,paused=false,trails,carry,previous,colors,ink,muted,edge,W,H,X,Y,L;
+const param=$('param'), value=()=>Number(param.value);
+function palette(){
+  const css=getComputedStyle(document.documentElement);
+  [ink,muted,edge,...colors]=['ink','muted','edge','a','o','r'].map(k=>css.getPropertyValue('--'+k));
+}
+$('theme').onclick=()=>{
+  const light=document.documentElement.classList.toggle('light');
+  $('theme').textContent=light?'黑板模式':'白板模式';
+  palette();
+};
+$('download').href=location.href;
+function layout(){
+  W=canvas.clientWidth; H=canvas.clientHeight;
+  const dpi=Math.min(devicePixelRatio,3);
+  canvas.width=W*dpi;canvas.height=H*dpi;ctx.setTransform(dpi,0,0,dpi,0,0);
+  L=mode===2?Math.min(W-42,H-98)/4:Math.min((W-64)/(mode?1.4:2),H-134);
+  X=mode===1?W/2+.31*L:W/2;
+  Y=mode===2?H/2+7:(H-L)/2;
+}
+function select(i){
+  mode=i;
+  tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',i===j));
+  const [name,min,max,step,start,,hint,title,unit,labels,question,note]=scenes[i];
+  Object.assign(param,{min,max,step,value:start});
+  for(const [id,t] of Object.entries({name,hint,title,unit,question,note,act:'ACT 0'+(i+1)})) $(id).textContent=t;
+  $('readings').innerHTML=labels.map((s,k)=>'<div class="row" style="color:'+['var(--a)','var(--o)','var(--r)'][k]+'"><span>'+s+'</span><b></b></div>').join('');
+  canvas.style.touchAction=i===1?'none':'auto';
+  canvas.style.cursor=i===1?'ns-resize':'default';
+  paused=false;layout();reset();
+}
+function clearTrails(){trails=states.map(()=>[])}
+function reset(){
+  time=carry=0;caught=false;previous=performance.now();
+  states=mode===2?[0,1,2].map(i=>[(151+i*value())*rad,174*rad,0,0]):[[mode?-PI/2:-value()*rad,0]];
+  $('value').textContent=value()+scenes[mode][5];
+  clearTrails();
+}
+tabs.forEach((tab,i)=>tab.onclick=()=>select(i));
+param.oninput=reset;
+$('reset').onclick=reset;
+$('clear').onclick=clearTrails;
+$('play').onclick=()=>{paused=!paused;previous=performance.now()};
+canvas.onpointerdown=e=>{
+  if(mode===1 && hypot(e.offsetX-X,e.offsetY-Y-L*value())<32) canvas.setPointerCapture(e.pointerId);
+};
+canvas.onpointermove=e=>{
+  if(mode===1 && canvas.hasPointerCapture(e.pointerId)){
+    param.value=(e.offsetY-Y)/L;reset();
+  }
+};
+// Both angles are measured from the downward vertical. Solve the coupled
+// mass matrix for two equal point masses on unit, massless rods.
+function derivative([a,b,u,v]){
+  if(mode!==2)return [b,-g*sin(a)/(caught?1-value():1)];
+  const c=cos(a-b),s=sin(a-b);
+  const f=-2*g*sin(a)-s*v*v,h=-g*sin(b)+s*u*u;
+  return [u,v,(f-c*h)/(2-c*c),(2*h-c*f)/(2-c*c)];
+}
+function rk4(q,h){
+  const shift=(d,t)=>q.map((x,i)=>x+t*d[i]);
+  const a=derivative(q),b=derivative(shift(a,h/2)),c=derivative(shift(b,h/2)),d=derivative(shift(c,h));
+  return q.map((x,i)=>x+h*(a[i]+2*b[i]+2*c[i]+d[i])/6);
+}
+function point([a,b]){
+  if(mode===2)return [sin(a)+sin(b),cos(a)+cos(b)];
+  const d=caught?value():0;
+  return [(1-d)*sin(a),d+(1-d)*cos(a)];
+}
+function advance(){
+  const old=states[0];
+  states=states.map(q=>rk4(q,dt));
+  if(mode===1&&!caught&&states[0][0]>=0){
+    // Split the step at contact, preserving tangential speed.
+    const remaining=dt*states[0][0]/(states[0][0]-old[0]);
+    caught=true;
+    states[0]=rk4([0,Math.sqrt(2*g)/(1-value())],remaining);
+  }
+  time+=dt;
+  states.forEach((q,i)=>{
+    const path=trails[i],p=point(q),last=path.at(-1);
+    if(!last||hypot(p[0]-last[0],p[1]-last[1])>.014){
+      path.push(p);if(path.length>(mode===2?1500:600))path.shift();
+    }
+  });
+}
+function line(points,color,width=1,dash=[]){
+  ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=width;
+  points.forEach(([x,y])=>ctx.lineTo(x,y));ctx.stroke();ctx.setLineDash([]);
+}
+function circle(x,y,r,color,fill=false,start=0,end=2*PI){
+  ctx.beginPath();ctx.arc(x,y,r,start,end);
+  if(fill){ctx.fillStyle=color;ctx.fill()}
+  else{ctx.lineWidth=1;ctx.strokeStyle=color;ctx.stroke()}
+}
+function ball(x,y,color,r=8){
+  ctx.shadowColor=color;ctx.shadowBlur=17;
+  circle(x,y,r,color,true);ctx.shadowBlur=0;circle(x,y,r*.45,'white',true);
+}
+function label(s,x,y,color){
+  ctx.fillStyle=color;ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.fillText(s,x,y);
+}
+function arrow(x,y,u,v,color,name){
+  const len=hypot(u,v),wVertical=-states[0][1]*sin(states[0][0]);
+  if(len<4)return;
+  ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(v,u));
+  line([[0,0],[len,0]],color,2.5);
+  const h=Math.min(7,len*.4);
+  line([[len-h,-h*.55],[len,0],[len-h,h*.55]],color,2.5);ctx.restore();
+  if(len>20)label(name,Math.max(14,Math.min(W-14,x+u+(name==='vy'?-15:0))),y+v+(name==='vx'?(wVertical>0?-10:20):v>0?17:-9),color);
+}
+function render(){
+  ctx.clearRect(0,0,W,H);
+  const [cyan,orange,pink]=colors;
+  ctx.fillStyle=edge;
+  for(let x=X%26;x<W;x+=26)for(let y=Y%26;y<H;y+=26)ctx.fillRect(x,y,1.3,1.3);
+  line([[X,mode===2?Y-2*L:Y],[X,Y+(mode===2?2:1)*L]],edge,1,[4,5]);
+  const [a,w]=states[0],d=value(),peg=Y+d*L;
+  const screen=([x,y])=>[X+L*x,Y+L*y];
+  const points=states.map(point);
+  let data;
+  if(!mode){
+    const angle=d*rad;
+    circle(X,Y,L,edge,false,PI/2-angle,PI/2+angle);
+    line([[X-L*sin(angle),Y+L*cos(angle)],[X,Y],[X+L*sin(angle),Y+L*cos(angle)]],edge,1,[5,4]);
+    circle(X,Y,L*.27,muted,false,Math.min(PI/2,PI/2-a),Math.max(PI/2,PI/2-a));
+    label('θ = '+(a/rad).toFixed(1)+'°',X,Y-16,muted);
+    data=[Math.abs(w),w*cos(a),w*sin(a)];
+  }else if(mode===1){
+    circle(X,Y,L,edge,false,PI/2,PI);
+    circle(X,peg,L*(1-d),muted);
+    line([[X-19,Y],[X-19,peg]],orange,1,[3,4]);
+    label('d',X-32,(Y+peg)/2,orange);
+    label('L',X-L/2,Y-10,muted);
+    data=[d+' m',(1-d).toFixed(2)+' m',(Math.abs(w)*(caught?1-d:1)).toFixed(2)+' m/s'];
+  }else{
+    circle(X,Y,2*L,edge);circle(X,Y,L,edge);
+    data=points.map(([x,y],i)=>{
+      const [u,v]=points[(i+1)%3];return hypot(x-u,y-v).toFixed(6);
+    });
+  }
+  trails.forEach((path,i)=>{
+    ctx.globalAlpha=.76;ctx.shadowColor=colors[i];ctx.shadowBlur=6;
+    line(path.map(screen),colors[i],2);
+    ctx.shadowBlur=0;ctx.globalAlpha=1;
+  });
+  states.forEach(([theta],i)=>{
+    const [x,y]=screen(points[i]);
+    if(mode===2){
+      const joint=screen([sin(theta),cos(theta)]);
+      line([[X,Y],joint,[x,y]],colors[i],2);ball(...joint,colors[i],5);
+    }else{
+      line([[X,Y],[X,caught?peg:Y],[x,y]],ink,2);
+      if(!mode){
+        const scale=Math.min(L*.15,Math.sqrt((H-Y-L-25)*L/g));
+        const u=data[1]*scale,v=-data[2]*scale;
+        line([[x+u,y],[x+u,y+v],[x,y+v]],muted,1,[3,4]);
+        arrow(x,y,u,0,orange,'vx');arrow(x,y,0,v,pink,'vy');arrow(x,y,u,v,cyan,'v');
+      }
+    }
+    ball(x,y,colors[i],mode===2?9-i*2:9);
+  });
+  if(mode===1){circle(X,peg,17,orange);ball(X,peg,orange,7)}
+  circle(X,Y,6,ink,true);circle(X,Y,3,edge,true);
+  $('status').textContent=paused?'Ⅱ 已暂停':mode===1?(caught?'● 绕钉运动':'● 自由下摆'):'● 演算中';
+  $('clock').textContent=time.toFixed(2)+' s';
+  $('play').textContent=paused?'▶ 继续':'Ⅱ 暂停';
+  document.querySelectorAll('#readings b').forEach((b,i)=>b.textContent=mode?data[i]:data[i].toFixed(2));
+}
+function frame(now){
+  if(!paused)carry+=Math.max(0,Math.min(.1,(now-previous)/1000));
+  previous=now;
+  while(carry>=dt){advance();carry-=dt}
+  render();requestAnimationFrame(frame);
+}
+palette();select(0);
+new ResizeObserver(layout).observe(canvas);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
