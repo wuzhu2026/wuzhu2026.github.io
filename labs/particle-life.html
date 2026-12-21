@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>粒子生命 · 硅基原始汤 / Particle Life</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#05070B;color:#e3f4fa;font:13px system-ui;--edge:clamp(18px,3vw,44px);--bottom:calc(var(--edge) + env(safe-area-inset-bottom))}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+header,footer{position:fixed;left:var(--edge);pointer-events:none;text-shadow:0 1px 6px #05070b,0 0 14px #05070b}
+header{top:calc(var(--edge) + env(safe-area-inset-top))}
+h1{margin:0 0 9px;font:400 clamp(22px,2vw,32px) serif;letter-spacing:.19em}
+small{font:10px monospace;letter-spacing:.19em;color:#a1b2c5}
+footer{bottom:var(--bottom);line-height:21px;letter-spacing:.13em}
+i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;color:#54ffe1}
+footer i{margin-right:10px}
+aside{position:fixed;right:var(--edge);bottom:var(--bottom);width:min(314px,100vw - 2 * var(--edge))}
+aside:not(:has([open])){width:auto}
+button,summary{color:inherit;background:#ffffff08;border:1px solid #c2e9ff23;border-radius:9px;font:inherit;cursor:pointer;min-height:40px}
+button:hover,summary:hover{border-color:#ffffff60}
+summary,section{background:#09121def;backdrop-filter:blur(18px);border:1px solid #b8eaff30}
+summary{display:flex;align-items:center;justify-content:center;gap:10px;letter-spacing:.12em;width:106px;height:44px;border-radius:24px;margin-left:auto}
+summary::-webkit-details-marker{display:none}
+[open] summary{color:#80f4e9}
+section{position:absolute;bottom:56px;width:100%;padding:17px;border-radius:20px;max-height:calc(100dvh - var(--bottom) - 72px);overflow:auto}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+[aria-pressed=true]{color:#7df4e2;background:#66ffe415;border-color:#66ffe455}
+p{color:#a9baca;font-size:12px;margin:17px 0 8px}
+#grid{display:grid;grid-template-columns:16px repeat(5,1fr);gap:5px;align-items:center;justify-items:center}
+#grid button{width:100%;font:12px monospace;padding:0;min-height:34px;border-radius:6px}
+#hint{animation:fade 7s forwards;position:fixed;bottom:var(--bottom);left:50%;transform:translateX(-50%);letter-spacing:.16em;color:#bbccdb;pointer-events:none;white-space:nowrap}
+@keyframes fade{65%{opacity:1}100%{opacity:0}}
+@media(max-width:680px){#hint{bottom:calc(var(--bottom) + 60px)}}
+</style>
+<canvas aria-label="粒子生命，轻点排斥，拖动引力漩涡"></canvas>
+<header><h1>粒子生命</h1><small>PARTICLE LIFE　/　硅基原始汤</small></header>
+<div id="hint">轻点释放涟漪　·　拖动引力漩涡</div>
+<footer><i></i><span id="name"></span><br><small id="species"></small></footer>
+<aside><details>
+<summary><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 6h4m4 0h10M1 14h10m4 0h4"/><circle cx="7" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>生态</summary>
+<section>
+<small>ECOSYSTEM　/　生态预设</small>
+<div class="pair" id="presets"></div>
+<p>行对列的力　 ·　＋吸引　 − 排斥</p>
+<div id="grid"></div>
+<p>点击加 0.1，超过 +1 回到 −1</p>
+<div class="pair"><button id="pause">暂停</button><button id="reset">重置粒子</button></div>
+</section></details></aside>
+<script>
+'use strict'
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d')
+const colors=['#25eaff','#ffa329','#ff3089','#27f998','#ac73ff']
+const labels=['电青','琥珀','玫红','翡翠','星紫']
+const names=['共生游动体','捕食与逃逸','细胞膜与星团','混沌突变']
+const english=['Symbiosis','Predator Chain','Membranes','Random Soup']
+// Integer tenths. Each row describes the response of one species to its neighbours.
+const rules=[
+ [5,-1,-3,-3,0, 9,5,-1,-3,-2, -3,9,5,-1,-3, -3,-3,9,5,-1, -2,-3,-3,9,5],
+ [4,10,0,-2,-7, -7,4,10,0,-2, -2,-7,4,10,0, 0,-2,-7,4,10, -1,0,-2,-7,4],
+ [-3,8,8,-2,-2, 0,9,5,0,-1, 0,5,9,0,-1, -2,7,7,-3,-2, -2,8,8,-2,-3]
+]
+let tick=0, mode=0, matrix, paused=false, pointer=null, wave=null
+let W,H,R,n,cols,rows,head,near,particles,sprites
+function glow(color){
+  const c=document.createElement('canvas')
+  c.width=c.height=64
+  const g=c.getContext('2d'),gradient=g.createRadialGradient(32,32,0,32,32,32)
+  for(const [r,tint] of [[0,'#ffffff'],[.085,color],[.15,color],[.18,color+'80'],[.32,color+'30'],[.65,color+'0c'],[1,color+'00']])
+    gradient.addColorStop(r,tint)
+  g.fillStyle=gradient
+  g.fillRect(0,0,64,64)
+  return c
+}
+sprites=colors.map(glow)
+function resize(){
+  const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2)
+  canvas.width=w*d
+  canvas.height=h*d
+  ctx.setTransform(d,0,0,d,0,0)
+  n=Math.min(w,h)<=600?360:600
+  // One simulation unit is the cutoff. Preserve neighbour density across screens.
+  R=Math.min(Math.sqrt(w*h*7/n),Math.min(w,h)/3.01)
+  W=w/R
+  H=h/R
+  cols=Math.floor(W)
+  rows=Math.floor(H)
+  head=new Int32Array(cols*rows)
+  near=Array.from(head,(_,k)=>{
+    const cells=[]
+    for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++)
+      cells.push(((Math.floor(k/cols)+y+rows)%rows)*cols+(k%cols+x+cols)%cols)
+    return cells
+  })
+  reset()
+}
+function reset(){
+  pointer=wave=null
+  particles=Array.from({length:n},(_,i)=>({
+    x:Math.random()*W,y:Math.random()*H,vx:0,vy:0,type:i%5,size:Math.random()*.45+.8
+  }))
+  ctx.clearRect(0,0,innerWidth,innerHeight)
+  paint()
+}
+function step(){
+  head.fill(-1)
+  for(let i=0;i<n;i++){
+    const p=particles[i]
+    p.cell=Math.floor(p.x*cols/W)+cols*Math.floor(p.y*rows/H)
+    p.next=head[p.cell]
+    head[p.cell]=i
+  }
+  // Toroidal grid. Visit each pair once, applying both directed forces.
+  tick++
+  const core=mode===2 ? .30+.035*Math.sin(tick*.055) : .24
+  for(let i=0;i<n;i++){
+    const a=particles[i]
+    for(const k of near[a.cell])for(let j=head[k];j>i;j=particles[j].next){
+      const b=particles[j]
+      let x=b.x-a.x,y=b.y-a.y
+      if(x>W/2)x-=W
+      if(x<-W/2)x+=W
+      if(y>H/2)y-=H
+      if(y<-H/2)y+=H
+      const sq=x*x+y*y
+      if(sq>=1||sq===0)continue
+      const r=Math.sqrt(sq)
+      let f,g
+      if(r<core) f=g=.023*(1/core-1/r)
+      else{
+        const strength=.00048*(1-Math.abs(2*r-1-core)/(1-core))/r
+        f=strength*matrix[a.type*5+b.type]
+        g=strength*matrix[b.type*5+a.type]
+      }
+      a.vx+=x*f
+      a.vy+=y*f
+      b.vx-=x*g
+      b.vy-=y*g
+    }
+  }
+  for(const p of particles){
+    if(pointer||wave){
+      const target=pointer||wave,x=p.x-target.x,y=p.y-target.y,r=Math.hypot(x,y)+.001
+      if(pointer){
+        const f=.024*Math.max(0,1-r/2.2)/r
+        p.vx-=f*(x+y)
+        p.vy+=f*(x-y)
+      }else{
+        const f=.019*Math.max(0,1-Math.abs(r-wave.r)*3)/r
+        p.vx+=x*f
+        p.vy+=y*f
+      }
+    }
+    const drag=Math.min(mode===1 ? .89 : .84, (mode===0 ? .038 : .075)/Math.hypot(p.vx,p.vy))
+    p.vx*=drag
+    p.vy*=drag
+    p.x=(p.x+p.vx+W)%W
+    p.y=(p.y+p.vy+H)%H
+  }
+  if(wave&&(wave.r+=.09)>2.4)wave=null
+}
+function paint(){
+  ctx.globalCompositeOperation='destination-out'
+  ctx.fillStyle='rgba(0,0,0,.19)'
+  ctx.fillRect(0,0,innerWidth,innerHeight)
+  ctx.globalCompositeOperation='source-over'
+  const radius=Math.min(17,Math.max(10,R*.15))
+  for(const p of particles){
+    const s=radius*p.size
+    ctx.drawImage(sprites[p.type],p.x*R-s,p.y*R-s,2*s,2*s)
+  }
+  if(wave){
+    ctx.strokeStyle='rgba(154,244,255,'+(.22*(1-wave.r/2.4))+')'
+    ctx.beginPath()
+    ctx.arc(wave.x*R,wave.y*R,wave.r*R,0,7)
+    ctx.stroke()
+  }
+}
+function cell(button,k){
+  const v=matrix[k],color=v>0?'100 255 218':'255 110 152'
+  button.style.background='rgb('+color+' / '+(.04+.04*Math.abs(v))+')'
+  button.textContent=(v>0?'+':'')+(v/10).toFixed(1)
+  button.title=labels[Math.floor(k/5)]+' 对 '+labels[k%5]+' '+button.textContent
+  button.setAttribute('aria-label',button.title)
+}
+function select(m){
+  mode=m
+  matrix=m===3?Array.from({length:25},()=>Math.floor(Math.random()*21)-10):rules[m].slice()
+  $('#name').textContent=names[m]
+  $('#species').textContent='0'+(m+1)+' / '+english[m].toUpperCase()
+  document.querySelectorAll('#presets button').forEach((b,i)=>b.setAttribute('aria-pressed',i===m))
+  document.querySelectorAll('#grid button').forEach(cell)
+  if(particles)reset()
+}
+names.forEach((title,i)=>{
+  const b=document.createElement('button')
+  b.textContent=title+(i===3?' ⤨':'')
+  b.onclick=()=>select(i)
+  $('#presets').append(b)
+})
+for(let i=-1;i<5;i++)for(let j=-1;j<5;j++){
+  const axis=i<0||j<0,b=document.createElement(axis?'i':'button')
+  if(axis)b.style.color=colors[Math.max(i,j)]||'transparent'
+  else{
+    const k=i*5+j
+    b.onclick=()=>{
+      matrix[k]=matrix[k]===10?-10:matrix[k]+1
+      cell(b,k)
+    }
+  }
+  $('#grid').append(b)
+}
+$('#reset').onclick=reset
+$('#pause').onclick=e=>{
+  paused=!paused
+  e.target.textContent=paused?'继续':'暂停'
+  $('footer i').style.color=paused?'#ffb358':''
+}
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return
+  canvas.setPointerCapture(e.pointerId)
+  pointer={x:e.clientX/R,y:e.clientY/R,start:performance.now(),moved:false}
+  wave=null
+}
+canvas.onpointermove=e=>{
+  if(!pointer||!e.isPrimary)return
+  pointer.moved=true
+  pointer.x=e.clientX/R
+  pointer.y=e.clientY/R
+}
+canvas.onpointerup=e=>{
+  if(!pointer||!e.isPrimary)return
+  if(!pointer.moved&&performance.now()-pointer.start<300)wave={...pointer,r:0}
+  pointer=null
+}
+canvas.onpointercancel=()=>pointer=null
+addEventListener('resize',resize)
+select(0)
+resize()
+let previous
+function frame(t){
+  if(previous===undefined)previous=t-1000/60
+  if(t-previous>=16){
+    const steps=Math.min(3,Math.floor((t-previous+.7)/(1000/60)))
+    previous=Math.max(t-16,previous+steps*1000/60)
+    if(!paused){
+      for(let i=0;i<steps;i++)step()
+      paint()
+    }
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</html>
