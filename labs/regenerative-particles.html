@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>涡虫法则 · 自愈粒子生命 / Regenerative Particle Life · 无住</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#E0B462;--cyan:#66C4C8;--red:#E84A3A;--line:#e0b4623d}
+body{margin:auto;width:min(1180px,94%);height:100dvh;min-height:490px;display:flex;flex-direction:column;background:#0B0A08;color:#F4EFE6;font:14px Georgia,"Songti SC",serif}
+header,nav,aside,section,article{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding:19px 0;color:var(--gold);letter-spacing:2px;font-size:13px}
+a{text-decoration:none;color:inherit}
+a span{color:#f17e6b;border:1px solid var(--red);padding:4px;border-radius:3px;margin-right:10px}
+h1{text-align:center;font-size:clamp(25px,4vh,38px);font-weight:400;letter-spacing:.13em;margin:2.4vh 0 8px}
+h1 span{color:var(--gold);font-size:.62em;vertical-align:middle}
+.sub{text-align:center;font:11px Georgia;letter-spacing:4px;color:var(--gold);margin-bottom:2.6vh}
+main{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse closest-side,#18201b88,transparent),linear-gradient(#e0b46209 1px,transparent 1px),linear-gradient(90deg,#e0b46209 1px,transparent 1px);background-size:auto,42px 42px,42px 42px;background-position:center;border:1px solid #e0b46222}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}
+section,aside,article{position:absolute;pointer-events:none;user-select:none;font:13px system-ui;color:#c4b9a4}
+section{left:24px;top:20px;display:block}
+b{font:30px Georgia;color:var(--gold);margin-right:7px}
+b+b{margin-left:20px;color:#F4EFE6}
+p{margin:8px 0}
+aside{bottom:20px;right:24px;gap:20px}
+i:before,article:before{display:inline-block;content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 9px;margin-right:9px}
+i{font-style:normal}
+article{top:26px;right:24px;color:var(--cyan);letter-spacing:2px;font:12px Georgia}
+nav{gap:12px;justify-content:center;padding:2.6vh 0 max(3vh,env(safe-area-inset-bottom))}
+button{color:var(--gold);font:15px system-ui;background:#17130e;border:1px solid #886631;border-radius:6px;min-height:50px;width:174px;cursor:pointer;touch-action:manipulation}
+button:hover{filter:brightness(1.22)}
+button:active{transform:scale(.97)}
+#split{background:linear-gradient(120deg,#f3d69d,var(--gold));color:#251909;font-weight:600}
+#mode{color:#f48b76;border-color:#e84a3a88}
+#mode.feed,#magnet{color:var(--cyan);border-color:#66c4c887}
+#magnet.on{background:#224344}
+#reset{width:100px;border-color:var(--line);color:#ccbfa8}
+svg{vertical-align:middle;width:19px;height:19px;margin-right:9px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:720px){
+header{font-size:11px;letter-spacing:1px;padding:15px 0}
+.sub{font-size:9px;letter-spacing:2px}
+section{top:13px;left:14px;font-size:12px}
+b{font-size:24px}article{display:none}
+aside{bottom:14px;justify-content:center;width:100%;right:0;gap:15px;font-size:11px}
+nav{gap:5px}button,#reset{font-size:12px;flex:1;padding:6px 0;white-space:nowrap}
+#reset{flex:.62}svg{display:block;margin:0 auto 5px}
+}
+</style>
+<header><a href="../index.html#labs"><span>无住</span>WUZHU</a>形态发生学　/　SIM 04</header>
+<h1>涡虫法则 <span>· 自愈粒子生命</span></h1>
+<div class="sub">REGENERATIVE PARTICLE LIFE</div>
+<main>
+<canvas aria-label="拖动切割生命体，切换投喂后点按撒入粒子"></canvas>
+<section><b id="count"></b>独立个体数<b id="total"></b>总粒子数
+<p id="hint"></p></section>
+<article>LIVE</article>
+<aside><i style="color:var(--gold)">鎏金内核</i><i style="color:var(--cyan)">天青肌体</i><i style="color:#F4EFE6">表皮膜</i></aside>
+</main>
+<nav>
+<button id="mode" title="切换手术刀切割 / 投喂粒子"><svg viewBox="0 0 24 24"><path id="tool"/></svg><span></span></button>
+<button id="split"><svg viewBox="0 0 24 24"><path d="M12 2v4m0 4v4m0 4v4M9 5a7 7 0 0 0 0 14zM15 5a7 7 0 0 1 0 14z"/></svg>一键对半切</button>
+<button id="magnet"><svg viewBox="0 0 24 24"><path d="M4 4h5v9a3 3 0 0 0 6 0V4h5v9a8 8 0 0 1-16 0zM4 9h5m6 0h5"/></svg>磁场融合</button>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重置</button>
+</nav>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d');
+const colors=['#E0B462','#66C4C8','#F4EFE6'];
+let particles=[],groups=[],cuts=[],field=0,feeding=false,drag=null;
+let w,h,unit,ox,oy,frame=0;
+function resize(){
+  w=canvas.clientWidth; h=canvas.clientHeight;
+  const ratio=Math.min(devicePixelRatio,2);
+  canvas.width=w*ratio; canvas.height=h*ratio;
+  ox=w/2; oy=h/2+(w<720?15:0);
+  unit=Math.min(w/36,h/32,23);
+  ctx.setTransform(ratio*unit,0,0,ratio*unit,ratio*ox,ratio*oy);
+}
+new ResizeObserver(resize).observe(canvas);
+function add(x,y,food=false){
+  particles.push({x,y,vx:0,vy:0,m:0,peak:0,food,links:[],phase:Math.random()*6.28});
+}
+function mode(feed){
+  feeding=feed;
+  $('#mode').classList.toggle('feed',feed);
+  $('#mode span').textContent=feed?'投喂粒子':'手术刀切割';
+  $('#tool').setAttribute('d',feed?'M12 4v16M4 12h16':'M3 21l6-2L21 6l-3-3L5 16zM13 8l3 3');
+  $('#hint').textContent=feed?'轻点空白处投喂，再点投喂按钮切回手术刀':'划过画面，把这团数字生命一刀切开';
+}
+function reset(){
+  particles=[]; cuts=[]; field=0; drag=null; mode(false);
+  for(let i=0;i<380;i++){
+    const a=i*2.399963,r=.54*Math.sqrt(i);
+    add(r*Math.cos(a),r*Math.sin(a));
+  }
+}
+const reach=2.3;
+function cut(a,b,target=particles){
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<.02)return;
+  const nx=dy/len,ny=-dx/len;
+  const side=p=>(p.x-a.x)*nx+(p.y-a.y)*ny;
+  const along=p=>(p.y-a.y)*nx-(p.x-a.x)*ny;
+  cuts.push({a,b,side,along,len,life:48});
+  field=0;
+  for(const p of target){
+    const t=along(p), d=side(p);
+    // Integrate the impulse along the stroke so event sampling rate barely matters.
+    const overlap=Math.max(0,Math.min(t+1,len)-Math.max(t-1,0));
+    const impulse=Math.sign(d||1)*overlap*.185*Math.exp(-Math.abs(d)/15);
+    p.vx+=nx*impulse; p.vy+=ny*impulse;
+  }
+}
+function severed(p,q){
+  for(const c of cuts){
+    const a=c.side(p),b=c.side(q);
+    if(a*b>=0)continue;
+    const t=(a*c.along(q)-b*c.along(p))/(a-b);
+    if(t>=0&&t<=c.len)return true;
+  }
+  return false;
+}
+function components(){
+  groups=[];
+  for(const p of particles)p.seen=false;
+  for(const p of particles){
+    if(p.seen||p.food)continue;
+    const queue=[p]; p.seen=true;
+    for(const q of queue)for(const r of q.links){
+      if(!r.seen&&!r.food){r.seen=true;queue.push(r)}
+    }
+    if(queue.length>=12)groups.push(queue);
+  }
+  groups.sort((a,b)=>b.length-a.length);
+  $('#count').textContent=groups.length;
+  $('#total').textContent=particles.length;
+}
+function step(){
+  frame++;
+  cuts=cuts.filter(c=>--c.life>0);
+  const grid=new Map();
+  for(const p of particles){
+    p.links.length=0; p.nx=p.ny=0;
+    const x=Math.floor(p.x/reach),y=Math.floor(p.y/reach);
+    for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
+      const cell=grid.get(i+j*65536);
+      if(!cell)continue;
+      for(const q of cell){
+        const dx=q.x-p.x,dy=q.y-p.y,d2=dx*dx+dy*dy;
+        if(d2>=reach*reach)continue;
+        const d=Math.sqrt(d2)||.001,ux=dx/d,uy=dy/d;
+        const broken=cuts.length&&severed(p,q);
+        if(!broken){
+          p.links.push(q); q.links.push(p);
+          p.nx-=ux;p.ny-=uy;q.nx+=ux;q.ny+=uy;
+          if(d<1.5&&p.food!==q.food)p.food=q.food=false;
+        }
+        const force=d<1.09 ? .22*(d-1.09)+.45*Math.min(0,d-.9):broken?0:(p.role===2&&q.role===2 ? .033:.008)*Math.sin((d-1.09)*2.596);
+        p.vx+=force*ux;p.vy+=force*uy;q.vx-=force*ux;q.vy-=force*uy;
+      }
+    }
+    const k=x+y*65536;
+    if(!grid.has(k))grid.set(k,[]);
+    grid.get(k).push(p);
+  }
+  // Local production, diffusion and leakage through exposed boundaries.
+  for(const p of particles){
+    const n=p.links.length, normal=Math.hypot(p.nx,p.ny)/Math.max(n,1);
+    // A decaying local maximum lets smaller fragments differentiate too.
+    let sum=0,peak=p.m;
+    for(const q of p.links){
+      sum+=q.m;
+      peak=Math.max(peak,q.peak*.98);
+    }
+    p.nextPeak=peak;
+    const exposed=n<11||normal>.37;
+    p.next=exposed?p.m*.48:.54*p.m+.43*sum/n+.03*Math.min(1,n/18);
+    const threshold=Math.max(.29,Math.min(.51,.75*peak));
+    p.role=exposed ? 2 : p.next>threshold ? 0 : 1;
+  }
+  for(const p of particles){
+    p.m=p.next; p.peak=p.nextPeak;
+    if(p.food){
+      let nearest,dist=Infinity;
+      for(const q of particles)if(!q.food){
+        const d=(q.x-p.x)**2+(q.y-p.y)**2;
+        if(d<dist){nearest=q;dist=d}
+      }
+      if(nearest){
+        const f=.025/Math.max(1,Math.sqrt(dist));
+        p.vx+=(nearest.x-p.x)*f;p.vy+=(nearest.y-p.y)*f;
+      }
+    }
+    const gain=field ? .0012:0;
+    const noise=.041+.012*Math.sin(frame*.042+p.phase);
+    p.vx=.91*p.vx+(Math.random()-.5)*noise-gain*p.x;
+    p.vy=.91*p.vy+(Math.random()-.5)*noise-gain*p.y;
+    const X=ox/unit-.6,Y=(h-oy)/unit-.6;
+    p.x=Math.max(-X,Math.min(X,p.x+p.vx));
+    p.y=Math.max(-Y,Math.min(Y,p.y+p.vy));
+  }
+  if(field)field--;
+  $('#magnet').classList.toggle('on',!!field);
+  if(frame%5===0)components();
+}
+function point(e){
+  const rect=canvas.getBoundingClientRect();
+  return {x:(e.clientX-rect.left-ox)/unit,y:(e.clientY-rect.top-oy)/unit};
+}
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  const p=point(e);
+  if(feeding){
+    for(let i=0;i<8;i++)add(p.x+.46*Math.sqrt(i)*Math.cos(i*2.4),p.y+.46*Math.sqrt(i)*Math.sin(i*2.4),true);
+  }else{
+    canvas.setPointerCapture(e.pointerId);
+    drag=p;
+  }
+};
+canvas.onpointermove=e=>{
+  if(!drag||!e.isPrimary)return;
+  const p=point(e);
+  if(Math.hypot(p.x-drag.x,p.y-drag.y)>.04){cut(drag,p);drag=p}
+};
+canvas.onpointerup=e=>{
+  if(drag&&e.isPrimary){cut(drag,point(e));drag=null}
+};
+canvas.onlostpointercapture=()=>drag=null;
+$('#reset').onclick=reset;
+$('#mode').onclick=()=>mode(!feeding);
+$('#magnet').onclick=()=>{cuts=[];field=260};
+$('#split').onclick=()=>{
+  components();
+  const g=groups[0];
+  if(!g)return;
+  const vertical=g.length>particles.length*.75?w>=h:Math.abs(g.reduce((s,p)=>s+p.x,0))<Math.abs(g.reduce((s,p)=>s+p.y,0));
+  const coords=g.map(p=>vertical?p.x:p.y).sort((a,b)=>a-b);
+  const mid=(coords[g.length>>1]+coords[(g.length-1)>>1])/2;
+  const axis=g.map(p=>vertical?p.y:p.x);
+  const at=t=>vertical?{x:mid,y:t}:{x:t,y:mid};
+  cut(at(Math.min(...axis)-2),at(Math.max(...axis)+2),g);
+};
+const sprites=colors.map((color,i)=>{
+  const s=document.createElement('canvas');s.width=s.height=96;
+  const c=s.getContext('2d'),g=c.createRadialGradient(48,48,0,48,48,48);
+  g.addColorStop(0,'#fffce8');g.addColorStop(.13,color);g.addColorStop(.21,color);
+  g.addColorStop(.24,color+'66');g.addColorStop(.5,color+'22');g.addColorStop(1,color+'00');
+  c.fillStyle=g;c.fillRect(0,0,96,96);return s;
+});
+function draw(){
+  ctx.clearRect(-ox/unit,-oy/unit,w/unit,h/unit);
+  ctx.strokeStyle='#E0B46255';ctx.lineWidth=1/unit;
+  ctx.beginPath();
+  for(let i=0;i<120;i++){
+    const a=i*Math.PI/60,r=i%5?13.32:13;
+    ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r);
+    ctx.lineTo(Math.cos(a)*13.5,Math.sin(a)*13.5);
+  }
+  ctx.stroke();
+  ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){
+    ctx.beginPath();
+    for(const p of particles)if(p.role===i&&!p.food)for(const q of p.links){
+      if(q.x<p.x||q.food||(p.x-q.x)**2+(p.y-q.y)**2>(i===2?2.6:1.65))continue;
+      if(i===2&&q.role!==2)continue;
+      ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+    }
+    ctx.lineWidth=i===2 ? .068:.032;ctx.strokeStyle=colors[i]+(i===2?'aa':'44');ctx.stroke();
+  }
+  for(const p of particles){
+    const r=(p.food ? .65:p.role===0?1.41:p.role===1?1.01:1.13)+.09*Math.sin(frame*.052+p.phase);
+    ctx.drawImage(sprites[p.role],p.x-r,p.y-r,r*2,r*2);
+  }
+  ctx.globalCompositeOperation='source-over';
+  ctx.lineCap='round';
+  for(const c of cuts){
+    ctx.globalAlpha=c.life/48;
+    ctx.beginPath();ctx.moveTo(c.a.x,c.a.y);ctx.lineTo(c.b.x,c.b.y);
+    ctx.lineWidth=.56;ctx.strokeStyle='#E84A3A40';ctx.stroke();
+    ctx.lineWidth=.14;ctx.strokeStyle='#E84A3A';ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+}
+resize();reset();
+for(let i=0;i<100;i++)step();
+let last=performance.now(),acc=0;
+function animate(now){
+  acc+=Math.min(80,now-last);last=now;
+  while(acc>=1000/60){step();acc-=1000/60}
+  draw();requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</html>
