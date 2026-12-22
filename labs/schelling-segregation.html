@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两拨人 · 谢林隔离模型 | 无住实验 #06</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 33% 40%,#14202a,transparent 60%),#090b10;color:#f7edda;font:15px system-ui;min-height:100dvh;display:grid;place-items:center;--g:#ffcd80;--b:#38bdf8}
+main{width:min(1080px,94vw);padding:18px 0}header,footer,label,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+a,small,footer{color:#acb9c5;text-decoration:none}header{font:12px monospace;letter-spacing:1.5px;color:var(--b)}
+h1{font:600 clamp(21px,3vw,36px) serif;margin:15px 0 24px}section{display:grid;grid-template-columns:min(49vw,62dvh,590px) 1fr;gap:5%}
+canvas{display:block;width:100%}#city{background:#0b1019;border:1px solid #39404a;border-radius:12px;cursor:crosshair;touch-action:manipulation}
+aside{display:flex;flex-direction:column;justify-content:space-evenly;gap:12px}
+strong{display:block;font:500 32px ui-monospace,monospace;margin-top:4px;color:var(--g)}
+.blue,.blue strong{color:var(--b)}#graph{height:88px;background:#ffffff03;border-block:1px solid #ffffff12}
+output,b{color:var(--g)}input{width:100%;accent-color:#efbc72;margin:4px 0;cursor:pointer}
+button{background:#151920;border:1px solid #494133;color:inherit;border-radius:9px;min-height:42px;flex:1;font:inherit;cursor:pointer}
+button:hover{border-color:var(--g)}#play{background:var(--g);color:#140e07;font-weight:700}
+#info{display:block;text-align:center;margin-top:9px;height:21px;color:#c6d6e1;font-size:13px}
+footer{font-size:12px;margin-top:16px}dialog{background:#10151c;color:inherit;border:1px solid #736044;border-radius:14px;width:min(850px,94vw);padding:18px}
+dialog::backdrop{background:#040609e6}dialog button{flex:none;padding:0 12px}#plots>div{flex:1;text-align:center;min-width:0}#plots{margin:20px 0}#plots canvas{margin:12px 0}
+@media(max-width:800px){
+ main{width:min(94vw,480px);padding:6px 0}body{font-size:14px}header{font-size:10px}h1{margin:7px 0 10px;font-size:clamp(14px,4.55vw,22px)}
+ section{display:block}#city{width:min(100%,calc(100dvh - 426px),52dvh);min-width:180px;margin:auto}
+ #info{margin:4px 0;font-size:12px}aside{gap:7px}strong{font-size:22px;margin:0}#graph{height:48px}
+ input{display:block;margin:1px 0}button{min-height:36px;font-size:13px}footer{font-size:10px;margin-top:7px}
+ dialog{padding:12px}#plots{font-size:12px}
+}
+@media(max-height:680px) and (max-width:800px){aside{gap:4px}#graph{height:32px}#city{width:min(92vw,calc(100dvh - 375px))}footer{margin:3px 0}button{min-height:32px}}
+</style>
+<main>
+<header><span>硅基看人类 · 无住实验 #06</span><a href="/">返回实验馆 ↗</a></header>
+<h1>为什么谁也没偏见，最后还是分成了两拨人？</h1>
+<section>
+<div><canvas id="city" width="1000" height="1000" aria-label="20 × 20 城市，点击格子查看邻居"></canvas><span id="info"></span></div>
+<aside>
+<div class="row"><div><small>同类邻居占比</small><strong id="same"></strong></div><div class="blue"><small class="blue">满意度</small><strong id="happy"></strong></div><div><small>搬家次数</small><strong id="count"></strong></div></div>
+<canvas id="graph" width="880" height="160" aria-label="金线为同类占比，蓝线为满意度"></canvas>
+<div><label for="limit">同类门槛 <output id="minval"></output></label><input type="range" id="limit" min="20" max="70" step=".5" value="37.5"></div>
+<div><label for="empty">空位比例 <output id="vac"></output></label><input type="range" id="empty" min="5" max="40" value="10"></div>
+<div class="actions"><button id="play">自动演化</button><button id="step">单步</button><button id="reset">重新洗牌</button></div>
+<div class="actions"><button id="compare">极端对比　25% · 37.5% · 50%</button></div>
+</aside></section>
+<footer>空位不计入邻居。无人相邻时留下，想搬家时随机选空位。</footer>
+</main>
+<dialog id="modal"><div class="row"><b>同一开局，三种门槛</b><button id="closeBtn">返回</button></div><div class="row" id="plots"></div><small>显示各自的同类邻居占比和搬家次数。随机路径不同，结果也会不同。</small></dialog>
+<script>
+const $=id=>document.getElementById(id),city=$('city'),colors=['#354154','#38bdf8','#f59e0b']
+const ids=Array.from({length:400},(_,i)=>i)
+const near=ids.map(i=>ids.filter(j=>j!==i&&Math.abs(i%20-j%20)<=1&&Math.abs((i/20|0)-(j/20|0))<=1))
+let initial,sim,selected=-1,loop,historyData,comparison
+const choose=a=>a[Math.floor(Math.random()*a.length)]
+function around(a,i){
+ let occupied=0,same=0
+ for(const j of near[i])if(a[j]){occupied++;if(a[j]===a[i])same++}
+ return {occupied,same,ratio:occupied?same/occupied:1}
+}
+function measure(s){
+ let total=0
+ s.unhappy=[];s.free=[]
+ for(const i of ids){
+  if(!s.a[i]){s.free.push(i);continue}
+  const r=around(s.a,i).ratio
+  total+=r
+  if(r*100<s.k)s.unhappy.push(i)
+ }
+ const n=400-s.free.length
+ s.values=[total/n,1-s.unhappy.length/n]
+ return s
+}
+function create(k){return measure({a:initial.slice(),k,count:0})}
+function move(s){
+ if(!s.unhappy.length)return
+ const i=choose(s.unhappy),j=choose(s.free)
+ s.a[j]=s.a[i];s.a[i]=0;s.count++
+ measure(s)
+}
+function paint(canvas,s,focus=-1){
+ const ctx=canvas.getContext('2d'),w=canvas.width/20
+ ctx.clearRect(0,0,canvas.width,canvas.height)
+ for(const i of ids){
+  let x=(i%20+.5)*w,y=((i/20|0)+.5)*w,v=s.a[i]
+  const lit=focus===i||near[focus]?.includes(i)
+  ctx.globalAlpha=focus<0||lit?1:.32
+  if(lit){ctx.strokeStyle=i===focus?'white':'#bfa879';ctx.lineWidth=i===focus?4:1;ctx.strokeRect(x-w/2+1,y-w/2+1,w-2,w-2)}
+  ctx.fillStyle=colors[v];ctx.beginPath();ctx.arc(x,y,w*(v?.345:.085),0,7);ctx.fill()
+  if(v){ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.arc(x-w*.09,y-w*.12,w*.096,0,7);ctx.fill()}
+ }
+ ctx.globalAlpha=1
+}
+const pct=r=>(100*r).toFixed(1)+'%'
+function draw(){
+ paint(city,sim,selected)
+ $('same').textContent=pct(sim.values[0]);$('happy').textContent=pct(sim.values[1]);$('count').textContent=sim.count
+ $('minval').textContent=sim.k+'% · 8 人中至少 '+Math.ceil(sim.k*.08)+' 人'
+ $('vac').textContent=$('empty').value+'% · '+sim.free.length+' 格'
+ let message=(400-sim.free.length)+' 人 · '+(sim.unhappy.length?sim.unhappy.length+' 人想搬家':'全员满意')+' · 点格子看邻居'
+ if(selected>=0){
+  const {same,occupied}=around(sim.a,selected)
+  message=sim.a[selected]?'邻居 '+occupied+' 人 · 同类 '+same+' 人 · '+(sim.unhappy.includes(selected)?'想搬家':'满意'):'空位 · 周围有 '+occupied+' 人'
+  message+='　再点取消'
+ }
+ $('info').textContent=message
+ const ctx=$('graph').getContext('2d')
+ ctx.clearRect(0,0,880,160)
+ for(let j=0;j<2;j++){
+  ctx.strokeStyle=j?colors[1]:'#ffcd80';ctx.lineWidth=4;ctx.beginPath()
+  historyData.forEach((v,i)=>ctx.lineTo(4+i*872/Math.max(1,historyData.length-1),154-148*v[j]))
+  if(historyData.length===1)ctx.lineTo(876,154-148*historyData[0][j])
+  ctx.stroke()
+ }
+}
+function pause(){clearInterval(loop);loop=null;$('play').textContent='自动演化'}
+function advance(){
+ move(sim);historyData.push(sim.values);if(historyData.length>500)historyData.shift()
+ if(!sim.unhappy.length)pause()
+ draw()
+}
+function shuffle(){
+ pause();selected=-1
+ const n=400-4*$('empty').value
+ initial=ids.map(i=>i<n?1+i%2:0)
+ for(let i=399;i;i--){const j=Math.floor(Math.random()*(i+1));[initial[i],initial[j]]=[initial[j],initial[i]]}
+ sim=create(+$('limit').value);historyData=[sim.values];draw()
+}
+$('play').onclick=()=>{
+ if(loop)return pause()
+ if(!sim.unhappy.length)return
+ selected=-1;$('play').textContent='暂停';loop=setInterval(advance,45)
+}
+$('step').onclick=()=>{pause();advance()}
+$('reset').onclick=$('empty').oninput=shuffle
+$('limit').oninput=()=>{sim.k=+$('limit').value;measure(sim);historyData=[sim.values];draw()}
+city.onclick=e=>{
+ pause();const r=city.getBoundingClientRect(),cell=x=>Math.max(0,Math.min(19,Math.floor(x*20)))
+ const i=cell((e.clientX-r.left)/r.width)+20*cell((e.clientY-r.top)/r.height)
+ selected=selected===i?-1:i;draw()
+}
+$('compare').onclick=()=>{
+ pause();$('plots').replaceChildren()
+ const runs=[25,37.5,50].map(k=>{
+  const box=document.createElement('div')
+  box.innerHTML='<b>'+k+'%</b><canvas width="400" height="400"></canvas><span></span>'
+  $('plots').append(box);return [create(k),box]
+ })
+ $('modal').showModal()
+ comparison=setInterval(()=>{
+  for(const [s,box] of runs){
+   for(let i=0;i<4;i++)move(s)
+   paint(box.querySelector('canvas'),s)
+   box.querySelector('span').textContent=pct(s.values[0])+' · '+s.count+'次'
+  }
+  if(runs.every(([s])=>!s.unhappy.length))clearInterval(comparison)
+ },35)
+}
+$('modal').onclose=()=>clearInterval(comparison)
+$('closeBtn').onclick=()=>$('modal').close()
+shuffle()
+</script>
+</html>
