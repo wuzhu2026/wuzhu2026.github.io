@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>信任的演化 · 空间博弈沙盘 / Evolution of Trust · 无住</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#d8ae64;--line:#d8ae6440;--dim:#bcaf99;color-scheme:dark}
+body{margin:auto;width:min(1020px,92%);background:radial-gradient(ellipse at 26% 42%,#251d13,transparent 56%),#0b0b0f;color:#f2ece0;font:14px system-ui,sans-serif}
+header,.row,label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{font:13px Georgia;letter-spacing:2px;padding:20px 0;border-bottom:1px solid var(--line);color:var(--gold)}
+a{color:inherit;text-decoration:none}
+a span{border:1px solid #c83e37;color:#ef806e;padding:4px;margin-right:12px;border-radius:3px}
+h1,h2{font:normal 38px Georgia,"Songti SC",serif;letter-spacing:.12em;margin:18px 0 6px;text-align:center}
+h1 span{font-size:.58em;color:var(--gold);vertical-align:middle}
+.sub{text-align:center;color:var(--gold);font:12px Georgia;letter-spacing:5px}
+.sub:before,.sub:after,h2:after{content:"";display:inline-block;width:56px;height:1px;background:linear-gradient(90deg,transparent,var(--gold));vertical-align:middle;margin:0 16px}
+.sub:after{transform:rotate(180deg)}
+main{display:grid;grid-template-columns:52% 43%;justify-content:space-between;align-items:center;margin:17px 0}
+section{min-width:0}
+#stats,.buttons,#brush{display:flex;gap:8px}
+#stats>div,button{flex:1;text-align:center}
+#stats>div+div{border-left:1px solid var(--line)}
+i{display:inline-block;width:9px;height:9px;background:var(--c);border-radius:2px;margin-right:6px}
+b{display:block;line-height:34px;font:29px/34px Georgia;font-variant-numeric:tabular-nums;margin-top:2px}
+.empty{opacity:.55}
+#bar{display:flex;height:5px;margin:10px 0 14px;border-radius:2px;overflow:hidden}
+#bar div{transition:width .18s}
+.frame{padding:8px;border:1px solid #d8ae6488;background:#0b0b0f;box-shadow:0 12px 48px #0006;position:relative}
+.frame:after{content:"";position:absolute;inset:-2px;pointer-events:none;background:linear-gradient(var(--gold),var(--gold)) top left,linear-gradient(var(--gold),var(--gold)) bottom right;background-size:21px 3px;background-repeat:no-repeat}
+canvas{display:block;width:100%;height:auto}
+#board{touch-action:none;cursor:crosshair}
+small,summary{color:var(--dim);font-size:13px}
+#gen,output,h2{color:var(--gold)}
+#gen{font:21px Georgia;letter-spacing:2px}
+#story{font:21px "Songti SC",serif;margin:13px 0}
+#plot{background:repeating-linear-gradient(#d8ae6422 0 1px,transparent 1px 25%);border-bottom:1px solid var(--line);margin-bottom:16px}
+button{font:14px system-ui;color:#e8dcc4;border:1px solid var(--line);border-radius:5px;padding:11px 2px;background:#ffffff03;cursor:pointer}
+button:hover,a:hover{filter:brightness(1.25)}
+button[aria-pressed=true],#third{color:var(--gold);border-color:var(--gold);background:#d8ae6414}
+#third{width:100%;margin-top:10px}
+#third.ready,#toggle{background:linear-gradient(115deg,#f2d59f,#d8ae64);color:#251906;font-weight:600}
+#toggle{flex:1.5}
+h2{display:flex;align-items:center;font-size:17px;text-align:left;margin:22px 0 12px}
+h2:after{background:var(--line);flex:1;margin-right:0}
+#brush [aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 -2px var(--c)}
+label{margin:14px 0}
+input{flex:1;min-width:0;width:0;accent-color:var(--gold);cursor:pointer}
+output{text-align:right;width:64px}
+details{border-top:1px solid var(--line);line-height:1.8;color:var(--dim)}
+summary{cursor:pointer;padding:9px 0}
+p{margin:0 0 12px}
+@media(max-width:900px){
+body{max-width:530px}
+header{padding:12px 0;font-size:11px;letter-spacing:1px}
+h1{font-size:26px;margin:10px 0 4px}
+.sub{font-size:9px;letter-spacing:3px}.sub:before,.sub:after{width:28px;margin:0 8px}
+main{display:block;margin:8px 0}
+#stats,button,small,label{font-size:12px}
+b{font:20px/23px Georgia}.empty b{font-size:15px}
+#bar{margin:4px 0 8px;height:4px}
+.frame{padding:5px}
+#plot,h2{display:none}
+.row{margin-top:8px}
+#gen{font-size:15px}
+#story{font-size:15px;margin:5px 0 8px}
+button{padding:8px 1px}
+#third,#brush,#modes{margin-top:7px}
+label{margin:4px 0;min-height:24px}
+#brush,.buttons{gap:5px}
+}
+</style>
+<header><a href="../index.html#labs"><span>无住</span>WUZHU　/　返回主页</a>空间博弈　/　SIM 05</header>
+<h1>信任的演化 <span>· 空间博弈沙盘</span></h1>
+<div class="sub">EVOLUTION OF TRUST</div>
+<main>
+<section>
+<div id="stats"></div><div id="bar"></div>
+<div class="frame"><canvas id="board" width="960" height="960" aria-label="40 × 40 棋盘，选好身份后拖动涂抹"></canvas></div>
+</section>
+<section>
+<div class="row"><span id="gen"></span><small id="status"></small></div>
+<div id="story"></div>
+<canvas id="plot" width="900" height="154" aria-label="近 50 代人数走势"></canvas>
+<div class="buttons"><button id="toggle"></button><button id="step">▷ 单步</button><button id="reset">↺ 重置</button></div>
+<h2>实验预设</h2>
+<div class="buttons" id="modes"><button>三幕经典实验</button><button>纯无噪音对抗</button><button>高噪音世界 12%</button></div>
+<button id="third">开启第三幕　＋ 8% 误会 · 投入宽容派</button>
+<label>误会噪音<input id="noise" type="range" min="0" max="20" value="0"><output></output></label>
+<label>演化速度<input id="speed" type="range" min="1" max="15" value="1"><output></output></label>
+<h2>身份画笔</h2>
+<div class="row"><small>选择身份，按住棋盘涂抹</small><small>40 × 40</small></div>
+<div id="brush"></div>
+</section>
+</main>
+<details><summary>怎么玩？　展开规则</summary>
+<p>每格和周围 8 个邻居分别玩 6 次，棋盘两边相连。两人合作各得 3 分，互骗各得 1 分，只有一人骗，他得 5 分，对方得 0 分。</p>
+<p>老实人总合作，骗子总骗人。以牙还牙先合作，之后学对方上一次的做法。宽容派也这么做，但遇到欺骗时有三分之一的机会原谅。误会会让人把合作看成欺骗。</p>
+<p>每代结束，大家同时改学自己和邻居中总分最高的人，平手抽签。下一代重新认识。经典实验在第 10 代停下，点第三幕就会放入 128 个宽容派。涂抹或调噪音可自由改写结局。</p></details>
+<details><summary>自定义开局比例</summary><p>拖动调整相对份量，按比例随机分布。</p><div id="weights"></div><button id="apply">按比例开局</button></details>
+<script>
+'use strict'
+const N=1600, grid=new Uint8Array(N), next=new Uint8Array(N), scores=new Uint16Array(N)
+const index=(x,y)=>(y+40)%40*40+(x+40)%40
+const directions=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]
+const neighbors=Array.from(grid,(_,i)=>directions.map(([x,y])=>index(i%40+x,Math.floor(i/40)+y)))
+let seed
+function random(){
+  seed=(Math.imul(1664525,seed)+1013904223)>>>0
+  return seed/4294967296
+}
+function patch(x,y,w,h,type){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)grid[index(x+i,y+j)]=type
+}
+function inject(){
+  for(const [x,y] of [[4,6],[24,4],[12,26],[32,24]])patch(x,y,8,4,3)
+}
+function start(s,weights,classic){
+  seed=s
+  const total=weights.reduce((a,b)=>a+b)
+  for(let i=0;i<N;i++){
+    let r=random()*total
+    grid[i]=weights.findIndex(w=>(r-=w)<0)
+  }
+  if(classic)for(const [x,y] of [[5,31],[31,5]]){
+    patch(x-2,y-2,7,7,1)
+    patch(x,y,3,3,2)
+  }
+}
+// A streak records consecutive perceived defections by this opponent.
+function defects(type,streak){
+  return type===1 || (type===2 && streak>0) || (type===3 && streak>0 && random()>1/3)
+}
+function evolve(noise){
+  scores.fill(0)
+  for(let i=0;i<N;i++)for(let k=0;k<4;k++){
+    // Four forward edges count each pair once, scoring both players.
+    const j=neighbors[i][k]
+    let a=0,b=0
+    for(let round=0;round<6;round++){
+      const x=defects(grid[i],a), y=defects(grid[j],b)
+      scores[i]+=x?(y?1:5):(y?0:3)
+      scores[j]+=y?(x?1:5):(x?0:3)
+      a=y || (noise && random()<noise)?a+1:0
+      b=x || (noise && random()<noise)?b+1:0
+    }
+  }
+  for(let i=0;i<N;i++){
+    let best=i,ties=1
+    for(const j of neighbors[i]){
+      if(scores[j]>scores[best]){best=j;ties=1}
+      else if(scores[j]===scores[best] && random()<1/++ties)best=j
+    }
+    next[i]=grid[best]
+  }
+  grid.set(next)
+}
+function count(){
+  const c=[0,0,0,0]
+  for(const t of grid)c[t]++
+  return c
+}
+const $=id=>document.getElementById(id)
+const names=['老实人','骗子','以牙还牙','宽容派'], colors=['#E8DCC4','#C83E37','#4DB8B0','#E5A93C']
+const board=$('board'),ctx=board.getContext('2d'),plot=$('plot').getContext('2d')
+const noise=$('noise'),speed=$('speed'),third=$('third')
+let mode=0,gen=0,brush=2,running=false,act3=false,edited=false,last=0,drag=null
+let custom=[45,35,15,5],customNoise=0
+const historyRows=[]
+function select(id,n){
+  Array.from($(id).children).forEach((el,i)=>el.setAttribute('aria-pressed',i===n))
+}
+names.forEach((name,i)=>{
+  const tag='<i></i>'+name
+  $('stats').insertAdjacentHTML('beforeend','<div style="--c:'+colors[i]+'">'+tag+'<b></b></div>')
+  $('bar').insertAdjacentHTML('beforeend','<div style="background:'+colors[i]+'"></div>')
+  const btn=document.createElement('button')
+  btn.style.setProperty('--c',colors[i])
+  btn.innerHTML=tag
+  btn.onclick=()=>select('brush',brush=i)
+  $('brush').append(btn)
+  $('weights').insertAdjacentHTML('beforeend','<label>'+name+'<input type="range" value="'+custom[i]+'"><output></output></label>')
+})
+select('brush',brush)
+const weights=Array.from(document.querySelectorAll('#weights input'))
+function sliders(){
+  noise.nextElementSibling.value=noise.value+'%'
+  speed.nextElementSibling.value=speed.value+' 代/秒'
+  const sum=weights.reduce((a,w)=>a+Number(w.value),0)
+  weights.forEach(w=>w.nextElementSibling.value=Math.round(100*w.value/(sum||1))+'%')
+  $('apply').disabled=!sum
+}
+weights.forEach(w=>w.oninput=sliders)
+function describe(c){
+  $('gen').textContent='第 '+String(gen).padStart(3,'0')+' 代'
+  $('status').textContent=(running?'演化中':'已暂停')+'　·　'+(mode||edited?'自由实验':act3?'第三幕':gen<2?'第一幕':'第二幕')
+  $('toggle').textContent=running?'Ⅱ　暂停':'▶　继续'
+  const ready=!mode&&!edited&&!act3&&gen===10
+  third.classList.toggle('ready',ready)
+  third.hidden=mode!==0||act3
+  $('story').textContent=ready?'如果合作也会被误解呢？':
+    mode||edited||act3?names[c.indexOf(Math.max(...c))]+'领先，暂占 '+(Math.max(...c)/16).toFixed(1)+'%':
+    gen===0?'老实人、骗子、以牙还牙，谁能活到最后？':
+    c[0]?'骗子占了上风，老实人还剩 '+c[0]+' 个。':
+    c[1]>c[2]?'老实人消失了，骗子开始互相坑。':'抱团合作的以牙还牙反超了。'
+}
+function update(){
+  const c=count()
+  describe(c)
+  c.forEach((n,i)=>{
+    const el=$('stats').children[i]
+    el.lastChild.textContent=n||(!gen||(!act3&&!mode&&!edited&&i===3)?'0':'0 · 灭绝')
+    el.classList.toggle('empty',!n)
+    $('bar').children[i].style.width=n/16+'%'
+  })
+  if(historyRows.at(-1)?.gen===gen)historyRows.pop()
+  historyRows.push({gen,c})
+  if(historyRows.length>50)historyRows.shift()
+  plot.clearRect(0,0,900,154)
+  colors.forEach((color,i)=>{
+    plot.strokeStyle=plot.fillStyle=color
+    plot.lineWidth=3
+    plot.beginPath()
+    historyRows.forEach(({c},j)=>plot.lineTo(5+j*890/49,148-c[i]*142/N))
+    plot.stroke()
+    plot.beginPath()
+    plot.arc(5+(historyRows.length-1)*890/49,148-c[i]*142/N,5,0,Math.PI*2)
+    plot.fill()
+  })
+}
+// Rasterize each generation once and blend the two cached boards.
+const layers=[0,1].map(()=>{
+  const el=document.createElement('canvas')
+  el.width=el.height=960
+  return el.getContext('2d')
+})
+const tiles=colors.map(color=>{
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=24
+  const pen=tile.getContext('2d')
+  pen.fillStyle=color
+  pen.roundRect(1,1,22,22,2)
+  pen.fill()
+  return tile
+})
+let transition=0,duration=0
+function render(animate=false){
+  layers.reverse()
+  const layer=layers[0]
+  layer.fillStyle='#0b0b0f'
+  layer.fillRect(0,0,960,960)
+  for(let i=0;i<N;i++)layer.drawImage(tiles[grid[i]],i%40*24,Math.floor(i/40)*24)
+  transition=performance.now()
+  duration=animate?Math.min(250,700/speed.value):0
+  blend(transition)
+  update()
+}
+function blend(now){
+  ctx.drawImage(layers[0].canvas,0,0)
+  if(now-transition>=duration){duration=0;return}
+  ctx.globalAlpha=1-(now-transition)/duration
+  ctx.drawImage(layers[1].canvas,0,0)
+  ctx.globalAlpha=1
+}
+function play(on){
+  running=on
+  last=performance.now()
+  describe(count())
+}
+function reset(m){
+  mode=m;gen=0;edited=act3=false
+  historyRows.length=0
+  noise.value=m===3?customNoise:m===2?12:0
+  start(248,m===3?custom:m?[30,30,25,15]:[48,31,21,0],!m)
+  select('modes',mode)
+  sliders()
+  play(true)
+  render()
+}
+Array.from($('modes').children).forEach((btn,i)=>btn.onclick=()=>reset(i))
+$('apply').onclick=()=>{
+  custom=weights.map(w=>Number(w.value))
+  customNoise=noise.value
+  reset(3)
+  $('stats').scrollIntoView({block:'start'})
+}
+function advance(){
+  evolve(noise.value/100)
+  gen++
+  if(!mode&&!edited&&!act3&&gen===10)running=false
+  render(true)
+}
+$('toggle').onclick=()=>play(!running)
+$('step').onclick=()=>{play(false);advance()}
+$('reset').onclick=()=>reset(mode)
+third.onclick=()=>{
+  act3=true
+  noise.value=8
+  inject()
+  sliders()
+  play(true)
+  render(true)
+}
+noise.oninput=()=>{edited=true;sliders();describe(count())}
+speed.oninput=sliders
+function paint(e){
+  if(drag?.id!==e.pointerId)return
+  const r=board.getBoundingClientRect()
+  const cell=v=>Math.max(0,Math.min(39,Math.floor(v*40/r.width)))
+  const x=cell(e.clientX-r.left),y=cell(e.clientY-r.top)
+  const dx=x-(drag.x??x),dy=y-(drag.y??y),steps=Math.max(Math.abs(dx),Math.abs(dy),1)
+  for(let k=0;k<steps;k++){
+    const a=Math.round(x-dx*k/steps),b=Math.round(y-dy*k/steps)
+    for(let j=Math.max(0,b-1);j<=Math.min(39,b+1);j++)
+      for(let i=Math.max(0,a-1);i<=Math.min(39,a+1);i++)grid[j*40+i]=brush
+  }
+  drag={id:e.pointerId,x,y}
+  edited=true
+  render()
+}
+board.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  board.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId}
+  paint(e)
+}
+board.onpointermove=paint
+board.onlostpointercapture=()=>{drag=null}
+function frame(now){
+  const interval=1000/speed.value
+  if(running&&now-last>=interval){
+    last=Math.max(last+interval,now-interval/2)
+    advance()
+  }else if(duration)blend(now)
+  requestAnimationFrame(frame)
+}
+reset(0)
+requestAnimationFrame(frame)
+</script>
+</html>
