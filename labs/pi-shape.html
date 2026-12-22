@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>圆的尽头 · π 的四千年交互展厅</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#D8AE64;--jade:#6FB3B8;--red:#C44536;--line:#d8ae6438;--dim:#b7a88f}
+body{margin:auto;width:min(1120px,92%);background:radial-gradient(ellipse at 32% 48%,#1c160e,transparent 60%),#0B0A08;color:#F2ECE0;font:16px Baskerville,Palatino,Georgia,"Songti SC",STSong,serif;font-variant-numeric:tabular-nums;min-height:100vh}
+header{text-align:center;position:relative;padding:34px 0 26px}
+small,footer,.era{color:var(--gold);font-size:13px;letter-spacing:3px}
+header small{position:absolute;top:48px;left:0}
+header small:last-child{left:auto;right:0}
+.seal{border:1px solid var(--red);color:#ee7861;padding:4px 2px 4px 5px;margin-right:10px;border-radius:3px}
+h1,h2{font-weight:400;margin:0;letter-spacing:.14em}
+h1{font-size:48px;text-shadow:0 0 28px #eac88742}
+h1:before,h1:after{content:"✧";display:inline-block;width:100px;background:linear-gradient(90deg,transparent,#b58d49) left center/80% 1px no-repeat;text-align:right;vertical-align:middle;font-size:18px;color:var(--gold);margin:0 24px}
+h1:after{transform:rotate(180deg)}
+.subtitle{letter-spacing:.34em;color:var(--gold);margin-top:8px}
+nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav,footer{border-top:1px solid var(--line)}
+nav{border-bottom:1px solid var(--line);gap:0}
+button{font:inherit;cursor:pointer;background:transparent;border:1px solid #886937;color:var(--gold);padding:10px 14px;border-radius:3px;transition:.2s}
+button:hover{background:#d8ae641a}
+button:focus-visible,input:focus-visible{outline:2px solid var(--jade)}
+nav button{flex:1;border:0;color:var(--dim);letter-spacing:2px;padding:16px 0;font-size:17px;position:relative}
+nav i{margin-right:14px;font-size:16px}
+nav [aria-pressed=true]{color:#f5ce86;background:linear-gradient(transparent,#d8ae6415);box-shadow:0 1px var(--gold)}
+nav [aria-pressed=true]:after{content:"";position:absolute;bottom:-4px;left:50%;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+main{display:grid;grid-template-columns:55% 45%;align-items:center;min-height:510px}
+canvas{display:block;width:100%;height:clamp(500px,65vh,630px)}
+section{padding:28px 7% 28px 5%;min-width:0}
+.era{letter-spacing:2px}
+h2{font-size:31px;margin:12px 0}
+p{color:#cabcaa;line-height:1.85;letter-spacing:.04em;margin:10px 0 20px}
+b,output{font-weight:400;color:var(--gold)}
+.data{border-block:1px solid var(--line);padding:12px 0;margin:18px 0}
+.data .row{padding:5px 0}
+.data span:last-child,output{font-size:25px;letter-spacing:1px}
+.jade{color:var(--jade)}
+.red{color:#ef7462}
+label{display:block}
+input{width:100%;accent-color:var(--gold);cursor:pointer;margin:9px 0;height:22px}
+.ticks{color:var(--dim);font-size:14px;margin-bottom:20px}
+.ticks span{flex:1;text-align:center}
+.ticks{margin-inline:-6%;gap:0}
+.actions button{flex:1;white-space:nowrap;padding:11px 5px}
+.primary{background:linear-gradient(105deg,#c79a51,#f1d191 52%,#d0a353);border-color:#edc786;color:#211608;letter-spacing:.1em}
+.primary:hover{background:#ffe1a7}
+.digits{overflow-wrap:anywhere;letter-spacing:2px;font-size:21px;color:#847968;line-height:1.6}
+aside{padding:16px;background:#d8ae6409;border-left:2px solid var(--gold);line-height:1.75;color:#d4c7b1}
+footer{padding:19px 0;color:#a39276;font-size:12px}
+a{color:inherit;text-decoration:none}
+@media(max-width:800px){
+body{width:91%}header{padding:30px 0 15px}header small{top:13px;font-size:10px;letter-spacing:1px}.seal{margin-right:4px;padding:2px}
+h1{font-size:34px}h1:before,h1:after{width:48px;margin:0 10px;font-size:12px}
+.subtitle{font-size:13px;margin-top:4px}
+nav button{font-size:14px;letter-spacing:1px;padding:9px 0}nav i{display:block;font-size:13px;margin:0 0 3px}
+main{display:block;min-height:0}canvas{height:min(76vw,35svh,400px)}
+section{padding:4px 2% 22px;max-width:500px;margin:auto}
+h2{font-size:24px;margin:6px 0}.era{font-size:12px}p{font-size:14px;margin:6px 0 12px;line-height:1.6}
+.data{margin:9px 0;padding:5px 0}.data .row{padding:3px 0}.data span:last-child,output{font-size:21px}
+input{margin:5px 0}.ticks{margin-bottom:12px}.actions{gap:5px}.actions button{font-size:14px}
+footer{letter-spacing:1px;font-size:10px}.digits{font-size:17px}}
+</style>
+<header>
+<small><a href="../index.html#labs"><span class="seal">无住</span> WUZHU</a></small>
+<h1>圆的尽头</h1><div class="subtitle">π 的四千年交互展厅</div>
+<small>EXP 45　/　LAB 07</small>
+</header>
+<nav aria-label="选择展台">
+<button><i>01</i>割圆夹逼</button><button><i>02</i>布丰投针</button><button><i>03</i>级数竞速</button><button><i>04</i>圆周率弦图</button>
+</nav>
+<main>
+<canvas role="img"></canvas>
+<section>
+<div class="era">公元前 3 世纪　·　叙拉古</div>
+<h2>阿基米德割圆夹逼</h2>
+<p>直径为 1 时，圆周长就是 π。将边数翻倍，看内外两个多边形的周长如何逼近 π。</p>
+<div class="data">
+<div class="row jade"><span>◆　内接下界</span><span id="low"></span></div>
+<div class="row red"><span>◆　外切上界</span><span id="high"></span></div>
+<div class="row"><b>◇　上下界之差</b><span id="gap"></span></div>
+</div>
+<label class="row" for="sides">多边形边数 <output id="count"></output></label>
+<input id="sides" type="range" min="0" max="6" value="0">
+<div class="row ticks"><span>6</span><span>12</span><span>24</span><span>48</span><span>96</span><span>192</span><span>384</span></div>
+<div class="actions row"><button class="primary" id="double">倍增边数　× 2</button></div>
+</section>
+<section hidden>
+<div class="era">18 世纪　·　法国</div>
+<h2>布丰投针实验</h2>
+<p>针长恰好等于平行线的间距。随机撒下 N 根针，数一数有多少根碰线变红。投得越多，碰线比例通常越接近 2 / π。</p>
+<div class="data">
+<div class="row"><span>投针总数 N</span><span id="total"></span></div>
+<div class="row red"><span>碰线针数 K</span><span id="hits"></span></div>
+<div class="row jade"><span>π 估值　2N / K</span><span id="estimate"></span></div>
+</div>
+<div class="row actions"><button id="ten">撒 10 针</button><button id="hundred">撒 100 针</button><button class="primary" id="auto">连续撒针</button><button id="clear">重置</button></div>
+</section>
+<section hidden>
+<div class="era">14 — 20 世纪　·　印度与欧洲</div>
+<h2>级数收敛竞速</h2>
+<p>每轮各加一项。莱布尼茨的交错和在 π 两侧来回摆动，尼拉坎塔收敛更快，拉马努金公式每项约增加 8 位精度。</p>
+<div class="row">累加项数 <output id="terms"></output></div>
+<input type="range" id="term" min="1" max="10000" value="1" aria-label="累加项数">
+<div class="row actions"><button class="primary" id="play">开始竞速</button><button id="step">加一项</button><button id="restart">重置</button></div>
+<div class="data"><b>拉马努金　·　点亮匹配的小数位（最多 48 位）</b>
+<div class="digits" id="lit"></div></div>
+</section>
+<section hidden>
+<div class="era">PI MANDALA　·　数字星环</div>
+<h2>圆周率弦图</h2>
+<p>从小数点后的 1 开始，依次连接相邻两位数字。每个数字占据一个扇区，每出现一次，落点就沿扇区移动一步。</p>
+<label class="row" for="length">小数位数 <output id="amount"></output></label>
+<input id="length" type="range" min="100" max="1500" value="600">
+<div class="row ticks" style="margin-inline:0">100 <span>800</span> 1500</div>
+<aside><b>39 位小数，够量多大的圆？</b><br>假设一个圆的直径等于可观测宇宙的直径（约 930 亿光年），把 π 四舍五入到小数点后 39 位来算周长，舍入误差还不到一颗氢原子的宽度。</aside>
+</section>
+</main>
+<footer><a href="../index.html#labs">← 返回实验馆</a><span>3.141592653589793238462643383279…</span></footer>
+<script>
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const tabs=[...document.querySelectorAll('nav button')], rooms=[...document.querySelectorAll('section')]
+const pi=Math.PI,tau=2*pi,gold='#D8AE64',jade='#6FB3B8',red='#C44536',ivory='#F2ECE0',bronze='#8C6F3E'
+let room=0,n=6
+function line(a,b,color,width=1){
+  ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()
+}
+function circle(r,color,width=1,x=0,y=0,fill=false){
+  ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.lineWidth=width
+  if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.strokeStyle=color;ctx.stroke()}
+}
+function label(s,x,y,size,color=gold,align='center'){
+  ctx.font=size+'px Baskerville, Georgia, "Songti SC", serif';ctx.fillStyle=color
+  ctx.textBaseline='middle';ctx.textAlign=align;ctx.fillText(s,x,y)
+}
+const point=(a,r)=>[Math.sin(a)*r,-Math.cos(a)*r]
+function dial(){
+  for(let i=0;i<700;i++){
+    let x=Math.sin(i*123.45)*320,y=Math.cos(i*i*2.1)*250
+    circle(i%7===0?1:.55,i%5?'#d8ae642a':'#d8ae6477',1,x,y,true)
+  }
+  for(let r of [205,209,229])circle(r,'#d8ae6466',.8)
+  for(let i=0;i<180;i++){
+    let a=i*tau/180
+    line(point(a,210),point(a,i%5?215:222),i%5?bronze:gold,.9)
+    if(i%15===0)label('✦',...point(a,229),i%45?12:22)
+  }
+}
+function polygon(){
+  dial()
+  for(let i=0;i<72;i++){
+    let a=i*tau/72
+    ctx.save();ctx.rotate(a);label((digits.replace('.',''))[i],0,-193,11,'#d8ae64b0');ctx.restore()
+  }
+  ctx.setLineDash([4,6])
+  for(let i=0;i<12;i++)line(point(i*tau/12,55),point(i*tau/12,184),'#d8ae644d')
+  circle(55,'#d8ae6455');ctx.setLineDash([])
+  for(let outer of [true,false]){
+    let r=outer?150/Math.cos(pi/n):150,c=outer?red:jade
+    let vertices=Array.from({length:n},(_,i)=>point((i+.5)*tau/n,r))
+    ctx.beginPath();vertices.forEach(p=>ctx.lineTo(...p));ctx.closePath()
+    ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.stroke()
+    if(n<=96)vertices.forEach(p=>circle(n>24?2:4,c,1,...p,true))
+  }
+  ctx.shadowBlur=12;ctx.shadowColor=gold;circle(150,gold,n>24?1:2)
+  label('π',0,-6,88,'#f3cf88');ctx.shadowBlur=0
+  label('3.1415926535…',0,79,19,ivory)
+}
+function bounds(){
+  let k=+$('sides').value;n=6*2**k
+  let l=n*Math.sin(pi/n),h=n*Math.tan(pi/n)
+  $('count').textContent=n+' 边';$('sides').ariaValueText=n+' 边'
+  $('low').textContent=l.toFixed(9);$('high').textContent=h.toFixed(9)
+  $('gap').textContent=(h-l).toFixed(9)
+  $('double').textContent=k===6?'回到六边形':'倍增边数　× 2'
+  draw()
+}
+$('sides').oninput=bounds
+$('double').onclick=()=>{$('sides').value=(+$('sides').value+1)%7;bounds()}
+// Ramanujan partial sums: 9801 / (2√2 Σ (4k)!(1103+26390k) / ((k!)⁴ 396^(4k)))
+const ram= ['3.141592730013305660313996189025215518599581607110033559656536', '3.141592653589793877998905826306013094216645029322848879173963', '3.141592653589793238462649065702758898156677480462334781168399', '3.141592653589793238462643383279555273159974210420379911216703', '3.141592653589793238462643383279502884197663818133030623976165', '3.141592653589793238462643383279502884197169399379846832743512', '3.141592653589793238462643383279502884197169399375105821020933']
+const digits="3.141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117067982148086513282306647093844609550582231725359408128481117450284102701938521105559644622948954930381964428810975665933446128475648233786783165271201909145648566923460348610454326648213393607260249141273724587006606315588174881520920962829254091715364367892590360011330530548820466521384146951941511609433057270365759591953092186117381932611793105118548074462379962749567351885752724891227938183011949129833673362440656643086021394946395224737190702179860943702770539217176293176752384674818467669405132000568127145263560827785771342757789609173637178721468440901224953430146549585371050792279689258923542019956112129021960864034418159813629774771309960518707211349999998372978049951059731732816096318595024459455346908302642522308253344685035261931188171010003137838752886587533208381420617177669147303598253490428755468731159562863882353787593751957781857780532171226806613001927876611195909216420198938095257201065485863278865936153381827968230301952035301852968995773622599413891249721775283479131515574857242454150695950829533116861727855889075098381754637464939319255060400927701671139009848824012858361603563707660104710181942955596198946767837449448255379774726847104047534646208046684259069491293313677028989152104752162056966024058038150193511253382430035587640247496473263914199272604269922796782354781636009341721641219924586315030286182974555706749838505494588586926995690927210797509302955"
+let total=0,hits=0,needles=[],history=[],pending=0,continuous=false,frame=0
+function stats(){
+  $('total').textContent=total;$('hits').textContent=hits
+  $('estimate').textContent=hits?(2*total/hits).toFixed(6):'—'
+  $('auto').textContent=continuous?'暂停':'连续撒针'
+}
+function drop(t){
+  let a=Math.random()*pi,x=Math.random()*390-195,y=Math.random()*240-195
+  let dy=24*Math.sin(a),hit=Math.abs((y+195)%48-24)>=24-dy
+  needles.push({x,y,dx:24*Math.cos(a),dy,t,hit})
+  if(needles.length>240)needles.shift()
+  total++;if(hit)hits++
+  if(hits)history.push([total,2*total/hits])
+  if(history.length>1200)history=history.filter((_,i)=>i%2===0)
+}
+function animate(t){
+  if(!frame)return
+  for(let i=0;i<3&&(pending||continuous);i++){drop(t);if(pending)pending--}
+  stats();draw()
+  frame=continuous||pending||t-needles.at(-1)?.t<240?requestAnimationFrame(animate):0
+}
+function start(){if(!frame)frame=requestAnimationFrame(animate)}
+$('ten').onclick=()=>{pending+=10;start()}
+$('hundred').onclick=()=>{pending+=100;start()}
+$('auto').onclick=()=>{continuous=!continuous;stats();start()}
+$('clear').onclick=()=>{
+  cancelAnimationFrame(frame);frame=pending=total=hits=0;continuous=false;needles=[];history=[];stats();draw()
+}
+function board(){
+  for(let i=0;i<=5;i++)line([-222,-195+i*48],[222,-195+i*48],bronze,1.5)
+  let now=performance.now()
+  for(let {x,y,dx,dy,t,hit} of needles){
+    let f=Math.max(0,1-(now-t)/220)
+    y-=36*f*f
+    line([x-dx,y-dy],[x+dx,y+dy],!f&&hit?red:ivory,2.4)
+  }
+  label('2N / K',-220,103,21,jade,'left');label('π = 3.14159…',220,103,20,gold,'right')
+  let Y=v=>218-110*Math.max(0,Math.min(1,(v-2)/2.4))
+  ctx.setLineDash([6,5]);line([-220,Y(pi)],[220,Y(pi)],gold);ctx.setLineDash([])
+  ctx.beginPath()
+  for(let [i,v] of history)ctx.lineTo(-220+i/total*440,Y(v))
+  ctx.strokeStyle=jade;ctx.lineWidth=2;ctx.stroke()
+  if(!total)label('轻按「撒 10 针」开始实验',0,-76,21,ivory)
+}
+let timer=0,values=[]
+function stop(){clearInterval(timer);timer=0;$('play').textContent='开始竞速'}
+function calculate(m){
+  $('term').value=m;$('terms').textContent=m
+  let a=0,b=3
+  for(let i=0;i<m;i++){
+    let j=2*i+2,s=i%2?-4:4
+    a+=s/(j-1);b+=s/(j*(j+1)*(j+2))
+  }
+  values=[a.toFixed(13),b.toFixed(13),ram[Math.min(m,7)-1]].map(v=>{
+    let i=0;while(i<v.length&&v[i]===digits[i])i++
+    return [v,Math.max(0,Math.min(48,i-2))]
+  })
+  let end=values[2][1]+2
+  $('lit').innerHTML='<b>'+digits.slice(0,end)+'</b>'+digits.slice(end,50)
+  if(m===10000)stop()
+  draw()
+}
+$('term').oninput=()=>{stop();calculate(+$('term').value)}
+$('restart').onclick=()=>{stop();calculate(1)}
+$('step').onclick=()=>{stop();calculate(Math.min(10000,+$('term').value+1))}
+$('play').onclick=()=>{
+  if(timer)return stop()
+  if(+$('term').value===10000)calculate(1)
+  $('play').textContent='暂停竞速'
+  timer=setInterval(()=>{
+    let m=+$('term').value
+    calculate(Math.min(10000,m<10?m+1:Math.ceil(m*1.65)))
+  },420)
+}
+function race(){
+  label('π  ≈  3.141592653589793…',0,-205,28)
+  values.forEach(([v,d],i)=>{
+    let y=-130+i*139,c=[ivory,jade,gold][i]
+    label(['莱布尼茨','尼拉坎塔','拉马努金'][i],-220,y,24,c,'left')
+    label(d+' 位小数匹配',220,y,20,c,'right')
+    label(v.slice(0,15)+'…',-220,y+42,29,c,'left')
+    for(let k=0;k<48;k++){ctx.fillStyle=k<d?c:'#493d2a';ctx.fillRect(-220+k*9.2,y+72,6,16)}
+  })
+}
+function mandala(){
+  dial()
+  let s=digits.slice(2,2+Number($('length').value)),seen=Array(10).fill(0)
+  let counts=seen.map((_,i)=>s.split(i).length-1)
+  for(let i=0;i<10;i++)label(i,...point(i*tau/10,187),25,ivory)
+  let last
+  for(let d of s){
+    let a=(Number(d)+((seen[d]++ + .5)/counts[d]-.5)*.87)*tau/10
+    let p=point(a,166)
+    if(last)line(last,p,s.length<450?'#f6cd7e99':'#f6cd7e50',.85)
+    circle(1.4,gold,1,...p,true);last=p
+  }
+}
+$('length').oninput=()=>{$('amount').textContent=$('length').value+' 位';draw()}
+function draw(){
+  const {width:w,height:h}=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio,3)
+  canvas.width=w*d;canvas.height=h*d
+  const scale=d*Math.min(w,h)/500
+  ctx.setTransform(scale,0,0,scale,w*d/2,h*d/2)
+  ;[polygon,board,race,mandala][room]()
+}
+function select(i){
+  if(room!==i){
+    stop();continuous=false;cancelAnimationFrame(frame);frame=0
+  }
+  room=i
+  tabs.forEach((b,j)=>{b.setAttribute('aria-pressed',i===j);rooms[j].hidden=i!==j})
+  canvas.ariaLabel=rooms[i].querySelector('h2').textContent
+  if(i===1){stats();if(pending||needles.length)start()}
+  draw()
+}
+tabs.forEach((b,i)=>b.onclick=()=>select(i))
+bounds();calculate(1);$('length').oninput();select(0)
+new ResizeObserver(draw).observe(canvas)
+</script>
+</html>
