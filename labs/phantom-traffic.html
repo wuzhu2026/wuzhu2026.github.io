@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>幽灵堵车 · 环路相变实验室 / Phantom Traffic Jam · 无住</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#D8AE64;--jade:#6FB3B8;--red:#E04836;--line:#d8ae643b;--dim:#baac94}
+body{margin:auto;width:min(1120px,92%);background:radial-gradient(ellipse at 27% 42%,#211a10,transparent 51%),#0B0A08;color:#F2ECE0;font:16px Georgia,"Songti SC",STSong,serif;font-variant-numeric:tabular-nums}
+header,footer,.row,label,article{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header,footer{padding:19px 0;color:var(--gold);font-size:13px;letter-spacing:2px}
+header{border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration:none}
+a:hover{color:white}
+.seal{border:1px solid var(--red);color:#ed7966;border-radius:3px;padding:4px;margin-right:10px}
+h1,h2,p{margin:0;font-weight:400}
+h1{text-align:center;font-size:38px;letter-spacing:.13em;margin:23px 0 7px}
+h1 span{font-size:.58em;color:var(--gold);vertical-align:middle}
+.sub{text-align:center;font:12px Georgia;letter-spacing:5px;color:var(--gold)}
+.sub:before,.sub:after{content:"";display:inline-block;width:54px;height:1px;background:linear-gradient(90deg,transparent,var(--gold));vertical-align:middle;margin:0 16px}
+.sub:after{transform:rotate(180deg)}
+main{display:grid;grid-template-columns:50% 46%;justify-content:space-between;align-items:center;margin:12px 0 24px}
+#stage{position:relative;aspect-ratio:1}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#road{cursor:crosshair;touch-action:manipulation}
+.center{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;text-align:center;font:13px system-ui;color:var(--dim)}
+#status{font-size:15px;color:var(--jade);letter-spacing:2px}
+#status:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;margin:0 9px 2px 0}
+#avg{font:clamp(50px,6vw,78px)/1.15 Georgia;color:#f7dfac}
+.stats{margin-top:17px;border-top:1px solid var(--line);padding-top:13px;display:flex}
+.stats div{width:104px}
+.stats div+div{border-left:1px solid var(--line)}
+b{display:block;font:23px Georgia;color:#F2ECE0;margin-top:4px}
+.hint{text-align:center;margin-top:-7px}
+section{min-width:0}
+h2{font-size:21px;letter-spacing:2px}
+small,.hint,label,button,.axis{font:13px system-ui;color:var(--dim)}
+small{letter-spacing:1px}
+.plot{position:relative;height:174px;margin:16px 0 0 36px;border:1px solid var(--line);background:#090806}
+.axis{position:absolute;inset:-7px auto -7px -36px;display:flex;flex-direction:column;justify-content:space-between;font-size:11px}
+.legend{margin:8px 0 22px 36px}
+.legend small{font-size:11px}
+.scale{display:inline-block;width:65px;background:linear-gradient(90deg,var(--red),var(--gold),var(--jade));height:4px;vertical-align:middle;margin:0 6px}
+.buttons{display:flex;gap:10px;border-top:1px solid var(--line);padding-top:20px}
+button{cursor:pointer;border:1px solid #926e38;background:transparent;border-radius:5px;font-weight:550;padding:13px 5px;color:var(--gold);font-size:15px}
+button:hover{filter:brightness(1.22);box-shadow:0 0 16px #d8ae6422}
+#brake{flex:4;background:linear-gradient(120deg,#efd19a,#D8AE64);color:#261905}
+#pacemaker{flex:5;color:var(--jade);border-color:#6fb3b88c}
+#pacemaker:before{content:"";display:inline-block;width:24px;height:12px;border-radius:8px;vertical-align:-1px;margin-right:7px;background:radial-gradient(circle at 6px,#adbbb9 4px,transparent 5px),#445356}
+#pacemaker[aria-pressed=true]{background:#6fb3b826;border-color:var(--jade)}
+#pacemaker[aria-pressed=true]:before{background:radial-gradient(circle at 18px,#fff 4px,transparent 5px),var(--jade)}
+#reset{border:0;font-weight:400;padding:11px 0;font-size:13px}
+label{display:grid;grid-template-columns:130px 1fr 58px;margin-top:15px;color:#e4d8c4;font-size:14px}
+output{text-align:right;color:var(--gold);font:16px Georgia}
+input{width:100%;margin:0;accent-color:var(--gold);cursor:pointer;height:20px}
+article{align-items:flex-start;border-block:1px solid var(--line);padding:24px 0;gap:5%}
+article div{flex:1}
+article small{color:var(--gold)}
+p{font:14px/1.85 system-ui;color:var(--dim);margin-top:7px}
+@media(max-width:900px){
+main{display:block;margin-top:8px}#stage{max-width:510px;margin:auto}section{max-width:600px;margin:24px auto 0}
+article{display:grid;gap:16px}header,footer{font-size:11px;letter-spacing:1px;padding:14px 0}
+h1{font-size:28px;letter-spacing:.06em;margin-top:15px}.sub{letter-spacing:3px;font-size:10px}.sub:before,.sub:after{width:25px;margin:0 8px}
+.center,.hint,small{font-size:11px}#status{font-size:13px}.stats{padding-top:7px;margin-top:9px}.stats div{width:75px}b{font-size:17px}
+h2{font-size:18px}.plot{height:132px}.legend{margin-bottom:12px}.buttons{padding-top:13px;gap:6px}button{font-size:13px}label{grid-template-columns:114px 1fr 54px;font-size:13px}
+}
+</style>
+<header><a href="../index.html#labs"><span class="seal">无住</span>WUZHU</a><span>交通动力学　/　SIM 03</span></header>
+<h1>幽灵堵车 <span>· 环路相变实验室</span></h1>
+<div class="sub">PHANTOM TRAFFIC JAM</div>
+<main>
+<div>
+<div id="stage">
+<canvas id="road" aria-label="顺时针行驶的环路车流，点车刹车"></canvas>
+<div class="center">
+<div id="status">平稳巡航</div>
+<div id="avg"></div>平均车速 · km/h
+<div class="stats"><div>最低 km/h<b id="low"></b></div><div>停顿车辆<b id="stops"></b></div></div>
+</div>
+</div>
+<div class="hint">↻　230 m 单车道　·　点任意车辆，让它刹车 0.35 秒</div>
+</div>
+<section>
+<div class="row"><h2>时空轨迹</h2><small id="clock"></small></div>
+<div class="plot"><div class="axis"><span>230 m</span><span>115</span><span>0</span></div><canvas id="chart" aria-label="最近三十秒各车在环路上的位置与速度"></canvas></div>
+<div class="row legend"><small>−30 s　→　现在</small><small>停顿<i class="scale"></i>畅行</small></div>
+<div class="buttons"><button id="brake">轻点刹车 0.35s</button><button id="pacemaker" aria-pressed="false">投入 1 辆缓冲车</button></div>
+<div class="row"><small id="share"></small><button id="reset">↺　重置均匀车流</button></div>
+<label>车流密度 N<input id="count" type="range" min="16" max="40" value="28"><output id="nVal"></output></label>
+<label>人类反应延迟 τ<input id="delay" type="range" min="15" max="90" value="55" step="5"><output id="tauVal"></output></label>
+<label>时间倍率<input id="rate" type="range" min="0.5" max="6" step="0.5" value="1"><output id="rateVal"></output></label>
+</section>
+</main>
+<article>
+<div><small>01　为什么堵车会逆行？　/　SUGIYAMA · 2008</small><p>前车已经提速，后车才开始刹车。沿着 230 米环路，延迟不断传递，停车的位置就向后移动。看右倾上升的金线，和依次降低的红色停顿点。</p></div>
+<div><small>02　一辆车如何消波？　/　STERN 等 · 2017</small><p>缓冲车提前减速，留出空间，等前车起步再逐渐追上。这里借鉴两次环路实验，用延迟最优速度模型和安全跟车约束演示，参数为教学调校。低于 1 m/s 计作停顿。</p></div>
+</article>
+<footer><a href="../index.html#labs">← 返回实验馆</a><span>WUZHU　/　SIM 03</span></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const L=230,len=4.5,dt=.025,vMax=5.46,s0=.67,w=.31,alpha=3.8;
+const offset=Math.tanh(s0/w);
+const V=s=>vMax*(Math.tanh((s-s0)/w)+offset)/(1+offset);
+const wrap=x=>(x+L)%L;
+let n,x,v,u,g,historyRing,tick,delaySteps,eq,spacing,brakes,av,records,hitAt;
+function setAV(on){
+  av=on;
+  $('pacemaker').setAttribute('aria-pressed',on);
+  $('pacemaker').textContent=on?'撤回 1 辆缓冲车':'投入 1 辆缓冲车';
+}
+function sliders(){
+  delaySteps=Math.round(+$('delay').value/100/dt);
+  $('tauVal').value=(delaySteps*dt).toFixed(2)+' s';
+  $('rateVal').value=$('rate').value+' ×';
+}
+function reset(){
+  n=+$('count').value;
+  $('nVal').value=n+' 辆';
+  $('share').textContent='1 / '+n+'　·　约占 '+(100/n).toFixed(1)+'%';
+  spacing=L/n-len;
+  eq=V(spacing);
+  tick=0; hitAt=-Infinity;
+  x=Array.from({length:n},(_,i)=>L*i/n);
+  v=Array(n).fill(eq);u=v.slice();g=Array(n).fill(spacing);
+  historyRing=Array.from({length:37},()=>({gap:g.slice(),speed:v.slice()}));
+  brakes=Array(n).fill(0);
+  records=[];setAV(false);sliders();sample();
+}
+function tap(i){brakes[i]=14;hitAt=tick}
+function sample(){
+  records.push({x:x.slice(),v:v.slice(),av});
+  if(records.length>601)records.shift();
+}
+function step(){
+  const old=historyRing[(tick+37-delaySteps)%37],now=historyRing[tick%37];
+  const headway=Math.min(.598,.94*spacing/eq);
+  for(let i=0;i<n;i++){
+    const j=(i+1)%n;
+    now.speed[i]=v[i];
+    now.gap[i]=g[i]=Math.max(0,wrap(x[j]-x[i])-len);
+    let a=alpha*(V(old.gap[i])-v[i]);
+    // Delayed closing-speed limit around a safe time headway, braking up to 14 m/s².
+    let limit=Math.max(v[i]-14*dt,old.speed[j]+.553*(old.gap[i]-headway*old.speed[i]));
+    if(av&&i===0){
+      let deficit=0;
+      for(let k=1;k<=10;k++)deficit+=Math.max(0,eq-v[k]);
+      const target=eq+.2*(g[i]-spacing)-Math.min(1.35,.2*deficit);
+      a=3*(Math.min(target,v[j]+1.75*g[i])-v[i]);
+      limit=Infinity;
+    }
+    if(brakes[i]>0){a=-13.33;brakes[i]--}
+    // Even if the leader freezes, the follower cannot enter its footprint.
+    u[i]=Math.max(0,Math.min(v[i]+dt*a,limit,g[i]/dt));
+  }
+  for(let i=0;i<n;i++)x[i]=wrap(x[i]+dt*u[i]);
+  [v,u]=[u,v];
+  if(++tick%2===0)sample();
+}
+$('count').oninput=$('reset').onclick=reset;
+$('delay').oninput=$('rate').oninput=sliders;
+$('brake').onclick=()=>tap(Math.floor(n*.45));
+$('pacemaker').onclick=()=>setAV(!av);
+const road=$('road'),chart=$('chart'),pi=Math.PI,turn=2*pi;
+road.onpointerdown=e=>{
+  const r=road.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+  if(Math.abs(Math.hypot(dx,dy)-.402*r.width)>Math.max(22,.055*r.width))return;
+  const s=wrap((Math.atan2(dy,dx)+pi/2)*L/turn);
+  const dist=x.map(y=>Math.abs(wrap(y-s+L/2)-L/2));
+  tap(dist.indexOf(Math.min(...dist)));
+};
+function context(canvas){
+  const ratio=devicePixelRatio||1;
+  const width=canvas.clientWidth,height=canvas.clientHeight;
+  if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)){
+    canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  }
+  const c=canvas.getContext('2d');
+  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,width,height);
+  return c;
+}
+const gold='#D8AE64',jade='#6FB3B8',red='#E04836';
+function drawRoad(){
+  const c=context(road),size=road.clientWidth,R=201;
+  c.translate(size/2,size/2);c.scale(size/500,size/500);
+  function arc(r,color,width=1,start=0,end=turn){
+    c.beginPath();c.arc(0,0,r,start,end);c.strokeStyle=color;c.lineWidth=width;c.stroke();
+  }
+  arc(R,'#070705',48);arc(R,'#25221d',39);
+  for(const r of [154,172,178,183,219,224,241])arc(r,r===183||r===219?'#ac905d99':'#d8ae6435');
+  c.setLineDash([6,7]);arc(190,'#ffe6aa66');arc(212,'#ffe6aa66');c.setLineDash([]);
+  for(let i=0;i<120;i++){
+    c.rotate(turn/120);
+    c.fillStyle=i%5?'#d8ae6466':gold;c.fillRect(-.55,227,1.1,i%5?3:8);
+    if(i%30===0){c.fillStyle=gold;c.fillRect(-2,239,4,4)}
+  }
+  for(let i=0;i<n;i++){
+    const a=turn*x[i]/L-pi/2,slow=Math.max(0,1-v[i]/eq),bot=av&&i===0;
+    c.save();c.rotate(a);
+    if(slow>.45){
+      arc(165,'rgba(224,72,54,'+slow*.5+')',12,-.13,.13);
+      c.strokeStyle='#ff8b72';c.lineWidth=2;
+      c.save();c.rotate(.06-(tick*dt*3%1)*.08);
+      for(let j=0;j<3;j++){
+        c.beginPath();c.moveTo(161,3);c.lineTo(165,-2);c.lineTo(169,3);c.stroke();c.rotate(-.065);
+      }
+      c.restore();
+    }
+    c.translate(R,0);
+    if(bot){
+      const phase=tick*dt%1;
+      arc(14+phase*18,'rgba(111,215,222,'+(1-phase)+')',2);
+      arc(16,jade,1.6);
+    }
+    const beam=c.createLinearGradient(0,10,0,37);
+    beam.addColorStop(0,'#fff6d58c');beam.addColorStop(1,'#fff6d500');
+    c.fillStyle=beam;c.beginPath();c.moveTo(-4,10);c.lineTo(-12,37);c.lineTo(12,37);c.lineTo(4,10);c.fill();
+    const trail=c.createLinearGradient(0,-10,0,-47);
+    trail.addColorStop(0,'rgba(255,48,21,'+(.1+.9*slow)+')');trail.addColorStop(1,'#e0483600');
+    c.fillStyle=trail;c.fillRect(-5,-47,10,37);
+    c.shadowColor=bot?jade:slow>.45?red:gold;c.shadowBlur=bot?21:6+slow*13;
+    c.fillStyle=bot?'#8eebec':slow>.45?'#f16549':'#e5bc77';
+    c.beginPath();c.roundRect(-5,-11,10,22,3);c.fill();c.shadowBlur=0;
+    c.fillStyle='#352d22';c.fillRect(-4,2,8,4);c.fillRect(-4,-7,8,3);
+    for(const k of [-4,1]){
+      c.fillStyle='#fffce8';c.fillRect(k,9,3,2);
+      c.fillStyle=slow>.35?'#ff2011':'#ac4935';c.fillRect(k,-11,3,2+slow*2);
+    }
+    c.restore();
+  }
+}
+function drawChart(){
+  const c=context(chart),W=chart.clientWidth,H=chart.clientHeight;
+  c.fillStyle='#d8ae6424';
+  for(let j=1;j<6;j++)c.fillRect(j*W/6,0,1,H);
+  for(let j=1;j<4;j++)c.fillRect(0,j*H/4,W,1);
+  const colors=['#e4be78',jade,'#ed803f','#ff432b'];
+  for(let k=0;k<4;k++){
+    c.beginPath();
+    for(let j=1;j<records.length;j++){
+      const r=records[j],p=records[j-1],t=W*(1-(records.length-j)/600);
+      for(let i=0;i<n;i++){
+        if((r.v[i]<1.5?3:r.v[i]<eq*.7?2:r.av&&i===0?1:0)!==k)continue;
+        if(r.x[i]<p.x[i])continue;
+        c.moveTo(t,H*(1-p.x[i]/L));c.lineTo(t+W/600,H*(1-r.x[i]/L));
+      }
+    }
+    c.lineWidth=[1.1,1.65,2.3,4.4][k];c.lineCap='round';c.strokeStyle=colors[k];c.stroke();
+  }
+}
+let last=performance.now(),carry=0,plotted=-1;
+function frame(time){
+  carry+=Math.min(.2,(time-last)/1000)*+$('rate').value;last=time;
+  while(carry>=dt){step();carry-=dt}
+  const min=Math.min(...v),spread=Math.max(...v)-min;
+  $('avg').textContent=(3.6*v.reduce((a,b)=>a+b)/n).toFixed(1);
+  $('low').textContent=(min*3.6).toFixed(1);
+  $('stops').textContent=v.filter(s=>s<1).length+' / '+n;
+  $('clock').textContent='T + '+(tick*dt).toFixed(1)+' s';
+  const status=$('status');
+  status.textContent=av?(spread<.15&&min>eq*.9?'已彻底畅通':'缓冲车熨平中'):
+    spread<.15?'平稳巡航':tick-hitAt<30?'刹车扰动':min<eq*.55?'幽灵波肆虐':'车流波动';
+  status.style.color=!av&&min<eq*.55?'#ff735e':jade;
+  drawRoad();
+  if(plotted!==tick){drawChart();plotted=tick}
+  requestAnimationFrame(frame);
+}
+reset();requestAnimationFrame(frame);
+</script>
+</html>
