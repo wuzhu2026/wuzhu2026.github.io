@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扇贝定理 · 我以为我游了很远 | 无住 #07</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 48% 37%,#10202d,#070a0f 68%);color:#fff3de;font:15px system-ui,sans-serif}
+main{margin:auto;width:min(94%,820px);height:100svh;max-height:980px;display:flex;flex-direction:column;gap:clamp(6px,1.45svh,16px);padding:2svh 0}
+header{text-align:center}small,a{color:#e6bd79;letter-spacing:.12em;text-decoration:none;font-size:12px}h1{font-size:clamp(23px,4svh,40px);margin:4px 0}
+nav,footer,label,.stats{display:flex;align-items:center;gap:7px}
+button{font:inherit;color:#c0cfdb;background:#101924;border:1px solid #293745;border-radius:9px;flex:1;padding:0 3px;height:clamp(36px,5.7svh,49px);cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:currentColor;color:var(--ink,#ffcf89)}
+#go{background:#f2c485;color:#151008;font-weight:700;border:none}
+section{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #273440;background:#060d1566;border-radius:16px;padding:10px 14px;color:var(--ink)}
+section.active{border-color:var(--ink);flex:1.35}
+.stats{justify-content:space-between;font-variant-numeric:tabular-nums}
+.stats b{font-size:clamp(16px,2.4svh,24px)}
+canvas{width:100%;flex:1;min-height:0}
+label{justify-content:space-between;color:#b6c7d4}input{flex:1;min-width:40px;accent-color:#f5be68}
+aside{font-size:13px;color:#a5b7c6;text-align:center;line-height:1.5}
+@media(max-width:480px),(max-height:680px){body{font-size:13px}section{padding:6px 9px}aside{font-size:12px}main{gap:6px;padding:1svh 0}}
+@media(orientation:landscape) and (max-height:560px){main{display:grid;grid-template-columns:36% 1fr;grid-template-rows:auto auto auto auto auto}section{grid-column:2}#shell{grid-row:1/4}#rod{grid-row:4/6}header,nav,label,footer,aside{grid-column:1}h1{font-size:19px}}
+</style>
+<main>
+<header><a href="/">无住实验 #07　/　扇贝定理</a><h1>我以为我游了很远</h1></header>
+<nav><button style="--ink:#38bdf8" aria-pressed="true">两段扇贝 · 快合慢开</button><button style="--ink:#f59e0b" aria-pressed="false">三连杆 · 交替摆动</button></nav>
+<section id="shell" class="active" style="--ink:#38bdf8"><div class="stats">扇贝<b></b><span></span><em></em></div><canvas></canvas></section>
+<section id="rod" style="--ink:#f59e0b"><div class="stats">三连杆<b></b><span></span><em></em></div><canvas></canvas></section>
+<label>清水<input aria-label="流体黏度" type="range" min="0" max="100" value="100">蜂蜜 · 低雷诺数</label>
+<footer><button id="go">开始</button><button id="reset">重置</button><button id="cam">跟随视角 ⇄</button></footer>
+<aside></aside>
+</main>
+<script>
+// One RFT cycle sampled from model.py (cm, radians). The central rod is 3.6 cm.
+const path=[[0.0,0.0,0.71032,-1.2,-1.2],[0.035946,0.056886,0.681061,-1.104,-1.2],[0.069658,0.113469,0.651657,-1.008,-1.2],[0.101186,0.169649,0.622153,-0.912,-1.2],[0.13057,0.225353,0.592584,-0.816,-1.2],[0.157843,0.280524,0.562977,-0.72,-1.2],[0.183027,0.335118,0.533353,-0.624,-1.2],[0.206134,0.389104,0.503727,-0.528,-1.2],[0.227165,0.442456,0.474113,-0.432,-1.2],[0.246109,0.495151,0.444521,-0.336,-1.2],[0.26294,0.547167,0.414963,-0.24,-1.2],[0.277621,0.598482,0.38545,-0.144,-1.2],[0.290099,0.649065,0.355997,-0.048,-1.2],[0.300303,0.698881,0.326622,0.048,-1.2],[0.308149,0.747884,0.297351,0.144,-1.2],[0.313533,0.796015,0.268213,0.24,-1.2],[0.316333,0.843198,0.239251,0.336,-1.2],[0.316411,0.88934,0.210516,0.432,-1.2],[0.31361,0.934323,0.182073,0.528,-1.2],[0.307755,0.978005,0.154001,0.624,-1.2],[0.298659,1.020213,0.126397,0.72,-1.2],[0.286125,1.060739,0.099373,0.816,-1.2],[0.269952,1.099341,0.073061,0.912,-1.2],[0.249945,1.135735,0.047614,1.008,-1.2],[0.225924,1.169596,0.0232,1.104,-1.2],[0.197742,1.200558,-0.0,1.2,-1.2],[0.16956,1.169596,-0.0232,1.2,-1.104],[0.14554,1.135735,-0.047614,1.2,-1.008],[0.125532,1.099341,-0.073061,1.2,-0.912],[0.10936,1.060739,-0.099373,1.2,-0.816],[0.096826,1.020213,-0.126397,1.2,-0.72],[0.08773,0.978005,-0.154001,1.2,-0.624],[0.081875,0.934323,-0.182073,1.2,-0.528],[0.079074,0.88934,-0.210516,1.2,-0.432],[0.079152,0.843198,-0.239251,1.2,-0.336],[0.081952,0.796015,-0.268213,1.2,-0.24],[0.087336,0.747884,-0.297351,1.2,-0.144],[0.095182,0.698881,-0.326622,1.2,-0.048],[0.105386,0.649065,-0.355997,1.2,0.048],[0.117864,0.598482,-0.38545,1.2,0.144],[0.132545,0.547167,-0.414963,1.2,0.24],[0.149376,0.495151,-0.444521,1.2,0.336],[0.16832,0.442456,-0.474113,1.2,0.432],[0.189351,0.389104,-0.503727,1.2,0.528],[0.212458,0.335118,-0.533353,1.2,0.624],[0.237642,0.280524,-0.562977,1.2,0.72],[0.264915,0.225353,-0.592584,1.2,0.816],[0.294299,0.169649,-0.622153,1.2,0.912],[0.325827,0.113469,-0.651657,1.2,1.008],[0.359539,0.056886,-0.681061,1.2,1.104],[0.395485,-0.0,-0.71032,1.2,1.2],[0.431431,-0.056886,-0.681061,1.104,1.2],[0.465143,-0.113469,-0.651657,1.008,1.2],[0.496671,-0.169649,-0.622153,0.912,1.2],[0.526055,-0.225353,-0.592584,0.816,1.2],[0.553328,-0.280524,-0.562977,0.72,1.2],[0.578512,-0.335118,-0.533353,0.624,1.2],[0.601619,-0.389104,-0.503727,0.528,1.2],[0.62265,-0.442456,-0.474113,0.432,1.2],[0.641593,-0.495151,-0.444521,0.336,1.2],[0.658425,-0.547167,-0.414963,0.24,1.2],[0.673106,-0.598482,-0.38545,0.144,1.2],[0.685584,-0.649065,-0.355997,0.048,1.2],[0.695788,-0.698881,-0.326622,-0.048,1.2],[0.703634,-0.747884,-0.297351,-0.144,1.2],[0.709017,-0.796015,-0.268213,-0.24,1.2],[0.711818,-0.843198,-0.239251,-0.336,1.2],[0.711896,-0.88934,-0.210516,-0.432,1.2],[0.709095,-0.934323,-0.182073,-0.528,1.2],[0.70324,-0.978005,-0.154001,-0.624,1.2],[0.694144,-1.020213,-0.126397,-0.72,1.2],[0.68161,-1.060739,-0.099373,-0.816,1.2],[0.665437,-1.099341,-0.073061,-0.912,1.2],[0.64543,-1.135735,-0.047614,-1.008,1.2],[0.621409,-1.169596,-0.0232,-1.104,1.2],[0.593227,-1.200558,-0.0,-1.2,1.2],[0.565045,-1.169596,0.0232,-1.2,1.104],[0.541025,-1.135735,0.047614,-1.2,1.008],[0.521017,-1.099341,0.073061,-1.2,0.912],[0.504845,-1.060739,0.099373,-1.2,0.816],[0.492311,-1.020213,0.126397,-1.2,0.72],[0.483215,-0.978005,0.154001,-1.2,0.624],[0.47736,-0.934323,0.182073,-1.2,0.528],[0.474559,-0.88934,0.210516,-1.2,0.432],[0.474637,-0.843198,0.239251,-1.2,0.336],[0.477437,-0.796015,0.268213,-1.2,0.24],[0.482821,-0.747884,0.297351,-1.2,0.144],[0.490667,-0.698881,0.326622,-1.2,0.048],[0.500871,-0.649065,0.355997,-1.2,-0.048],[0.513349,-0.598482,0.38545,-1.2,-0.144],[0.52803,-0.547167,0.414963,-1.2,-0.24],[0.544861,-0.495151,0.444521,-1.2,-0.336],[0.563805,-0.442456,0.474113,-1.2,-0.432],[0.584836,-0.389104,0.503727,-1.2,-0.528],[0.607943,-0.335118,0.533353,-1.2,-0.624],[0.633127,-0.280524,0.562977,-1.2,-0.72],[0.6604,-0.225353,0.592584,-1.2,-0.816],[0.689784,-0.169649,0.622153,-1.2,-0.912],[0.721312,-0.113469,0.651657,-1.2,-1.008],[0.755024,-0.056886,0.681061,-1.2,-1.104],[0.79097,-0.0,0.71032,-1.2,-1.2]];
+const $=q=>document.querySelector(q), lanes=[...document.querySelectorAll('section')];
+const go=$('#go'),cam=$('#cam'),mu=$('input');
+let raf=0,time=0,running=false,fixed=false,last=0;
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{
+ lanes.forEach((el,j)=>{el.classList.toggle('active',i===j);document.querySelectorAll('nav button')[j].setAttribute('aria-pressed',i===j)});
+ draw()
+});
+go.onclick=()=>{running=!running;go.textContent=running?'暂停':'开始';last=performance.now();cancelAnimationFrame(raf);if(running)raf=requestAnimationFrame(tick)};
+$('#reset').onclick=()=>{if(running)go.click();time=0;draw()};
+cam.onclick=()=>{fixed=!fixed;cam.textContent=fixed?'固定机位 ⇄':'跟随视角 ⇄';draw()};
+mu.oninput=()=>{$('#reset').click()};
+function tick(now){
+ if(!running)return;
+ time+=Math.max(0,now-last)/1000;last=now;draw();raf=requestAnimationFrame(tick)
+}
+function draw(){
+ const inertia=Math.max(0,1-mu.value/80);
+ $('aside').textContent=(inertia?'清水侧用惯性示意，快合可产生额外推进。':'低雷诺数下，快合慢开也会原路倒放。')+'读数为整轮净位移 · 调黏度重新计量';
+ lanes.forEach((el,j)=>{
+ const phase=time/(j?1.9:.95),n=Math.floor(phase),p=phase-n;
+ const k=p*4, u=25*(Math.floor(k)+.5-.5*Math.cos(Math.PI*(k%1))),m=Math.min(99,Math.floor(u));
+ const [dx,dy,h,a,b]=path[m].map((v,i)=>v+(path[m+1][i]-v)*(u-m));
+ const q=.12+1.02*(.5+.5*Math.cos(Math.PI*(p<.18?p/.18:1+(p-.18)/.82)));
+ const stride=j?path[100][0]:.29*inertia, net=n*stride;
+ el.querySelector('b').textContent=net.toFixed(2)+' cm';
+ el.querySelector('span').textContent=n+' 轮';
+ el.querySelector('em').textContent=j||inertia?'非倒放':'原路倒放';
+ const canvas=el.lastElementChild,c=canvas.getContext('2d'),W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio;
+ canvas.width=W*r;canvas.height=H*r;c.scale(r,r);
+ const ink=el.style.getPropertyValue('--ink'),unit=(W-100)/Math.max(10,Math.ceil((net+1)/5)*5);
+ const dist=net+(j?dx:p*stride+.26*(Math.cos(q)-Math.cos(1.14)));
+ const x=fixed?50+dist*unit:W/2,y=H/2-(fixed?9:0);
+ c.fillStyle='#426176';
+ for(let i=0;i<67;i++)c.fillRect(((i*i*137.57-time*(fixed?1:35))%W+W)%W,(i*79.3113+i*i*5.21)%H,1.5,1.5);
+ if(fixed){
+ c.fillStyle='#a1b8cb';c.font='11px system-ui';c.textAlign='center';
+ for(let i=0;i*unit<=W-99;i+=Math.max(1,Math.ceil(24/unit))){
+ c.fillRect(50+i*unit,H-19,1,5);c.fillText(i,50+i*unit,H-2)}
+ c.fillText('cm',W-17,H-2);c.fillStyle=ink;c.fillRect(50,H-21,net*unit,2)
+ }
+ const len=Math.max(4,Math.min(fixed?31:W/7,(H-(fixed?30:10))/(j?2.8:2.2)));
+ function point(o,a,l){return [o[0]+l*Math.cos(a),o[1]+l*Math.sin(a)]}
+ const o=[x,y],l=point(o,h,-len/2),rgt=point(o,h,len/2);
+ const points=j?[point(l,h+a,-len),l,rgt,point(rgt,h+b,len)]:[point(o,q,-len),o,point(o,-q,-len)];
+ c.lineCap=c.lineJoin='round';c.shadowColor=ink;c.shadowBlur=13;c.strokeStyle=ink;c.lineWidth=7;
+ c.beginPath();points.forEach(pt=>c.lineTo(...pt));c.stroke();c.shadowBlur=0;c.lineWidth=1.4;c.strokeStyle='#fff5d9';c.stroke();
+ for(const pt of points){c.beginPath();c.arc(...pt,5,0,2*Math.PI);c.fillStyle='#07111b';c.fill();c.strokeStyle=ink;c.lineWidth=2;c.stroke()}
+ })
+}
+new ResizeObserver(draw).observe($('main'));draw()
+</script></html>
