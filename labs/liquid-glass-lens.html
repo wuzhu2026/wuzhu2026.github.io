@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>液态玻璃折射透镜 · 无住实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--jade:#5de4c7;--gold:#f0b35a}
+body{margin:0;background:#0f1216;color:#f4f1e9;font:14px system-ui,"PingFang SC",sans-serif}
+main{width:min(92%,1360px);margin:auto}
+header,footer,section,label,nav,aside{display:flex;align-items:center}
+header{height:88px;gap:14px}
+h1{font-size:24px;letter-spacing:1px;margin:0;font-weight:600}
+header small{font:12px monospace;letter-spacing:2px;color:#91a1ac;border-left:1px solid #38414a;padding-left:18px}
+aside{margin-left:auto;color:#b2bdc4;gap:9px;font-size:13px}
+svg{stroke:var(--jade);fill:none}
+#stage{position:relative;height:clamp(420px,calc(100svh - 246px),850px);overflow:hidden;border-radius:19px;box-shadow:0 0 0 1px #35414b;touch-action:none;cursor:grab;user-select:none}
+#stage:active{cursor:grabbing}
+canvas,#lens,#glass{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lens,#glass,#lens canvas{border-radius:50%}
+#lens{box-shadow:0 18px 30px #0009,0 4px 8px #0009,0 0 2px 1px #cbf6ff88}
+#glass{background:radial-gradient(ellipse 29% 7% at 50% 4%,#fff9,transparent 95%),radial-gradient(ellipse 23% 5% at 50% 97%,#d3fffc66,transparent),radial-gradient(circle at 46% 30%,#c3eeff10,transparent 54%,#00111a22 69%,#defdff33);transform:rotate(-32deg);box-shadow:inset 0 2px 2px #fff,inset 0 -2px 3px #dcffffce,inset 0 0 0 5px #abc9dd29,inset 0 0 12px 2px #efffff66,inset 0 0 24px 6px #90cff636}
+#glass:after{content:"";position:absolute;inset:2px;border-radius:50%;background:conic-gradient(#fff,transparent 14%,#fff8,transparent 33%,#fff 51%,transparent 63%,#dfffff77,transparent 81%,#fff);mask:radial-gradient(closest-side,transparent 97%,black)}
+section{margin-top:20px;background:linear-gradient(160deg,#1b2129,#151a21);border:1px solid #303841;border-radius:16px;min-height:76px;justify-content:space-evenly;gap:2%;padding:12px 2%}
+label,nav{gap:12px;white-space:nowrap}
+label:has(input[type=range]){flex:1;max-width:290px}
+input,button{cursor:pointer;margin:0}
+input[type=range]{appearance:none;background:linear-gradient(to right,var(--jade) var(--p),#404952 var(--p)) center/100% 4px no-repeat;height:32px;width:0;flex:1}
+input::-webkit-slider-thumb{appearance:none;background:var(--jade);width:14px;height:14px;border-radius:50%;box-shadow:0 0 9px #5de4c740}
+output{color:var(--jade);font:13px monospace}
+#rgb{appearance:none;background:#46505b;width:36px;height:21px;border-radius:30px;padding:3px}
+#rgb:before{content:"";display:block;width:15px;height:15px;border-radius:50%;background:white;transition:.2s}
+#rgb:checked{background:var(--jade)}
+#rgb:checked:before{transform:translateX(15px);background:#12332f}
+nav{border-left:1px solid #39414a;padding-left:2%}
+nav div{display:flex;background:#101419;border-radius:10px;padding:4px}
+button{font:inherit;font-size:13px;color:#afbbc6;background:none;border:0;border-radius:7px;padding:9px 14px}
+button[aria-pressed=true]{background:#203d3b;color:var(--jade);box-shadow:inset 0 0 0 1px #5de4c738}
+button:hover,a:hover{color:white}
+footer{justify-content:space-between;color:#88949f;font-size:13px;padding:20px 2px}
+a{color:#b3c1cb;text-decoration:none}
+@media(max-width:960px){
+section{display:grid;grid-template-columns:1fr 1fr auto;gap:8px 20px;padding:12px 18px}
+nav{grid-column:1/-1;border:none;padding:0}nav div,button{flex:1}
+header small{display:none}
+#stage{height:clamp(380px,calc(100svh - 290px),730px)}
+}
+@media(max-width:620px){
+header{height:68px;gap:8px}header>svg{width:30px}h1{font-size:18px;letter-spacing:0}aside{font-size:11px;gap:4px}aside svg{width:16px}
+section{grid-template-columns:1fr auto;margin-top:14px;gap:5px 14px;padding:12px;font-size:13px}
+label:nth-child(2){grid-column:1}
+label:nth-child(3){grid-column:2;grid-row:1/3;flex-direction:column;gap:6px;padding-left:12px;border-left:1px solid #36404a}
+label,nav{gap:8px}button{font-size:12px;padding:9px 3px}
+footer{font-size:11px;gap:10px;flex-wrap:wrap;padding-top:16px}
+#stage{height:clamp(355px,calc(100svh - 295px),670px)}
+}
+</style>
+<svg width="0" height="0" style="position:absolute"><filter id="lens-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feImage id="field" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
+<feDisplacementMap id="warp" in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G"/>
+</filter></svg>
+<main>
+<header>
+<svg width="38" height="40" viewBox="0 0 40 40" stroke-width="1.5"><circle cx="20" cy="20" r="17"/><ellipse cx="20" cy="20" rx="9" ry="17" transform="rotate(35 20 20)"/><path d="M1 26L39 14"/></svg>
+<h1>液态玻璃折射透镜</h1><small>LIQUID GLASS</small>
+<aside><svg width="20" height="20" viewBox="0 0 24 24" stroke-width="1.5"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>拖动透镜探索</aside>
+</header>
+<div id="stage" tabindex="0" aria-label="光学测试底板，拖动或使用方向键移动透镜">
+<canvas id="plate"></canvas><div id="lens"><canvas id="local"></canvas><div id="glass"></div></div>
+</div>
+<section>
+<label>折射强度<input id="power" type="range" min="0" max="100" value="56"><output></output></label>
+<label>透镜大小<input id="size" type="range" min="110" max="460" value="304"><output></output></label>
+<label>色散<input type="checkbox" role="switch" id="rgb"></label>
+<nav>底板<div><button aria-pressed="true">文字与网格</button><button aria-pressed="false">光谱色带</button><button aria-pressed="false">黑底星点</button></div></nav>
+</section>
+<footer><a href="../">← 返回实验室</a><span>纯原生 Canvas/SVG 光学模拟，零联网、零依赖。</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const stage=$('stage'),plate=$('plate'),lens=$('lens'),local=$('local'),power=$('power'),size=$('size'),rgb=$('rgb')
+const c=plate.getContext('2d',{willReadFrequently:true}),ctx=local.getContext('2d')
+const jade='#5de4c7',gold='#f0b35a',white='#f7f2e6',tau=Math.PI*2
+let W,H,dpr,mode=0,x,y,tx,ty,r,mobile,pixels,offsets,frame
+function line(a,b,u,v,color,width=1){
+ c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.stroke()
+}
+function ring(a,b,r,color,width=1){
+ c.beginPath();c.arc(a,b,r,0,tau);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+}
+function cross(a,b,n,color){line(a-n,b,a+n,b,color);line(a,b-n,a,b+n,color)}
+function note(t,a,b,color='#9baebc',align='left',n=11){
+ c.font=n+'px Menlo,monospace';c.textAlign=align;c.fillStyle=color;c.fillText(t,a,b)
+}
+function target(a,b,R,color){
+ for(let i=1;i<=6;i++)ring(a,b,R*i/6,color+(i%3?'55':'ae'))
+ for(let i=0;i<120;i++){
+  let u=Math.cos(tau*i/120),v=Math.sin(tau*i/120),q=R+(i%10?5:13)
+  line(a+u*R,b+v*R,a+u*q,b+v*q,color+'99')
+ }
+ cross(a,b,R+23,color+'80');cross(a,b,6,color);ring(a,b,10,color)
+}
+function spectrum(a,b,w,h,count){
+ for(let i=0;i<count;i++){
+  c.fillStyle='hsl('+(272-274*i/(count-1))+' 84% 65%)'
+  c.fillRect(a+w*i/count,b,w/count*.88,h)
+ }
+ for(let i=0;i<=6;i++){
+  let u=a+w*i/6
+  line(u,b+h+5,u,b+h+12,'#b9c9d7')
+  note(400+50*i,u,b+h+27,'#a5b4c0','center',10)
+ }
+ note('nm',a+w+18,b+h+27,gold)
+}
+function draw(){
+ let bg=c.createRadialGradient(W*.55,H*.45,0,W*.55,H*.45,Math.max(W,H)*.65)
+ bg.addColorStop(0,'#233341');bg.addColorStop(1,'#101720')
+ c.fillStyle=mode===2?'#030609':bg;c.fillRect(0,0,W,H)
+ let pad=mobile?18:30,step=mobile?16:20
+ if(mode!==2){
+  for(let i=0;i<W;i+=step)line(i+.5,0,i+.5,H,i%(step*5)?'#9fcbee15':'#9fcbee33')
+  for(let i=0;i<H;i+=step)line(0,i+.5,W,i+.5,i%(step*5)?'#9fcbee15':'#9fcbee33')
+  for(let i=step*5;i<W;i+=step*5)for(let j=step*5;j<H;j+=step*5)cross(i,j,3,'#afcddd65')
+ }
+ if(mode===0){
+  let f=Math.min(W*(mobile?.207:.122),H*.267),left=(W-f*4.26)*(mobile?.5:.46)
+  target(mobile?W*.81:W*.868,mobile?H*.195:H*.5,Math.min(W*.087,H*.14),gold)
+  target(mobile?W*.18:W*.125,mobile?H*.195:H*.48,Math.min(W*.075,H*.12),jade)
+  c.textAlign='center';c.textBaseline='middle'
+  ;['光学折射','应无所住'].forEach((s,j)=>{
+   c.font=(j?'600 ':'bold ')+f+'px '+(j?'"PingFang SC",sans-serif':'"Songti SC",serif')
+   c.fillStyle=j?jade:white
+   ;[...s].forEach((ch,i)=>c.fillText(ch,left+f*(.53+i*1.065),H*.49+(j-.5)*f*1.1))
+  })
+  c.textBaseline='alphabetic'
+  let w=Math.min(W*.71,390)
+  spectrum((W-w)/2,H*(mobile?.79:.83),w,H*.057,36)
+ }else if(mode===1){
+  spectrum(W*.09,H*.19,W*.82,H*.58,mobile?26:58)
+  for(let i=0;i<9;i++)line(0,H*(.28+i*.05),W,H*(.28+i*.05),i===4?white:'#101722aa',i===4?2:1)
+ }else{
+  let seed=41
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647
+  for(let i=0;i<W*H/195;i++){
+   let a=W*rand(),b=H*rand(),s=rand()**6
+   c.fillStyle=[white,jade,gold,'#90bfff'][Math.floor(rand()*4)]
+   c.globalAlpha=.35+s*.65;c.beginPath();c.arc(a,b,.45+s*1.2,0,tau);c.fill()
+   if(s>.95)cross(a,b,5,c.fillStyle)
+  }
+  c.globalAlpha=1
+ }
+ for(let a of [pad,W-pad])for(let b of [pad,H-pad])cross(a,b,6,'#c3d0da')
+ note('FIG. 0'+(mode+1),pad+18,pad+4,jade)
+ note(['OPTICAL TEST','VISIBLE SPECTRUM','STAR FIELD'][mode],W-pad-18,pad+4,'#bdcbd6','right')
+ if(!mobile){
+  note('X / 000',pad+18,H-pad+4)
+  note('WUZHU  ·  OPTICS',W-pad-18,H-pad+4,'#9baebc','right')
+  for(let i=0;i<=60;i++){
+   let a=W/2+(i-30)*W*.008
+   line(a,pad-5,a,pad+(i%5?0:8),'#a9c1d491')
+  }
+ }
+ pixels=null
+}
+// Pull samples toward the axis, returning smoothly to the plate at the rim.
+const nativeFilter=CSS.supports('backdrop-filter','url(#lens-filter)') && /Chrome\//.test(navigator.userAgent) && !matchMedia('(pointer:coarse)').matches
+function optics(){
+ for(const input of [power,size]){
+  input.style.setProperty('--p',100*(input.value-input.min)/(input.max-input.min)+'%')
+  input.nextElementSibling.value=input.value+(input===power?'%':'px')
+ }
+ r=size.value/2
+ lens.style.width=lens.style.height=2*r+'px'
+ const svg=nativeFilter&&!rgb.checked
+ local.hidden=svg
+ const n=svg?Math.ceil(2*r):Math.round(2*r*dpr)
+ const map=document.createElement('canvas')
+ map.width=map.height=n
+ const mc=map.getContext('2d'),data=mc.createImageData(n,n)
+ if(!svg){
+  local.width=local.height=n
+  pixels??=c.getImageData(0,0,plate.width,plate.height).data
+  offsets=new Int32Array(n*n*3)
+ }
+ for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
+  let a=(i+.5)*2/n-1,b=(j+.5)*2/n-1,t=Math.min(1,a*a+b*b)
+  let pull=power.value*.007*(1-t**3),fringe=rgb.checked?.23*t**5*(1-t):0
+  if(svg){
+   data.data[k*4]=127.5-254*a*pull
+   data.data[k*4+1]=127.5-254*b*pull
+   data.data[k*4+3]=255
+  }else for(let ch=0;ch<3;ch++){
+   let scale=(1-pull+(ch-1)*fringe)*n/2
+   offsets[k*3+ch]=4*(Math.round(a*scale)+plate.width*Math.round(b*scale))
+  }
+ }
+ lens.style.backdropFilter='none'
+ if(svg){
+  mc.putImageData(data,0,0)
+  for(const attr of ['width','height'])$('field').setAttribute(attr,2*r)
+  $('field').setAttribute('href',map.toDataURL())
+  $('warp').setAttribute('scale',power.value==0?0:r)
+  lens.style.backdropFilter='url(#lens-filter) blur(.55px)'
+ }
+ move(tx,ty);paint()
+}
+function paint(){
+ lens.style.transform='translate3d('+(x-r)+'px,'+(y-r)+'px,0)'
+ if(local.hidden)return
+ let center=4*(Math.round(x*dpr)+Math.round(y*dpr)*plate.width)
+ let result=ctx.createImageData(local.width,local.height),out=result.data
+ for(let i=0,j=0;i<out.length;i+=4){
+  out[i]=pixels[center+offsets[j++]]
+  out[i+1]=pixels[center+offsets[j++]+1]
+  out[i+2]=pixels[center+offsets[j++]+2]
+  out[i+3]=255
+ }
+ ctx.putImageData(result,0,0)
+}
+function animate(){
+ x+=(tx-x)*.29;y+=(ty-y)*.29
+ if(Math.hypot(tx-x,ty-y)<.1){x=tx;y=ty;frame=0}
+ else frame=requestAnimationFrame(animate)
+ paint()
+}
+function move(a,b){
+ tx=Math.max(r,Math.min(W-r,a));ty=Math.max(r,Math.min(H-r,b))
+ if(!frame)frame=requestAnimationFrame(animate)
+}
+let dx,dy
+stage.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ stage.setPointerCapture(e.pointerId)
+ const hit=Math.hypot(e.offsetX-x,e.offsetY-y)<r
+ dx=hit?e.offsetX-x:0;dy=hit?e.offsetY-y:0
+ move(e.offsetX-dx,e.offsetY-dy)
+}
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId)&&e.isPrimary)move(e.offsetX-dx,e.offsetY-dy)}
+stage.onkeydown=e=>{
+ const delta={ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]}[e.key]
+ if(delta){e.preventDefault();move(tx+delta[0],ty+delta[1])}
+}
+document.querySelectorAll('button').forEach((btn,i,list)=>btn.onclick=()=>{
+ mode=i;list.forEach(b=>b.setAttribute('aria-pressed',b===btn));draw();optics()
+})
+power.oninput=size.oninput=rgb.oninput=optics
+new ResizeObserver(()=>{
+ let oldW=W,oldH=H
+ W=stage.clientWidth;H=stage.clientHeight;mobile=W<620
+ dpr=Math.min(devicePixelRatio,2)
+ plate.width=Math.round(W*dpr);plate.height=Math.round(H*dpr);c.scale(dpr,dpr)
+ size.max=Math.floor(Math.min(W*.86,H*.94,460))
+ if(!oldW)size.value=Math.round(Math.min(W*(mobile?.51:.28),H*.56))
+ x=tx=oldW?x*W/oldW:W*(mobile?.63:.552)
+ y=ty=oldH?y*H/oldH:H*.477
+ draw();optics()
+}).observe(stage)
+</script>
+</html>
