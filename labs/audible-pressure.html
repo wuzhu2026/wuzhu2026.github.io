@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>听见气压：从一颗分子到白噪声</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 38%,#102029,#080e14 74%);color:#ebf4f5;font:14px system-ui,"PingFang SC",sans-serif;--mint:#88e5df;--dim:#91a8b3;--line:#263943}
+main{width:min(92%,1020px);margin:auto;height:100svh;min-height:600px;max-height:1050px;padding:clamp(18px,4.5vh,54px) 0 18px;display:flex;flex-direction:column;gap:clamp(14px,2.8vh,32px)}
+header,button,label,nav,footer,.mode{display:flex;align-items:center}
+header,label,footer{justify-content:space-between}
+h1{font-size:clamp(28px,4.3vh,42px);letter-spacing:.1em;margin:0 0 6px;font-weight:550}
+p{margin:0;color:var(--dim);letter-spacing:.09em}
+button{cursor:pointer;justify-content:center;gap:8px;border:1px solid #344853;border-radius:12px;background:#101c25;color:#d2e0e6;font:inherit;height:46px;padding:0 18px;white-space:nowrap}
+button:hover{border-color:var(--mint)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#sound{border-radius:30px;background:var(--mint);color:#092327;border:none;font-weight:600;padding:0 22px}
+#sound[aria-pressed=true]{background:#112f35;color:var(--mint);box-shadow:inset 0 0 0 1px #467c7d}
+section{flex:1;min-height:0;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;background:#09121b}
+.stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at center,#102d39 0%,#091a26 38%,#060e17 85%)}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.mode{position:absolute;left:24px;top:20px;gap:9px;color:#f6cf9e;font-size:12px;letter-spacing:.12em}
+.mode:before{content:"";width:6px;height:6px;border-radius:50%;background:#ffcc91;box-shadow:0 0 10px #ffb363}
+.stats,.controls{display:grid;align-items:center;gap:32px}
+.stats{grid-template-columns:1fr 1fr 2.4fr;padding:17px 26px;border-top:1px solid var(--line);background:#0e1b24;color:var(--dim);font-size:12px;letter-spacing:.06em}
+strong,output{font:500 22px ui-monospace,monospace;color:#edf8fa;letter-spacing:0}
+strong{display:inline-block;margin:5px 5px 0 0}
+.scope{height:42px;position:relative}
+.controls{grid-template-columns:1.25fr 1fr auto;padding:0 6px;gap:4%}
+output{color:var(--mint);font-size:18px}
+input{display:block;appearance:none;width:100%;height:36px;margin:0;background:linear-gradient(to right,var(--mint) var(--fill),#30414c var(--fill)) center/100% 4px no-repeat;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;background:#b5f5ef;border-radius:50%;box-shadow:0 0 0 5px #85e8e318,0 0 14px #83e6dd44}
+input::-moz-range-thumb{background:var(--mint);border:none;border-radius:50%}
+nav{gap:10px}
+footer{font-size:11px;color:#7f98a6;letter-spacing:.05em;margin-top:auto}
+a{color:inherit;text-decoration:none}
+@media(max-width:760px){
+main{gap:16px;padding:22px 0 14px;min-height:640px}
+p{font-size:12px;letter-spacing:.03em}
+#sound{font-size:13px;padding:0 14px;height:40px}
+.stats{padding:14px;gap:10px;grid-template-columns:1fr 1fr 1.35fr;font-size:11px;letter-spacing:0}
+strong{font-size:17px;margin-right:2px}
+.controls{grid-template-columns:1fr;gap:6px}
+nav button{flex:1;height:41px}
+.mode{top:14px;left:16px}
+h1{font-size:27px}
+label{font-size:13px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>听见气压</h1><p>光镊纳米球里的单个分子撞击</p></div>
+<button id="sound" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 8v4m4-7v10m4-13v16m4-12v8m4-6v4"/></svg><span>开启声音</span></button>
+</header>
+<section>
+<div class="stage"><canvas id="gas" aria-label="光镊中的二氧化硅纳米球与气体分子"></canvas><div class="mode" id="mode"></div></div>
+<div class="stats">
+<div>撞击频率<br><strong id="rate">0.0</strong>Hz</div>
+<div title="固定面积下，以 100 颗分子、300 K 为参考气压">等效气压<br><strong id="pressure"></strong>P₀</div>
+<div>纳米球位移<div class="scope"><canvas id="trace"></canvas></div></div>
+</div>
+</section>
+<div class="controls">
+<div><label for="count">分子数量 / 气压<output id="number"></output></label><input type="range" id="count" min="0" max="520" value="75"></div>
+<div><label for="temp">温度（分子速度）<output id="kelvin"></output></label><input type="range" id="temp" min="100" max="900" step="10" value="300"></div>
+<nav><button id="pause"><svg viewBox="0 0 20 20"><path d="M7 4v12m6-12v12"/></svg><span>暂停</span></button>
+<button id="restart"><svg viewBox="0 0 20 20"><path d="M3 4v5h5M3 9a7 7 0 1 1 1 5"/></svg>重来</button></nav>
+</div>
+<footer><a href="https://physics.aps.org/articles/v19/136">灵感来源 · APS Physics v19/136 ↗</a><span>P₀ = 100 颗 · 300 K</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), random=Math.random, tau=2*Math.PI;
+const canvas=$('gas'), ctx=canvas.getContext('2d'), scope=$('trace'), pen=scope.getContext('2d');
+let W,H,scale,halfX,halfY,beam,glass;
+const R=.094, mass=16, dt=1/480;
+let ball,particles=[],flashes=[],trail=[],hits=[],history=[],step=0,paused=false,temperature=300;
+const speed=()=>2.55*Math.sqrt(temperature/300);
+function molecule(i){
+  const angle=random()*tau, v=speed()*(.8+.4*random());
+  let x,y;
+  do {
+    x=(2*random()-1)*halfX;
+    y=(2*random()-1)*halfY;
+  } while(Math.hypot(x-ball.x,y-ball.y)<R+.01);
+  // Give the first molecule a visible approach on every restart.
+  const a=i===0 ? Math.atan2(ball.y-y,ball.x-x)+.04 : angle;
+  return {x,y,u:v*Math.cos(a),v:v*Math.sin(a),speed:v};
+}
+function controls(){
+  const t=+$('temp').value, ratio=Math.sqrt(t/temperature);
+  temperature=t;
+  for(const p of particles){p.u*=ratio;p.v*=ratio;p.speed*=ratio}
+  const pos=+$('count').value;
+  const n=pos<=100?1+Math.round(pos/25):pos<=150?5+Math.round((pos-100)/2):pos-120;
+  while(particles.length<n)particles.push(molecule(particles.length));
+  particles.length=n;
+  $('number').textContent=n+' 颗';
+  $('count').setAttribute('aria-valuetext',n+' 颗');
+  $('kelvin').textContent=t+' K';
+  $('pressure').textContent=(n*t/30000).toFixed(n*t<300?3:2);
+  $('mode').textContent=n<=8?'离散撞击':n<150?'密集雨声':'热噪声';
+  for(const el of document.querySelectorAll('input'))
+    el.style.setProperty('--fill',100*(el.value-el.min)/(el.max-el.min)+'%');
+  if(paused)draw();
+}
+function reset(){
+  particles=[];trail=[];hits=[];history=[];flashes=[];step=0;
+  ball={x:0,y:0,u:0,v:0};
+  controls();draw();
+}
+// Each impact plays a different damped, band-limited noise burst with a pitched attack.
+let audio,volume,buffers=[],enabled=false;
+function initAudio(){
+  audio=new AudioContext();
+  volume=audio.createGain();volume.gain.value=0;
+  const limiter=audio.createDynamicsCompressor();
+  limiter.threshold.value=-19;limiter.knee.value=14;limiter.ratio.value=12;
+  limiter.attack.value=.002;limiter.release.value=.14;
+  volume.connect(limiter).connect(audio.destination);
+  for(let i=0;i<32;i++){
+    const dense=i>=16;
+    const buffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.19),audio.sampleRate);
+    const samples=buffer.getChannelData(0);
+    let fast=0,slow=0;
+    for(let j=0;j<samples.length;j++){
+      const t=j/audio.sampleRate, noise=random()*2-1;
+      fast+=(noise-fast)*(1-Math.exp(-tau*3400/audio.sampleRate));
+      slow+=(noise-slow)*(1-Math.exp(-tau*520/audio.sampleRate));
+      samples[j]=(1-Math.exp(-t*1800))*(1-t/.19)*
+        ((fast-slow)*Math.exp(-t*(dense?8:25))+(dense ? .035 : .32)*Math.sin(tau*(480+23*(i%16))*t)*Math.exp(-t*114));
+    }
+    buffers.push(buffer);
+  }
+}
+function muteState(){
+  if(volume)volume.gain.setTargetAtTime(enabled&&!paused&&!document.hidden ? .56 : 0,audio.currentTime,.012);
+}
+$('sound').onclick=async()=>{
+  if(!audio)initAudio();
+  await audio.resume();enabled=!enabled;muteState();
+  $('sound').setAttribute('aria-pressed',enabled);
+  $('sound').querySelector('span').textContent=enabled?'关闭声音':'开启声音';
+};
+function knock(j,when){
+  if(!enabled)return;
+  const source=audio.createBufferSource(),gain=audio.createGain();
+  const blend=Math.min(1,Math.max(0,(particles.length-60)/90));
+  source.buffer=buffers[(random()<blend?16:0)+Math.floor(random()*16)];
+  source.playbackRate.value=.83+.27*random()+.018*j;
+  gain.gain.value=.32*Math.tanh(j/5)/Math.sqrt(1+particles.length/55);
+  source.connect(gain).connect(volume);
+  source.start(when);
+}
+// Constant-area 2D ideal gas. Diffuse elastic walls randomize direction.
+// The thermal bath restores each molecule's target speed on wall contact.
+function advance(when){
+  step++;
+  const b=ball;
+  b.u-=(360*b.x+13*b.u)*dt;b.v-=(360*b.y+13*b.v)*dt;
+  b.x+=b.u*dt;b.y+=b.v*dt;
+  for(const p of particles){
+    p.x+=p.u*dt;p.y+=p.v*dt;
+    if(Math.abs(p.x)>halfX||Math.abs(p.y)>halfY){
+      const s=2*random()-1,c=Math.sqrt(1-s*s);
+      if(Math.abs(p.x)>halfX){
+        p.x=Math.sign(p.x)*(2*halfX-Math.abs(p.x));
+        p.u=-Math.sign(p.x)*p.speed*c;p.v=p.speed*s;
+      }
+      if(Math.abs(p.y)>halfY){
+        p.y=Math.sign(p.y)*(2*halfY-Math.abs(p.y));
+        p.v=-Math.sign(p.y)*p.speed*c;p.u=p.speed*s;
+      }
+    }
+    const dx=p.x-b.x,dy=p.y-b.y;
+    if(dx*dx+dy*dy>=R*R)continue;
+    const d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
+    p.x=b.x+nx*R;p.y=b.y+ny*R;
+    const relative=(p.u-b.u)*nx+(p.v-b.v)*ny;
+    if(relative>=0)continue;
+    const j=-2*relative/(1+1/mass);
+    p.u+=nx*j;p.v+=ny*j;
+    b.u-=nx*j/mass;b.v-=ny*j/mass;
+    hits.push(step);flashes.push({x:p.x,y:p.y,j,step});knock(j,when);
+  }
+  while(hits.length&&step-hits[0]>=960)hits.shift();
+  while(flashes.length&&step-flashes[0].step>66)flashes.shift();
+  if(step%8===0){
+    trail.push({x:b.x,y:b.y});if(trail.length>18)trail.shift();
+    history.push(b.x);if(history.length>240)history.shift();
+  }
+}
+// Cache the stationary optical field and glass shading at display resolution.
+function layer(w,h,dpr){
+  const c=document.createElement('canvas');
+  c.width=Math.ceil(w*dpr);c.height=Math.ceil(h*dpr);
+  const g=c.getContext('2d');g.scale(dpr,dpr);return g;
+}
+function disk(g,x,y,r,color){
+  g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill();
+}
+function gradient(g,coords,colors){
+  const fill=g.createRadialGradient(...coords);
+  colors.forEach(([at,col])=>fill.addColorStop(at,col));return fill;
+}
+function resize(){
+  const dpr=Math.min(2,devicePixelRatio||1);
+  for(const g of [ctx,pen]){
+    const c=g.canvas;c.width=c.clientWidth*dpr;c.height=c.clientHeight*dpr;
+    g.setTransform(dpr,0,0,dpr,0,0);
+  }
+  W=canvas.clientWidth;H=canvas.clientHeight;scale=Math.sqrt(W*H);
+  const oldX=halfX,oldY=halfY;
+  halfX=W/(2*scale);halfY=H/(2*scale);
+  for(const p of particles){p.x*=halfX/oldX;p.y*=halfY/oldY}
+  const r=R*scale,g=layer(W,H,dpr);
+  beam=g.canvas;g.translate(W/2,H/2);
+  for(let i=-Math.floor(H/32);i<=H/32;i++){
+    const len=i%5===0?12:5;
+    g.fillStyle='#89c7d04a';
+    for(const sign of [-1,1])g.fillRect(sign*(W/2-12),16*i,-sign*len,1);
+  }
+  g.setLineDash([2,6]);g.strokeStyle='#83d3dd2b';
+  g.beginPath();g.moveTo(-W/2+30,0);g.lineTo(W/2-30,0);g.stroke();
+  g.setLineDash([]);
+  for(let y=-H/2;y<H/2;y++){
+    const width=Math.hypot(.19*r,y*.32);
+    const light=g.createLinearGradient(-width,0,width,0);
+    for(const t of [-1,-.75,-.35,-.08,0,.08,.35,.75,1])
+      light.addColorStop(.5+t/2,'rgba(66,234,242,'+(.22*Math.exp(-5*Math.abs(t))+.035*(1-Math.abs(t)))+')');
+    g.fillStyle=light;g.fillRect(-width,y,2*width,1);
+  }
+  for(let i=-14;i<=14;i++){
+    g.beginPath();g.moveTo(i*H*.011,-H/2);
+    g.bezierCurveTo(-i*H*.003,-H*.04,-i*H*.003,H*.04,i*H*.011,H/2);
+    g.strokeStyle=i===0?'#a5ffff73':'#7deff719';g.stroke();
+  }
+  for(let i=0;i<420;i++){
+    const y=(random()-.5)*H;
+    disk(g,(random()-.5)*(.4*r+Math.abs(y)*.77),y,random()*.85,'#b3ffff52');
+  }
+  disk(g,0,0,3*r,gradient(g,[0,0,0,0,0,r*3],[[0,'#57f9f958'],[1,'#18798e00']]));
+  const a=layer(4*r,4*r,dpr);glass=a.canvas;a.translate(r*2,r*2);
+  a.scale(r,r);
+  a.shadowColor='#4ddce3';a.shadowBlur=r*.32*dpr;
+  disk(a,0,0,1,gradient(a,[0,0,0,0,0,1],[[0,'#215160'],[.7,'#103041'],[.91,'#387383'],[.98,'#8ad5d8'],[1,'#d9ffff']]));
+  a.shadowBlur=0;
+  for(const [x,y,size,color] of [[-.4,-.55,.93,'#beffffb8'],[.33,.62,.61,'#6dfffad4'],[-.45,-.64,.17,'#ffffffed'],[.03,-.9,.28,'#e1ffff'],[0,.91,.24,'#dcffff']]){
+    disk(a,0,0,1,gradient(a,[x,y,0,x,y,size],[[0,color],[1,'#78dbea00']]));
+  }
+  for(let i=0;i<700;i++){
+    const phi=random()*tau,d=Math.sqrt(random())*.98;
+    disk(a,d*Math.cos(phi),d*Math.sin(phi),random()*.012,'#d2ffff55');
+  }
+  a.strokeStyle='#ddffffb0';a.lineWidth=.017;a.beginPath();a.arc(0,0,.9,3.55,4.51);a.stroke();
+  if(ball)draw();
+}
+function draw(){
+  const g=ctx,r=R*scale;
+  g.clearRect(0,0,W,H);g.drawImage(beam,0,0,W,H);
+  g.save();g.translate(W/2,H/2);
+  const sparse=particles.length<10;
+  for(const p of particles){
+    const x=p.x*scale,y=p.y*scale;
+    const streak=g.createLinearGradient(x,y,x-p.u*scale*.018,y-p.v*scale*.018);
+    streak.addColorStop(0,'#ade3fa85');streak.addColorStop(1,'#82cdef00');
+    g.strokeStyle=streak;g.lineWidth=sparse?2:1;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x-p.u*scale*.018,y-p.v*scale*.018);g.stroke();
+    disk(g,x,y,sparse?2.8:1.45,'#d2f3ff');
+    if(sparse)disk(g,x,y,10,gradient(g,[x,y,0,x,y,10],[[0,'#a3e6ff99'],[1,'#a3e6ff00']]));
+  }
+  g.strokeStyle='#8ef4ee21';g.lineWidth=1;
+  for(let i=0;i<trail.length;i+=3){
+    g.beginPath();g.arc(trail[i].x*scale,trail[i].y*scale,r,0,tau);g.stroke();
+  }
+  g.drawImage(glass,ball.x*scale-2*r,ball.y*scale-2*r,4*r,4*r);
+  for(const f of flashes){
+    const age=(step-f.step)/67,x=f.x*scale,y=f.y*scale;
+    g.globalAlpha=(1-age)**2*Math.min(1,f.j/4);
+    g.strokeStyle='#ffd7a1';g.beginPath();g.arc(x,y,3+age*r*.4,0,tau);g.stroke();
+    disk(g,x,y,12,gradient(g,[x,y,0,x,y,12],[[0,'#fffde7'],[.25,'#ffcc8fc0'],[1,'#ffad5c00']]));
+  }
+  g.restore();
+  const w=scope.clientWidth,h=scope.clientHeight;
+  pen.clearRect(0,0,w,h);pen.fillStyle='#29434b';pen.fillRect(0,h/2,w,1);
+  pen.strokeStyle='#80dfdc';pen.lineWidth=1.4;pen.beginPath();
+  const magnify=Math.max(.018,...history.map(Math.abs));
+  history.forEach((x,i)=>pen.lineTo(w*(1-(history.length-1-i)/239),h*(.5-.46*x/magnify)));
+  pen.stroke();
+  $('rate').textContent=(hits.length/Math.max(.5,Math.min(2,step*dt))).toFixed(1);
+}
+let last=performance.now(),pending=0;
+function frame(now){
+  if(!paused&&!document.hidden){
+    pending+=Math.min(.08,(now-last)/1000);
+    const span=pending;
+    const start=enabled ? audio.currentTime+Math.max(0,.035-span) : 0;
+    while(pending>=dt){advance(start+span-pending);pending-=dt}
+    draw();
+  }
+  last=now;requestAnimationFrame(frame);
+}
+$('count').oninput=$('temp').oninput=controls;
+$('pause').onclick=()=>{
+  paused=!paused;muteState();
+  $('pause').querySelector('span').textContent=paused?'继续':'暂停';
+  $('pause').querySelector('path').setAttribute('d',paused?'M5 3L16 10L5 17Z':'M7 4v12m6-12v12');
+};
+$('restart').onclick=reset;
+document.addEventListener('visibilitychange',()=>{last=performance.now();muteState()});
+window.addEventListener('resize',resize);
+resize();reset();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
