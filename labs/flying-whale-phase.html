@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>几块木板什么时候突然像活的？ · 无住</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#ebc585;--jade:#88c9bc;--dim:#b7ac97;--line:#dbbd8136}
+body{margin:auto;width:min(92%,1060px);background:#0d0c09;color:#f6efdf;font:14px system-ui,sans-serif}
+header,aside,label{display:flex;align-items:center;justify-content:space-between}
+header{color:var(--gold);font:13px Georgia,"Songti SC",serif;letter-spacing:2px;padding:19px 0;border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration:none}
+i{font-style:normal;color:#ed806b;border:1px solid #bd5341;border-radius:3px;padding:4px;margin-right:10px}
+h1{text-align:center;font:400 clamp(19px,5.7vw,37px) Georgia,"Songti SC",serif;letter-spacing:.06em;margin:22px 0 8px}
+p{text-align:center;color:var(--gold);font:14px Georgia,"Songti SC",serif;letter-spacing:3px;margin:0}
+p:before,p:after{content:'';display:inline-block;width:50px;height:1px;background:linear-gradient(90deg,transparent,var(--gold));vertical-align:middle;margin:0 16px}
+p:after{transform:rotate(180deg)}
+canvas{display:block;width:100%;height:clamp(370px,54vh,510px);background:radial-gradient(ellipse closest-side,#2c2112a8,transparent)}
+nav,section{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+button{background:transparent;border:1px solid #ad8f5766;border-radius:5px;font:14px system-ui;color:var(--dim);height:44px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button[aria-pressed=true]{background:linear-gradient(110deg,#f3d59e,#dcb16c);color:#281b0c;border-color:var(--gold)}
+button span,output{font:13px Menlo,monospace;margin-left:9px}
+section{margin:22px 0 14px;gap:36px;grid-template-columns:1.4fr 1fr 1fr .9fr;align-items:center}
+output{color:var(--gold)}
+label{cursor:pointer}
+input{margin:0;appearance:none;cursor:pointer}
+input[type=range]{width:100%;height:28px;background:linear-gradient(to right,var(--gold) var(--v),#483c29 var(--v)) center/100% 2px no-repeat}
+input::-webkit-slider-thumb{appearance:none;background:var(--gold);border-radius:50%;width:12px;height:12px;box-shadow:0 0 9px #ebc58540}
+input::-moz-range-thumb{background:var(--gold);border:none;border-radius:50%;width:12px;height:12px}
+input[type=checkbox]{width:34px;border:1px solid #817663;border-radius:15px;padding:3px;color:#817663}
+input:checked{color:var(--jade);background:#88c9bc22;border-color:currentColor}
+input:before{content:'';display:block;width:12px;height:12px;background:currentColor;border-radius:50%}
+input:checked:before{transform:translateX(14px)}
+aside{border:1px solid var(--line);border-radius:5px;padding:14px 18px;color:var(--dim);font-size:13px;letter-spacing:1px;background:#ebc58505;justify-content:center}
+@media(max-width:760px){
+header{font-size:11px;letter-spacing:1px}
+p{font-size:12px;letter-spacing:1px}p:before,p:after{width:24px;margin:0 8px}
+canvas{height:clamp(270px,40vh,370px)}
+nav{grid-template-columns:1fr 1fr;gap:8px}
+button{font-size:13px;height:42px}
+section{grid-template-columns:1fr 1fr;gap:8px 22px;margin:20px 0;font-size:13px}
+section>div:first-child,section>label{grid-column:1/-1}
+section>label{padding:6px 0}
+aside{font-size:12px;letter-spacing:0;padding:12px 8px;text-align:center;line-height:1.8}
+}
+</style>
+<header><a href="../index.html"><i>无住</i>WUZHU</a>机械运动　/　相位实验</header>
+<h1>几块木板什么时候突然像活的？</h1>
+<p>同一套马达，只差半拍，木板就活了</p>
+<canvas aria-label="六个偏心轮悬吊的机械鲸及六个节拍点的行波"></canvas>
+<nav aria-label="相位预设">
+<button data-d="0">同相僵板 <span>0°</span></button>
+<button data-d="38">临界涌现 <span>38°</span></button>
+<button data-d="58">柔顺游弋 <span>58°</span></button>
+<button data-d="105">过度扭动 <span>105°</span></button>
+</nav>
+<section>
+<div><label for="phase">相位差 Δφ<output></output></label><input type="range" id="phase" min="0" max="140" value="58"></div>
+<div><label for="freq">摆动频率<output></output></label><input type="range" id="freq" min=".1" max="1" step=".01" value=".32"></div>
+<div><label for="amp">幅度<output></output></label><input type="range" id="amp" min="0" max="100" value="70"></div>
+<label>显示机械吊绳<input type="checkbox" id="rig" checked></label>
+</section>
+<aside>原作鲸体 7 kg，驱动机构 8 kg，六节刚体依次错相，行波便沿脊柱传向尾鳍。</aside>
+<script>
+const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
+const [phase,freq,amp,rig]=document.querySelectorAll('input');
+const buttons=document.querySelectorAll('button');
+function sync(){
+  [phase,freq,amp].forEach((el,i)=>{
+    el.style.setProperty('--v',100*(el.value-el.min)/(el.max-el.min)+'%');
+    el.previousElementSibling.querySelector('output').value=[phase.value+'°',(+freq.value).toFixed(2)+' Hz',amp.value+'%'][i];
+  });
+  buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===phase.value));
+}
+buttons.forEach(b=>b.onclick=()=>{phase.value=b.dataset.d;sync()});
+document.addEventListener('input',sync);sync();
+const tau=Math.PI*2,gold='#ebc585',jade='#88c9bc';
+function stroke(p,color,w=1){c.strokeStyle=color;c.lineWidth=w;c.stroke(p)}
+function line(x,y,X,Y,color,w){let p=new Path2D();p.moveTo(x,y);p.lineTo(X,Y);stroke(p,color,w)}
+function dot(x,y,r,color,border,w){
+  let p=new Path2D();p.arc(x,y,r,0,tau);c.fillStyle=color;c.fill(p);if(border)stroke(p,border,w)
+}
+function shape(d,color,border,w){
+  const p=new Path2D(d);c.fillStyle=color;c.fill(p);if(border)stroke(p,border,w);return p
+}
+// Rigid plates in rest coordinates. Each local origin is the forward hinge.
+const lengths=[184,136,118,102,86,114];
+const plates=[
+'M0 -9 Q9 -44 70 -57 Q126 -70 189 -65 L189 62 Q119 66 46 38 Q4 20 0 -9Z',
+'M0 -65 Q74 -69 141 -54 L141 52 Q68 69 0 62Z',
+'M0 -54 Q50 -47 83 -50 L106 -65 L102 -43 L123 -34 L123 32 Q64 44 0 52Z',
+'M0 -34 Q57 -20 107 -17 L107 16 Q50 21 0 32Z',
+'M0 -17 Q55 -9 90 -10 L90 9 Q51 9 0 16Z',
+'M0 -10 Q30 -11 50 -33 Q79 -61 114 -62 Q100 -21 55 1 Q90 12 109 48 Q65 43 36 20 Q21 9 0 9Z'
+];
+const facets=[
+['M0 -9 L70 -57 L145 -30 L189 -65 L189 1 L55 13Z','M0 -9 L55 13 L189 1 L189 29 L80 34Z','M0 -9 Q90 44 189 25 L189 85 L0 55Z','M70 -57 L145 -30 L55 13Z'],
+['M0 -65 L96 -18 L141 -54 L141 1 L0 1Z','M0 1 L96 -18 L141 19 L0 29Z','M0 25 L141 19 L141 80 L0 80Z','M0 -65 L96 -18 L0 1Z'],
+['M0 -54 L78 -8 L123 -34 L123 2 L0 1Z','M0 1 L78 -8 L123 13 L0 19Z','M0 19 L123 13 L123 60 L0 60Z','M0 -54 L78 -8 L0 1Z'],
+['M0 -34 L65 -4 L107 -17 L107 2 L0 2Z','M0 2 L65 -4 L107 7 L0 13Z','M0 13 L107 7 L107 33 L0 33Z','M0 -34 L65 -4 L0 2Z'],
+['M0 -17 L90 -1 L0 3Z','M0 3 L90 -1 L90 3 L0 7Z','M0 7 L90 3 L90 19 L0 19Z','M0 -17 L58 0 L0 3Z'],
+['M0 1 L114 -62 L55 1Z','M0 1 L55 1 L109 48Z','M0 1 L109 48 L0 50Z','M0 1 L50 -33 L114 -62Z']
+];
+function plate(i,swing){
+  c.save();
+  let p=shape(plates[i],'#edc78a');c.clip(p);
+  facets[i].forEach((d,k)=>shape(d,['#c18a49','#986034','#f6dba7','#dba760'][k]));
+  if(!i){
+    for(let j=0;j<10;j++)stroke(new Path2D('M'+(18+j*13)+' '+(10+Math.min(j*4,16))+' q13 24 34 37'),'#84552288',.9);
+    stroke(new Path2D('M0 -6 Q54 33 137 17'),'#482e1c',2);
+    dot(148,10,6,'#25190d','#fbe4ae',1.6);dot(149,8,1.6,'#fff1cc')
+  }
+  stroke(p,'#422713',4);stroke(p,'#f8d595',1.4);c.restore();
+  if(i===1){
+    c.save();c.translate(33,23);c.rotate(swing);
+    shape('M0 0 Q35 -9 58 15 L123 79 Q53 72 0 0Z','#88552c',gold,1.2);
+    shape('M0 0 L58 15 L123 79Z','#d09b54');shape('M0 0 L67 44 L123 79Z','#ac723b');
+    dot(12,6,3,'#49311a',gold);c.restore()
+  }
+}
+let t=0,last=performance.now(),W,H;
+function draw(){
+  c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);c.clearRect(0,0,W,H);
+  const s=Math.min(W/880,H/391), d=+phase.value*Math.PI/180,A=+amp.value*.32;
+  const wave=i=>Math.sin(t-i*d), swim=Math.min(1,d/1.1);
+  const top=H*.13,base=H*.512,band=H*.89;
+  const joints=[[0,A*wave(-.5)]],centers=[],angles=[];
+  // Endpoint heights sample the travelling wave. Preserve each link's length.
+  lengths.forEach((l,i)=>{
+    const [x,y]=joints[i],target=A*(1+swim*(i/5)**2*1.55)*wave(i+.5);
+    const Y=y+Math.max(-.76*l,Math.min(.76*l,target-y));
+    const X=x+Math.sqrt(l*l-(Y-y)**2);
+    joints.push([X,Y]);centers.push((x+X)/2);angles.push(Math.atan2(Y-y,X-x))
+  });
+  const left=(W-s*joints[6][0])/2;
+  for(let i=0;i<104;i++)dot(W*((i*.618)%1),H*(.08+.69*((i*i*.413)%1)),i%4*.28,'#ebc58538');
+  c.save();c.translate(left,base);c.scale(s,s);
+  const thin=Math.max(.85,.65/s), shaft=(top-base)/s;
+  if(rig.checked){
+    const offset=370-joints[6][0]/2;
+    const cams=[92,252,379,489,583,683].map(x=>x-offset);
+    const a=cams[0]-54,b=cams[5]+54;
+    line(a,shaft,b,shaft,'#997747',4);line(a,shaft-1,b,shaft-1,gold,thin);
+    for(const x of [a,b]){line(x,shaft-9,x,shaft+9,gold,3);dot(x,shaft,4,'#433521',gold)}
+    centers.forEach((x,i)=>{
+      const cx=cams[i],r=17, ang=t-i*d,px=cx+13*Math.cos(ang),py=shaft+13*wave(i);
+      const y=(joints[i][1]+joints[i+1][1])/2;
+      dot(cx,shaft,r+4,'#18150e','#80643b',thin);dot(cx,shaft,r,'#342817',gold,thin);
+      line(cx,shaft,px,py,gold,3);dot(cx,shaft,4,'#16120e',gold,thin);
+      line(px,py,x,shaft+43+13*wave(i),'#ceaf76',thin*1.4);
+      dot(px,py,3.8,'#ffe2a2');dot(x,shaft+43+13*wave(i),2.7,gold);
+      line(x,shaft+43+13*wave(i),x,y,'#e8d9b393',thin)
+    })
+  }
+  // Recessed backing at the hinges bridges the opening between plates.
+  joints.slice(1,-1).forEach(([x,y],i)=>{
+    dot(x,y,[60,50,30,14,8][i],'#704621')
+  });
+  for(let i=5;i>=0;i--){
+    c.save();c.translate(...joints[i]);c.rotate(angles[i]);
+    if(i===5 && swim*A>0){
+      const extent=swim*A/22;
+      for(let k=0;k<3;k++){
+        c.save();c.translate(0,-19*Math.cos(t-5.5*d));
+        const x=120+9*k;
+        stroke(new Path2D('M'+x+' -42 q'+(20*extent)+' '+(39*extent)+' '+(-5*extent)+' '+(81*extent)),['#88c9bcd9','#88c9bc88','#88c9bc44'][k],thin*1.6);
+        c.restore()
+      }
+    }
+    plate(i,.22*swim*A/22*wave(2));c.restore()
+  }
+  joints.slice(1,-1).forEach(([x,y])=>{dot(x,y,6,'#3b2918',gold,1.5);dot(x,y,2.4,gold)});
+  c.restore();
+  const x=i=>left+s*centers[i], y=i=>band+wave(i)*A*.73;
+  line(W*.06,band,W*.94,band,'#88c9bc38');
+  let p=new Path2D();
+  for(let j=0;j<=250;j++){
+    const i=Math.min(4,Math.floor(j/50));
+    p.lineTo(x(i)+(x(i+1)-x(i))*(j/50-i),y(j/50))
+  }
+  stroke(p,jade,1.4);
+  centers.forEach((_,i)=>{
+    line(x(i),band-24,x(i),band+24,'#88c9bc30');dot(x(i),y(i),7,'#88c9bc22');dot(x(i),y(i),3.5,jade)
+  })
+}
+function resize(){
+  W=canvas.clientWidth;H=canvas.clientHeight;
+  const ratio=Math.max(2,devicePixelRatio);
+  canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);draw()
+}
+resize();new ResizeObserver(resize).observe(canvas);
+function frame(now){t+=Math.min(60,now-last)*freq.value*tau/1000;last=now;draw();requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script>
+</html>
