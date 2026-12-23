@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你按下 Ctrl+C 时，其实什么都没复制 · 无住实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{--mint:#5de4c7;--gold:#f4b860;--red:#f06464;--line:#39424c;--dim:#aab5bf;color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse at 50% 48%,#1b262e,transparent 68%),#0f1216;color:#fff9eb;font:15px -apple-system,"PingFang SC",sans-serif;text-align:center;min-height:100svh}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer;padding:0;touch-action:manipulation;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.22)}
+button:active{transform:translateY(2px)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+main{width:min(1140px,93%);margin:auto;padding:28px 0}
+header,header div,#sound,.bar,.trayTitle,nav,nav button{display:flex;align-items:center;justify-content:center;gap:10px}
+header{justify-content:space-between;font-weight:600;letter-spacing:1px}
+header svg{color:var(--mint);width:24px;height:24px}
+small{font:12px monospace;color:var(--dim);border-left:1px solid var(--line);padding-left:14px;margin-left:4px}
+#sound{color:var(--dim);font-size:13px;gap:6px}
+#sound svg{width:18px}
+h1{font-size:clamp(32px,3.5vw,48px);letter-spacing:-.035em;margin:clamp(26px,5vh,64px) 0 28px}
+kbd{font:700 .82em monospace;color:var(--gold);border:1px solid #967442;border-radius:.22em;box-shadow:0 4px #76542e;background:linear-gradient(#413627,#30271f);padding:.04em .24em;vertical-align:.06em;letter-spacing:-.05em}
+.modes{display:inline-flex;border-radius:40px;padding:4px;background:#0b0f13;border:1px solid #343c46}
+.modes button{padding:11px 25px;border-radius:32px;color:var(--dim);font-weight:600}
+.modes span{font-size:.84em;font-weight:400}
+.modes [aria-pressed=true]{color:#211a10;background:var(--gold)}
+#move[aria-pressed=true]{background:var(--mint)}
+.scene{position:relative;display:grid;grid-template-columns:1fr 6% .84fr 6% 1fr;align-items:center;padding:clamp(45px,8vh,94px) 0}
+.scene:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(#7e9ab536 1px,transparent 1px) center/17px 17px;mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.window,#tray{position:relative;border-radius:16px;min-width:0}
+.window{height:224px;background:#191f27;border:1px solid #424b56;box-shadow:0 18px 36px #0005,inset 0 1px #ffffff0c}
+.bar{border-radius:15px 15px 0 0;height:46px;background:#252c35;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.lights{position:absolute;left:10px;display:flex;align-items:center;gap:7px}
+.lights i,.lights button:before{content:"";display:block;background:#ff6159;border-radius:50%;width:13px;height:13px}
+.lights i:nth-child(2){background:#ffbd45}
+.lights i:last-child{background:#37cb71}
+.lights button{width:32px;height:36px;margin:0 -9px;display:grid;place-items:center}
+.lights button:before,.lights button:after{grid-area:1/1}
+.lights button:after{content:"×";color:#641914;font:bold 13px/1 sans-serif}
+.inside{padding:18px;display:flex;gap:12px;flex-wrap:wrap}
+textarea,#target{background:#10151b;border:1px solid #343e48;border-radius:9px;width:100%;height:84px;padding:14px;font-size:19px;line-height:1.45;resize:none;overflow:auto;overflow-wrap:anywhere;text-align:left}
+textarea:focus{outline:1px solid var(--mint)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags button{background:#252d36;border:1px solid var(--line);border-radius:6px;font-size:12px;padding:4px 8px;color:#bac4cd}
+.tags .active{color:var(--mint);border-color:#366960;background:#193432}
+#target{margin:18px;width:auto;height:140px;color:var(--mint);white-space:pre-wrap}
+#target:not(:focus):after{content:"";display:inline-block;width:2px;height:1.15em;background:var(--mint);vertical-align:-.18em;animation:blink 1s step-end infinite}
+@keyframes blink{75%{opacity:0}}
+#target.miss{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--red);font-size:15px}
+#target.miss:after{display:none}
+.stamp{display:inline-block;color:var(--red);border:4px double currentColor;padding:4px 9px;font:bold 24px "Songti SC",serif;transform:rotate(-9deg);border-radius:5px;animation:slam .28s both}
+@keyframes slam{from{transform:rotate(-13deg) scale(1.6);opacity:0}55%{transform:rotate(-8deg) scale(.94)}}
+#closed,#tray{border:2px dashed #505b66;background:#10151b70}
+#closed{box-shadow:none;align-content:center;color:#9da8b3;font-size:18px}
+#open{display:block;margin:16px auto 0;border:1px solid #59636e;border-radius:8px;font-size:14px;padding:8px 16px;background:#222931}
+.arrow{margin:auto;width:65%;height:1px;background:repeating-linear-gradient(90deg,#75818c 0 5px,transparent 5px 9px);position:relative}
+.arrow:after{content:"";position:absolute;right:2px;top:-4px;width:8px;height:8px;border:solid #75818c;border-width:1px 1px 0 0;transform:rotate(45deg)}
+#tray{height:192px;padding:17px 10px;display:grid;grid-template-rows:24px 1fr;place-items:center;gap:10px}
+.trayTitle{color:#ced5dc;font-weight:600;gap:7px}
+#content{width:100%;min-width:0;color:#8995a2;font-size:14px}
+.ticket{overflow:clip;margin:auto;width:94%;max-width:250px;color:#553916;position:relative;background:repeating-linear-gradient(6deg,#88550008 0 1px,transparent 1px 3px),linear-gradient(115deg,#ffedc4,#ecc993);padding:10px 17px;transform:rotate(-4deg);mask:radial-gradient(circle at 0 50%,transparent 3px,black 3.5px) left/51% 12px repeat-y,radial-gradient(circle at 100% 50%,transparent 3px,black 3.5px) right/51% 12px repeat-y}
+.ticket b{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #a78858;padding-bottom:4px;font:12px monospace}
+.ticket b strong{font:bold 23px "Songti SC",serif;letter-spacing:6px}
+.ticket p{margin:7px 0 2px;font-weight:600;text-align:left;font-size:13px}
+.ticket .stamp{position:absolute;right:9px;bottom:14px;color:#aa3023;background:#f6dfb6ee}
+.cargo{color:var(--mint);padding:14px 8px;background:#193432;border:1px solid #366960;border-radius:7px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:18px;max-height:108px;overflow:auto}
+nav{gap:14px}
+nav button{height:62px;border-radius:12px;background:linear-gradient(#2c343e,#222932);border:1px solid #46505c;box-shadow:0 4px #090d11;font-weight:600;font-size:17px;width:21%}
+nav button.next{background:var(--mint);color:#0e2924;border-color:#87f3dc;box-shadow:0 4px #298675}
+nav button span{font:13px monospace;opacity:.78}
+#reset{width:100px;font-size:15px;color:#bbc4ce;background:#171d24}
+footer{margin-top:clamp(50px,7vh,110px);color:#bac3ca;font-size:15px}
+footer a{display:inline-block;margin-top:17px;color:#929da8;text-decoration:none;font-size:13px}
+footer a:hover{color:var(--mint)}
+.fly{position:fixed;pointer-events:none;z-index:4;transform:translate(-50%,-50%);color:var(--gold);filter:drop-shadow(0 6px 6px #0008);max-width:70vw}
+.fly svg{width:46px;height:38px;fill:var(--gold);stroke:#65421b}
+@media(max-width:1000px){
+.inside{padding:12px;gap:8px}.tags button{font-size:11px;padding:4px}.lights{gap:4px}.bar{padding-left:34px}nav button{width:24%;gap:5px}
+}
+@media(max-width:800px){
+main{width:min(92%,460px);padding:17px 0}
+header{font-size:13px}header svg{width:20px}small{font-size:11px}
+h1{font-size:26px;margin:16px 0;line-height:1.36}
+h1 span{display:block}
+.modes button{font-size:14px;padding:8px 14px}
+.scene{display:flex;flex-direction:column;padding:19px 0;gap:0}
+.window,#tray{width:100%;border-radius:12px;height:auto}
+#source,#closed{height:151px}
+.bar{height:33px;padding:0;font-size:13px;border-radius:11px 11px 0 0}
+.inside{padding:10px}
+textarea,#target{font-size:16px;height:49px;padding:11px}
+.tags{gap:4px}
+.tags button{font-size:clamp(9px,2.85vw,12px);padding:5px}
+.arrow{width:16px;transform:rotate(90deg);margin:13px 0}
+#tray{height:94px;display:flex;justify-content:space-around;padding:8px 13px}
+.trayTitle{font-size:13px;flex-direction:column;flex-shrink:0;width:21%}
+#content{width:74%}.ticket{padding:6px 12px;font-size:12px}
+.ticket b strong{font-size:19px}.ticket p{margin:4px auto;font-size:11px}.ticket .stamp{font-size:18px;bottom:10px;padding:4px}
+.cargo{font-size:15px;max-height:70px}
+#target{margin:10px;height:64px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+nav button{width:100%;height:55px;font-size:15px;flex-direction:column;gap:3px}
+nav button span{font-size:11px}
+#reset{grid-column:1/-1;justify-self:center;flex-direction:row;height:35px;font-size:13px;background:none;border:none;box-shadow:none}
+#reset svg{width:16px}
+footer{margin-top:13px;font-size:clamp(11px,3.2vw,14px)}footer a{margin-top:10px}
+}
+@media(max-width:360px){.tags button{padding:4px 2px}.modes button{padding:8px}.stamp{font-size:19px}}
+</style>
+<main>
+<header><div><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="3"/><path d="M15 5V4Q15 2 12 2H5Q2 2 2 5V13Q2 16 5 16"/></svg>无住实验室<small>EXP. 61</small></div>
+<button id="sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg><span>音效开</span></button></header>
+<h1>你按下 <kbd>Ctrl</kbd> + <kbd>C</kbd> 时，<span>其实什么都没复制</span></h1>
+<div class="modes"><button id="iou" aria-pressed="true">欠条模式<span>（默认）</span></button><button id="move" aria-pressed="false">搬家模式<span>（对照）</span></button></div>
+<section class="scene">
+<div class="window" id="source">
+<div class="bar"><div class="lights"><button id="closeA" aria-label="关闭窗口 A"></button><i></i><i></i></div>窗口 A · 来源</div>
+<div class="inside"><textarea id="entry" aria-label="来源文字" placeholder="写点什么…" spellcheck="false">明天下午三点开会</textarea>
+<div class="tags"><button class="active">明天下午三点开会</button><button>别忘了买酱油</button><button>这段代码先别动</button></div></div></div>
+<div class="window" id="closed" hidden>窗口 A · 已关闭<button id="open">重新打开</button></div>
+<div class="arrow"></div>
+<div id="tray"><div class="trayTitle"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4H5Q3 4 3 7V19Q3 22 6 22H18Q21 22 21 19V7Q21 4 18 4H16M8 12H16M8 16H13"/></svg>剪贴板</div><div id="content" aria-live="polite">空空如也</div></div>
+<div class="arrow"></div>
+<div class="window"><div class="bar"><div class="lights"><i></i><i></i><i></i></div>窗口 B · 目标</div><div id="target" role="textbox" contenteditable="plaintext-only" spellcheck="false" aria-label="粘贴结果" aria-live="polite"></div></div>
+</section>
+<nav><button id="copy">1. 复制 <span>(Ctrl+C)</span></button><button id="shut">2. 关掉 A 窗</button><button id="paste">3. 粘贴 <span>(Ctrl+V)</span></button><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>重置</button></nav>
+<footer>你以为的复制是搬家，很多系统里其实是写张欠条。<br><a href="../index.html">← 返回实验室</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const entry=$('entry'), content=$('content'), target=$('target'), tags=document.querySelectorAll('.tags button')
+let moving=false, saved='', version=0, enabled=true, ctx
+function play(kind='key'){
+ if(!enabled||!window.AudioContext)return
+ ctx??=new AudioContext()
+ if(ctx.state==='suspended')ctx.resume()
+ const [hz,duration]=({key:[950,.045],close:[180,.16],miss:[105,.24],stamp:[255,.13],paper:[500,.24]})[kind]
+ const t=ctx.currentTime,g=ctx.createGain()
+ let s
+ if(kind==='paper'){
+  s=ctx.createBufferSource()
+  s.buffer=ctx.createBuffer(1,Math.ceil(duration*ctx.sampleRate),ctx.sampleRate)
+  const a=s.buffer.getChannelData(0)
+  for(let i=0;i<a.length;i++)a[i]=(Math.random()-.5)*.1*Math.sin(Math.PI*i/a.length)
+ }else{
+  s=ctx.createOscillator()
+  s.frequency.setValueAtTime(hz,t)
+  s.frequency.exponentialRampToValueAtTime(hz*.32,t+duration)
+ }
+ g.gain.setValueAtTime(kind==='key'?.075:.24,t)
+ g.gain.exponentialRampToValueAtTime(.001,t+duration)
+ s.connect(g).connect(ctx.destination)
+ s.start(t);s.stop(t+duration)
+}
+$('sound').onclick=()=>{
+ enabled=!enabled
+ $('sound').setAttribute('aria-pressed',enabled)
+ $('sound').lastElementChild.textContent=enabled?'音效开':'音效关'
+ $('waves').style.visibility=enabled?'visible':'hidden'
+ play()
+}
+function mark(){tags.forEach(b=>b.classList.toggle('active',b.textContent===entry.value))}
+entry.oninput=mark
+tags.forEach(b=>b.onclick=()=>{play();entry.value=b.textContent;mark()})
+function next(id){
+ for(const b of document.querySelectorAll('nav button'))b.classList.toggle('next',b.id===id)
+}
+function clearResult(){
+ target.className='';target.replaceChildren()
+ content.querySelector('.stamp')?.remove()
+}
+function interrupt(){
+ version++
+ document.querySelectorAll('.fly').forEach(el=>el.remove())
+ content.style.opacity=''
+ return version
+}
+function showA(open){
+ $('source').hidden=!open;$('closed').hidden=open
+}
+function reset(mode,full=false){
+ interrupt();moving=mode;saved=''
+ if(full){entry.value=entry.defaultValue;mark()}
+ showA(true);clearResult();content.textContent='空空如也'
+ $('iou').setAttribute('aria-pressed',!moving)
+ $('move').setAttribute('aria-pressed',moving)
+ next('copy')
+}
+function center(el){
+ const r=el.getBoundingClientRect()
+ return [r.x+r.width/2,r.y+r.height/2]
+}
+const letter='<svg viewBox="0 0 44 32"><rect x="1" y="1" width="42" height="30" rx="4"/><path d="M2 3L22 18 42 3M2 29L16 14M42 29L28 14" fill="none"/></svg>'
+async function fly(node,points,ms){
+ const el=document.createElement('div')
+ el.className='fly'
+ if(node){el.append(node.cloneNode(true));el.style.width=Math.min(content.clientWidth,260)+"px"}
+ else el.innerHTML=letter
+ document.body.append(el)
+ const anim=el.animate(points.map(([x,y,angle=0])=>({left:x+'px',top:y+'px',transform:'translate(-50%,-50%) rotate('+angle+'deg)'})),{duration:ms,easing:'ease-in-out'})
+ await anim.finished
+ el.remove()
+}
+function arc(a,b){
+ const [x,y]=a,[u,v]=b
+ return [a,[(x+u)/2+(Math.abs(u-x)<60?58:0),(y+v)/2-48,-14],b]
+}
+function cargo(){
+ const el=document.createElement('div')
+ el.className='cargo';el.textContent=saved
+ return el
+}
+async function copy(){
+ play()
+ if($('source').hidden){$('open').animate([{background:'#76542e'},{background:'#222931'}],550);return}
+ if(!entry.value){entry.focus();return}
+ const run=interrupt()
+ clearResult();saved=entry.value
+ const a=center(entry)
+ if(moving)content.replaceChildren(cargo())
+ else content.innerHTML='<div class="ticket"><b><strong>欠条</strong>NO. 0061</b><p>取字请找窗口 A</p></div>'
+ content.style.opacity='0'
+ next('shut')
+ if(!moving){
+  await fly(cargo(),[a,[a[0]+32,a[1]-10,5],[a[0]-6,a[1],-3],a],340)
+  if(run!==version)return
+ }
+ play('paper')
+ const item=content.firstChild
+ await fly(item,arc(a,center(item)),430)
+ if(run===version)content.style.opacity=''
+}
+function closeWindow(){
+ if($('source').hidden)return
+ interrupt();play('close');showA(false);next('paste')
+}
+async function paste(){
+ play()
+ const run=interrupt()
+ clearResult()
+ if(!saved){target.textContent='（空的）';target.className='miss';next('copy');return}
+ const a=center($('source').hidden?$('closed'):entry),b=center(target),c=center(content)
+ if(!moving){
+  await fly(null,arc(c,a),450)
+  if(run!==version)return
+  if($('source').hidden){
+   play('miss')
+   await fly(null,[a,[a[0]+45,a[1]-20,25],[a[0]+64,a[1]+28,60]],245)
+   if(run!==version)return
+   target.className='miss';target.innerHTML='（空的）· <strong class="stamp">查无此窗</strong>'
+   play('stamp')
+   await new Promise(resolve=>setTimeout(resolve,330))
+   if(run!==version)return
+   content.firstChild.insertAdjacentHTML('beforeend','<strong class="stamp">空头支票</strong>')
+   play('stamp');next('');return
+  }
+ }
+ play('paper')
+ await fly(moving?cargo():null,arc(moving?c:a,b),500)
+ if(run===version){target.textContent=saved;next('')}
+}
+$('copy').onclick=copy;$('shut').onclick=$('closeA').onclick=closeWindow
+$('paste').onclick=paste
+$('open').onclick=()=>{interrupt();play();showA(true);clearResult();next('copy')}
+$('reset').onclick=()=>{play();reset(moving,true)}
+for(const id of ['move','iou'])$(id).onclick=()=>{play();if(moving!==(id==='move'))reset(id==='move')}
+document.addEventListener('keydown',e=>{
+ if(!(e.metaKey||e.ctrlKey)||e.shiftKey||e.altKey||e.target.isContentEditable||e.target.matches('input,textarea'))return
+ const action={c:copy,v:paste}[e.key.toLowerCase()]
+ if(action){e.preventDefault();if(!e.repeat)action()}
+})
+reset(false)
+</script>
+</html>
