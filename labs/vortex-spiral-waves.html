@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIM 10 · 漩涡也会抖出螺旋波 · 无住 Wuzhu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#060d12;color:#edfafa;font:14px system-ui,"PingFang SC",sans-serif}
+main{position:relative;height:100dvh;min-height:330px;overflow:hidden;background:radial-gradient(ellipse at 47% 49%,#0b2531,#07151e 48%,#060d12 82%)}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+header,footer,aside,nav,small{position:absolute}
+header{top:6%;left:5%;pointer-events:none}
+b,footer{font:12px ui-monospace,monospace;letter-spacing:.15em;color:#79e6e4}
+b:before{content:"";display:inline-block;width:24px;border-top:1px solid;vertical-align:middle;margin-right:11px}
+h1{font-size:clamp(28px,3vw,46px);font-weight:550;margin:12px 0 6px;letter-spacing:.06em}
+p,small{color:#9ab5be;letter-spacing:.09em;margin:0}
+aside{right:5%;top:6%;text-align:right}
+button,nav{display:flex;align-items:center;justify-content:center;gap:12px}
+button{font:inherit;letter-spacing:.04em;cursor:pointer;background:#10222bea;border:1px solid #30454d;border-radius:30px;color:#d8eded;padding:0 23px;height:48px;gap:8px}
+button:hover,button:focus-visible,[aria-pressed=true]{border-color:#92e8e3;color:#92e8e3}
+#pluck{background:#9ceee6;color:#062327;font-weight:600;padding:0 30px}
+#detail{background:none;border:0;font-size:13px;padding:0;height:36px;margin-left:auto}
+i{width:34px;border-radius:16px;padding:3px;background:#354b54}
+i:after{content:"";display:block;width:13px;height:13px;background:#e7f9fa;border-radius:50%}
+[aria-pressed=true] i{background:#83e6df}
+[aria-pressed=true] i:after{background:#10282c;margin-left:auto}
+output{font-size:11px;color:#84cfce}
+svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav,small{bottom:7%;width:100%}
+small{text-align:center;bottom:calc(7% + 66px);pointer-events:none}
+footer{bottom:2.6%;right:4%;font-size:10px;letter-spacing:.04em}
+a{color:#829ca5;text-decoration:none}
+@media(max-width:700px){
+header{top:4%}b{font-size:10px}h1{font-size:min(7vw,32px);margin:14px 0 4px}p{font-size:12px}
+aside{top:calc(4% - 10px)}#detail{font-size:12px}
+output{position:absolute;right:0;top:108px;white-space:nowrap}
+nav{padding:0 4%;gap:1.5vw}
+button,#pluck{padding:0;flex:1;height:44px;font-size:min(3.25vw,14px);gap:4px}
+#slow{flex:1.24}svg{width:16px}small{font-size:11px;bottom:calc(7% + 60px)}
+}
+@media(max-height:500px){
+header{top:3%}h1{font-size:21px;margin:4px 0}p,b{font-size:10px}
+small,output{display:none}button{height:37px;font-size:12px}footer{font-size:8px;bottom:1%}
+}
+</style>
+<main>
+<canvas aria-label="开尔文波，点按或拖动涡芯产生波包"></canvas>
+<header><b>SIM 10　/　KELVIN WAVES</b><h1>漩涡也会抖出螺旋波</h1><p>长波在后面晃，短波拧着螺旋先跑</p></header>
+<aside><button id="detail" aria-pressed="false">拉直看细节<i></i></button><output></output></aside>
+<small>轻点或拖动涡芯拨波　·　左右拖动空白处旋转</small>
+<nav>
+<button id="pluck"><svg viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>拨动涡芯</button>
+<button id="slow" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 0 20M8 3l-1 .5M4 6l-.6 1M2 11v2M4 18l-.6-1M8 21l-1-.5M10 8l6 4-6 4z"/></svg>切换慢动作</button>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8.3 8.3 0 1 1 2 7"/></svg>重置</button>
+</nav>
+<footer><a href="https://physics.aps.org/articles/v19/118" target="_blank" rel="noopener">APS Physics v19/118 ↗</a></footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d');
+const tau=2*Math.PI, N=800;
+let w,h,length,radius,tilt,angle,time,slow,detail,drag,lastPulse;
+const points=Array.from({length:N+1},()=>({}));
+function resize(){
+  w=canvas.clientWidth; h=canvas.clientHeight;
+  const d=Math.min(2,devicePixelRatio);
+  canvas.width=w*d; canvas.height=h*d;
+  ctx.setTransform(d,0,0,d,0,0);
+  const vertical=h>w;
+  length=vertical?h*.60:w*1.12;
+  radius=Math.min(length*.094,h*.135,w*.22);
+  tilt=vertical?-1.31:-Math.min(.22,.29*h/w);
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+// Period 2 in axial units. k = πn, a = 1/(500π), ka ≤ .088.
+// Both group speed and phase speed increase throughout this band.
+const modes=Array.from({length:44},(_,j)=>{
+  const n=j+1,k=Math.PI*n;
+  return {n,k,omega:.00165*k*k*Math.log(500/n),
+    cos:Math.cos(k/N),sin:Math.sin(k/N)};
+});
+function pulse(u,phase,age=0,gain=1){
+  lastPulse=time;
+  for(const m of modes){
+    const {n,k,omega}=m;
+    const a=gain*.205*Math.exp(-(((n-14)/13)**2));
+    const phi=phase-k*u-omega*age;
+    m.re+=a*Math.cos(phi); m.im+=a*Math.sin(phi);
+  }
+}
+function controls(){
+  $('#slow').setAttribute('aria-pressed',slow);
+  $('#detail').setAttribute('aria-pressed',detail);
+  $('output').textContent=detail?'滤去长波 · 短波 ×3':'';
+}
+function reset(){
+  time=angle=0; slow=detail=false; drag=null;
+  for(const m of modes){m.re=m.im=0}
+  pulse(.09,1,.85);
+  controls();
+}
+reset();
+$('#reset').onclick=reset;
+$('#slow').onclick=()=>{slow=!slow;controls()};
+$('#detail').onclick=()=>{detail=!detail;controls()};
+$('#pluck').onclick=()=>pulse(.14+Math.random()*.22,Math.random()*tau);
+const X=new Float64Array(N+1),Y=new Float64Array(N+1);
+function project(dt){
+  X.fill(0);Y.fill(0);
+  for(const m of modes){
+    // Rotate complex amplitudes in time, then advance phase along z by recurrence.
+    const c=Math.cos(m.omega*dt),s=Math.sin(m.omega*dt);
+    const decay=Math.exp(-dt*.22);
+    let x=(m.re*c+m.im*s)*decay,y=(m.im*c-m.re*s)*decay;
+    m.re=x;m.im=y;
+    const filter=detail?3*Math.max(0,Math.min(1,(m.n-10)/9)):1;
+    x*=filter;y*=filter;
+    for(let j=0;j<=N;j++){
+      X[j]+=x;Y[j]+=y;
+      const next=x*m.cos-y*m.sin;
+      y=y*m.cos+x*m.sin;x=next;
+    }
+  }
+  const ca=Math.cos(angle),sa=Math.sin(angle);
+  for(let j=0;j<=N;j++){
+    const u=j/N, p=points[j];
+    // Long travelling background mode keeps the unforced filament visible.
+    const phase=4*Math.PI*u-modes[3].omega*time+.5;
+    const x=X[j]+(detail?0:.57*Math.cos(phase));
+    const y=Y[j]+(detail?0:.57*Math.sin(phase));
+    const edge=h>w ? Math.min(1,12*u,12*(1-u)) : Math.min(1,.28+5*Math.min(u,1-u));
+    const scale=edge*radius/Math.sqrt(1+.48*(x*x+y*y));
+    const depth=(x*sa+y*ca)*scale;
+    p.d=depth/radius;
+    p.f=1/(1-depth/(length*3));
+    p.x=((u-.5)*length+depth*.86)*p.f;
+    p.y=(x*ca-y*sa)*scale*p.f;
+  }
+}
+function dot(x,y,r){
+  ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
+}
+function render(){
+  ctx.clearRect(0,0,w,h);
+  ctx.save();ctx.translate(w/2,h*.49);ctx.rotate(tilt);
+  ctx.strokeStyle='#74d9ee38';ctx.lineWidth=1;
+  ctx.setLineDash([3,7]);ctx.beginPath();ctx.moveTo(-length/2,0);ctx.lineTo(length/2,0);ctx.stroke();ctx.setLineDash([]);
+  ctx.lineJoin=ctx.lineCap='round';
+  ctx.globalCompositeOperation='lighter';
+  ctx.beginPath();
+  for(const p of points)ctx.lineTo(p.x,p.y);
+  for(const [width,color] of [[38,'#147ec009'],[21,'#18a8e50f'],[11,'#20bafb1c'],[6,'#38ccff38']]){
+    ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+  }
+  for(let j=1;j<=N;j++){
+    const p=points[j],q=points[j-1];
+    ctx.globalAlpha=Math.min(1,.74+.39*p.d);
+    ctx.strokeStyle='#baffff';ctx.lineWidth=2.1+.85*p.d;
+    ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(p.x,p.y);ctx.stroke();
+  }
+  // Tracers orbit local cross sections, with a fading tail indicating rotation.
+  ctx.fillStyle='#82eeff';
+  for(let j=8;j<N;j+=16){
+    const p=points[j],a=points[j-3],b=points[j+3];
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+    const r=radius*.19*p.f;
+    for(let l=0;l<36;l++){
+      const t=j*.039-time*2.6+l*tau/36;
+      ctx.globalAlpha=(l<12?.95/(1+l*.43):.16)*Math.min(1,.8+p.d*.25);
+      dot(r*.44*Math.sin(t),r*Math.cos(t),l===0?1.65:.74);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function position(e){
+  const x=e.clientX-w/2,y=e.clientY-h*.49;
+  return [x*Math.cos(tilt)+y*Math.sin(tilt),y*Math.cos(tilt)-x*Math.sin(tilt)];
+}
+canvas.onpointerdown=e=>{
+  if(drag)return;
+  canvas.setPointerCapture(e.pointerId);
+  const [x,y]=position(e);
+  let dist=Infinity,index=0;
+  points.forEach((p,j)=>{
+    const d=Math.hypot(p.x-x,p.y-y);
+    if(d<dist){dist=d;index=j}
+  });
+  drag={id:e.pointerId,pluck:dist<36,x:e.clientX,y:e.clientY,u:index/N};
+  if(drag.pluck)pulse(drag.u,-angle);
+};
+canvas.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(drag.pluck){
+    if(Math.hypot(dx,dy)<15)return;
+    drag.u=Math.max(0,Math.min(1,drag.u+(dx*Math.cos(tilt)+dy*Math.sin(tilt))/length));
+    pulse(drag.u,(dy*Math.cos(tilt)-dx*Math.sin(tilt)>0?0:Math.PI)-angle,0,.22);
+  }else angle+=dx*.009;
+  drag.x=e.clientX;drag.y=e.clientY;
+};
+canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null};
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000))*(slow ? .2 : 1);
+  last=now;time+=dt;
+  if(time-lastPulse>7)pulse(.1,time);
+  project(dt);render();requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
