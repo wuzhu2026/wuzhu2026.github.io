@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音叉是丝滑变小，还是咔嗒掉线？ / Quantum Jumps of a Phonon</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 40% 25%,#102028,transparent 70%),#070c10;color:#edf7fa;font:14px system-ui,"PingFang SC","Microsoft YaHei",sans-serif;--mint:#5eead4;--gold:#f59e0b;--dim:#96aeb9}
+main{width:min(92%,1080px);margin:auto;height:100svh;min-height:620px;max-height:940px;display:flex;flex-direction:column;padding:clamp(20px,5vh,50px) 0 20px;gap:clamp(16px,3.5vh,36px)}
+header,.bar,.controls,nav,button,.group,.legend{display:flex;align-items:center}
+header,.bar,.controls{justify-content:space-between}
+h1{font-size:clamp(24px,3vw,36px);font-weight:550;margin:7px 0 0;letter-spacing:.035em}
+.english{font:12px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--mint)}
+button{cursor:pointer;justify-content:center;background:none;color:#afc3cc;font:inherit;border:0;white-space:nowrap;height:38px;padding:0 15px;border-radius:9px}
+button:hover{color:white;background:#223742}
+#strike{background:var(--mint);color:#07201e;gap:10px;height:50px;border-radius:28px;font-weight:650;padding:0 24px;font-size:16px;box-shadow:0 0 30px #5eead418}
+#strike:hover{filter:brightness(1.1)}
+#strike:active{transform:scale(.97)}
+svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}
+section{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid #243943;border-radius:20px;background:#0a151e;overflow:hidden;--accent:var(--mint)}
+section+section{--accent:var(--gold)}
+.bar{padding:20px 24px 0}
+h2{font-size:18px;font-weight:550;margin:0}
+small{font:12px ui-monospace,monospace;color:var(--dim);margin-left:9px}
+output{font:500 19px ui-monospace,monospace;color:var(--accent)}
+.stage{position:relative;flex:1}
+canvas{position:absolute;width:100%;height:100%;inset:0}
+.legend{gap:8px;color:var(--dim);font-size:12px;padding:0 24px 16px}
+.legend:before{content:"";width:21px;border-top:2px dashed #91b8be}
+section+section .legend:before{border-top:2px solid var(--gold)}
+time{margin-left:auto;font:12px ui-monospace,monospace}
+.group{gap:14px;color:var(--dim)}
+nav{padding:4px;border-radius:13px;border:1px solid #263944;background:#0b151c}
+button[aria-pressed=true]{background:#183638;color:var(--mint)}
+#levels button{min-width:46px;font:15px ui-monospace,monospace}
+footer{color:#849da9;font-size:12px;line-height:1.65;letter-spacing:.025em;text-align:center}
+@media(max-width:940px){button{padding:0 9px}.group{gap:7px}.bar{padding:16px 14px 0}small{display:none}}
+@media(max-width:760px){
+main{min-height:790px;padding:18px 0 12px;gap:12px;max-height:1200px}
+header,.controls{flex-direction:column;align-items:stretch;gap:10px}
+h1{font-size:min(5.45vw,28px);letter-spacing:0}
+.english{font-size:10px}
+#strike{height:42px;font-size:15px}
+.panels{grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:10px}
+section{border-radius:15px}
+.bar{padding:11px 15px 0}
+h2,output{font-size:15px}
+small{display:inline;font-size:10px;margin-left:6px}
+.legend{padding:0 15px 9px;font-size:11px}
+.controls{gap:6px;font-size:12px}
+.group{display:grid;grid-template-columns:70px 1fr}
+nav{padding:3px}
+button,#levels button{min-width:0;flex:1;padding:0 3px;height:34px}
+footer{text-align:left;font-size:11px;letter-spacing:0}
+}
+@media(max-width:365px){small{display:none}.group{grid-template-columns:1fr}.group span{display:none}}
+</style>
+<main>
+<header>
+<div><div class="english" lang="en">Quantum Jumps of a Phonon</div>
+<h1>音叉是丝滑变小，还是咔嗒掉线？</h1></div>
+<button id="strike" aria-label="同时敲响 / Strike Both"><svg viewBox="0 0 22 22"><path d="M2 9v4m4.5-8v12M11 2v18m4.5-13v8M20 9v4"/></svg>同时敲响</button>
+</header>
+<div class="panels">
+<section>
+<div class="bar"><h2>经典衰减<small>Classic · L</small></h2><output></output></div>
+<div class="stage"><canvas aria-label="经典音叉与指数能量曲线"></canvas></div>
+<div class="legend">连续能量 · E₀ exp(−γt)<time></time></div>
+</section>
+<section>
+<div class="bar"><h2>声子跃迁<small>Quantum Jump · R</small></h2><output></output></div>
+<div class="stage"><canvas aria-label="量子音叉与声子数阶梯轨迹"></canvas></div>
+<div class="legend">离散能级 · 跃迁率 nγ<time></time></div>
+</section>
+</div>
+<div class="controls">
+<div class="group"><span>初始声子 N₀</span><nav id="levels" aria-label="初始声子数">
+<button>3</button><button>6</button><button aria-pressed="true">12</button><button>30</button><button>80</button>
+</nav></div>
+<div class="group"><span>聆听方式</span><nav id="modes" aria-label="聆听方式">
+<button>听经典</button><button>听量子</button><button aria-pressed="true">双耳对照</button><button>静音</button>
+</nav></div>
+</div>
+<footer>这是用量子轨迹（泊松跃迁率 nγ）演示声子一格格减少和能量连续衰减的区别，咔嗒声只提示跃迁，并非某台低温腔的实验数据。</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), gamma=.48, tau=2*Math.PI;
+const panels=[...document.querySelectorAll('section')].map(section=>({
+  c:section.querySelector('canvas').getContext('2d'),
+  value:section.querySelector('output'), clock:section.querySelector('time')
+}));
+let N=12, mode=2, jumps=[], start=null, audio, master, voices=[], frame;
+
+// Exponential holding times for a zero-temperature pure death process.
+function trajectory(random){
+  let t=0;
+  jumps=[];
+  for(let n=N;n>0;n--) jumps.push(t+=-Math.log1p(-random())/(n*gamma));
+}
+function preview(){
+  let seed=73;
+  trajectory(()=> (seed=seed*16807%2147483647)/2147483647);
+  render();
+}
+function route(v,now){
+  const solo=mode===v.side;
+  v.pan.pan.setTargetAtTime(mode===2 ? (v.side?1:-1) : 0,now,.009);
+  v.bus.gain.setTargetAtTime(solo||mode===2?1:0,now,.009);
+}
+function tone(dest,freq,at,duration){
+  const osc=audio.createOscillator();
+  osc.frequency.value=freq;
+  osc.connect(dest);
+  osc.start(at);
+  osc.stop(at+duration);
+}
+function play(){
+  const now=audio.currentTime;
+  for(const v of voices){
+    v.bus.gain.cancelScheduledValues(now);
+    v.bus.gain.setTargetAtTime(0,now,.005);
+    setTimeout(()=>v.pan.disconnect(),80);
+  }
+  start=now+.025;
+  voices=[0,1].map(side=>{
+    const bus=audio.createGain(), pan=audio.createStereoPanner(), env=audio.createGain();
+    env.connect(bus).connect(pan).connect(master);
+    bus.gain.value=0;
+    const v={side,bus,pan};
+    route(v,now);
+    const g=env.gain, peak=.115;
+    g.setValueAtTime(0,start);
+    g.linearRampToValueAtTime(peak,start+Math.min(.009,jumps[0]/2));
+    if(!side){
+      g.exponentialRampToValueAtTime(peak*Math.exp(-gamma*16),start+32);
+      g.linearRampToValueAtTime(0,start+32.05);
+      tone(env,440,start,32.06);
+    }else{
+      tone(env,440,start,jumps[N-1]+.01);
+      jumps.forEach((t,i)=>{
+        const at=start+t, ramp=Math.min(.004,((jumps[i+1]??t+.01)-t)/2);
+        g.setValueAtTime(peak*Math.sqrt((N-i)/N),at);
+        g.linearRampToValueAtTime(peak*Math.sqrt((N-i-1)/N),at+ramp);
+        const tick=audio.createGain();
+        tick.connect(bus);
+        tick.gain.setValueAtTime(0,at);
+        tick.gain.linearRampToValueAtTime(.013,at+.001);
+        tick.gain.exponentialRampToValueAtTime(.00001,at+.036);
+        tone(tick,1810,at,.038);
+      });
+    }
+    return v;
+  });
+}
+function strike(){
+  if(!audio && (window.AudioContext||window.webkitAudioContext)){
+    audio=new (window.AudioContext||window.webkitAudioContext)();
+    master=audio.createWaveShaper();
+    master.curve=Float32Array.from({length:4097},(_,i)=>.28*Math.tanh((i/2048-1)/.28));
+    master.connect(audio.destination);
+  }
+  trajectory(Math.random);
+  if(audio){ audio.resume(); play(); }
+  else { start=performance.now()/1000; $('strike').textContent='同时敲响（无音频）'; }
+  render();
+}
+$('strike').onclick=strike;
+function choices(id,select){
+  const buttons=[...$(id).children];
+  buttons.forEach((b,i)=>b.onclick=()=>{
+    buttons.forEach(item=>item.setAttribute('aria-pressed',item===b));
+    select(i,b);
+  });
+}
+choices('levels',(_,b)=>{N=Number(b.textContent); start===null?preview():strike()});
+choices('modes',i=>{mode=i; voices.forEach(v=>route(v,audio.currentTime))});
+
+function draw({c,value,clock},q,t,count){
+  const canvas=c.canvas, w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;
+  if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+    canvas.width=Math.round(w*d); canvas.height=Math.round(h*d);
+  }
+  c.setTransform(d,0,0,d,0,0);
+  c.clearRect(0,0,w,h);
+  const energy=q?N-count:N*Math.exp(-gamma*t), amp=Math.sqrt(energy/N);
+  const mint='#5eead4', gold='#f59e0b', color=q?gold:mint;
+  value.textContent=q?'n = '+energy:'E = '+energy.toFixed(2);
+  clock.textContent=(start===null?'预览 · ':'')+t.toFixed(2)+' s';
+  const top=h*.63, bottom=h-23, left=w<400?31:42, right=w-left;
+  const cx=w/2, cy=top*.48, size=Math.min(top*.78,w*.43);
+  function line(x,y,X,Y,ink,width=1){
+    c.beginPath(); c.moveTo(x,y); c.lineTo(X,Y);
+    c.strokeStyle=ink; c.lineWidth=width; c.stroke();
+  }
+  function ring(x,y,r,ink){
+    c.beginPath(); c.arc(x,y,r,0,tau); c.strokeStyle=ink;c.lineWidth=1;c.stroke();
+  }
+  const glow=c.createRadialGradient(cx,cy,0,cx,cy,size*.94);
+  glow.addColorStop(0,'#16454c');glow.addColorStop(1,'#0a151e00');
+  c.fillStyle=glow;c.fillRect(0,0,w,top);
+  for(let i=0;i<3;i++) ring(cx,cy,size*(.38+i*.115),'#65e9de21');
+  // Slow visual carrier. Only the envelope encodes energy.
+  const phase=t*tau*2.6;
+  for(let side of [-1,1]){
+    for(let k=0;k<5;k++){
+      c.beginPath();
+      for(let x=0;x<w*.385;x++){
+        const a=x/(w*.385);
+        const wave=Math.sin(a*22-phase+k*.42)*Math.sin(a*Math.PI)*amp*size*.27;
+        c.lineTo(cx+side*(size*.13+x*(1-size*.13/(w*.385))),cy+wave);
+      }
+      c.strokeStyle=k===2?'#5eead4be':'#5eead43a'; c.lineWidth=1;c.stroke();
+    }
+  }
+  c.save(); c.translate(cx,cy);c.scale(size,size);
+  c.shadowColor=mint;c.shadowBlur=13;
+  const bend=.046*amp*Math.sin(phase);
+  c.lineCap='round';
+  for(const [width,ink] of [[.065,'#197f83'],[.042,mint],[.016,'#dcfffa']]){
+    c.lineWidth=width;c.strokeStyle=ink;
+    c.beginPath(); c.moveTo(-.14-bend,-.45);
+    c.quadraticCurveTo(-.14,-.14,-.14,.015);
+    c.bezierCurveTo(-.14,.21,.14,.21,.14,.015);
+    c.quadraticCurveTo(.14,-.14,.14+bend,-.45);
+    c.moveTo(0,.163);c.lineTo(0,.45);c.stroke();
+  }
+  c.restore();
+  const step=size/N;
+  for(let i=0;i<N;i++){
+    const y=cy+size/2-(i+1)*step, height=step*.76;
+    c.fillStyle='#253b46';c.fillRect(w-26,y,10,height);
+    const fill=Math.min(1,Math.max(0,energy-i));
+    c.fillStyle=color;c.fillRect(w-26,y+height*(1-fill),10,height*fill);
+  }
+
+  const offset=Math.max(0,t-5.7);
+  const X=s=>left+(right-left)*(s-offset)/6, Y=e=>bottom-(bottom-top)*e/N;
+  c.font='11px ui-monospace,monospace';c.fillStyle='#819ca9';c.textAlign='right';
+  c.fillText(N,left-9,top+4);c.fillText('0',left-9,bottom+3);
+  for(let i=0;i<=4;i++)line(left,Y(N*i/4),right,Y(N*i/4),'#20333f');
+  c.textAlign='center';
+  for(let s=Math.ceil(offset);s<=offset+6;s++){
+    line(X(s),top,X(s),bottom,'#1b2d37');
+    if(s%2===0)c.fillText(s+'s',X(s),bottom+16);
+  }
+  c.beginPath();
+  for(let i=0;i<=120;i++){
+    const s=offset+(t-offset)*i/120;
+    c.lineTo(X(s),Y(N*Math.exp(-gamma*s)));
+  }
+  c.strokeStyle=q?'#71909d99':'#9ac8ce';c.lineWidth=1.6;c.setLineDash([5,4]);c.stroke();c.setLineDash([]);
+  const x=X(t), y=Y(energy);
+  if(q){
+    let n=N;
+    c.beginPath();
+    for(let i=0;i<count;i++){
+      if(jumps[i]>=offset){
+        if(n===N||jumps[i-1]<offset)c.moveTo(left,Y(n));
+        c.lineTo(X(jumps[i]),Y(n));c.lineTo(X(jumps[i]),Y(n-1));
+      }
+      n--;
+    }
+    if(!count||jumps[count-1]<offset)c.moveTo(left,Y(n));
+    c.lineTo(x,y);c.strokeStyle=gold;c.lineWidth=2;c.stroke();
+    for(let i=count-1;i>=0 && t-jumps[i]<.55;i--){
+      const age=(t-jumps[i])/.55;
+      c.globalAlpha=(1-age)*.7;
+      ring(X(jumps[i]),Y(N-i-1),3+age*15,gold);
+      c.globalAlpha=1;
+    }
+  }
+  c.save(); c.shadowColor=color;c.shadowBlur=10;c.fillStyle=color;
+  c.beginPath();c.arc(x,y,3.6,0,tau);c.fill();c.restore();
+}
+function render(){
+  cancelAnimationFrame(frame);
+  const end=Math.max(22,jumps[N-1]+1);
+  const now=audio?audio.currentTime:performance.now()/1000;
+  const t=start===null?3.25:Math.min(end,Math.max(0,now-start));
+  let count=0;
+  while(jumps[count]<=t)count++;
+  panels.forEach((p,i)=>draw(p,i,t,count));
+  if(start!==null&&t<end)frame=requestAnimationFrame(render);
+}
+window.addEventListener('resize',render);
+preview();
+</script>
+</html>
