@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>放大十万倍，科赫雪花为什么不卡？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--a:#6ee7d8;--g:#f4c95d;--m:#9daec2;--l:#253446}
+body{min-height:100svh;margin:0;background:radial-gradient(ellipse at top,#102031,transparent 70%),#070d16;color:#eff6ff;font:14px/1.5 system-ui,"PingFang SC",sans-serif}
+main{width:min(1216px,94%);margin:auto;padding:clamp(14px,3vh,32px) 0}
+header,aside div,label,button,footer,.tools,.scale,.brand{display:flex;align-items:center;gap:9px}
+header,aside div,label,.tools{justify-content:space-between}
+header,a,footer,.tools,small{color:var(--m);font-size:13px;text-decoration:none}
+.brand,em,output,.mint,a:hover{color:var(--a);font-style:normal}
+.brand{font-weight:650;letter-spacing:1px}
+svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.brand svg{width:28px;height:28px}
+h1{font-size:clamp(25px,2.7vw,36px);margin:12px 0 20px;line-height:1.32}
+section{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:18px}
+article,aside{background:#0e1826;border:1px solid var(--l);border-radius:16px;overflow:hidden}
+article{display:flex;flex-direction:column;background:#091523;min-height:clamp(510px,calc(100svh - 206px),810px)}
+figure{position:relative;flex:1;margin:0}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.tools{padding:11px 16px;border-top:1px solid var(--l);background:#0e1927}
+button{justify-content:center;background:#162435;border:1px solid #314256;border-radius:8px;color:#e1ebf6;font:600 14px system-ui;cursor:pointer;height:40px;touch-action:manipulation}
+button:hover{filter:brightness(1.2)}
+.scale button{width:34px;height:34px;font:20px system-ui}
+b,output,strong,.scale span,.fps{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.scale span{min-width:84px;text-align:center;color:white;font-size:15px}
+aside{padding:19px 21px;display:flex;flex-direction:column;justify-content:space-between;gap:13px}
+h2{font-size:16px;margin:0;display:flex;align-items:center;gap:8px}
+h2 svg, .fps{color:var(--a)}
+.fps{font-size:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px}
+small,strong{display:block}
+strong{font-size:22px;line-height:1.45;margin-top:3px;letter-spacing:-.6px}
+.gold{color:var(--g)}
+.compare{padding:11px 13px;background:#09111d;border-radius:9px;font-size:12px;color:#bfccdb}
+i{display:block;height:4px;border-radius:4px;background:var(--g);margin-top:5px}
+#drawbar{background:var(--a)}
+.compare div+ i+div{margin-top:9px}
+hr{width:100%;border:0;border-top:1px solid var(--l);margin:0}
+#auto{flex:1;background:var(--a);color:#06272a;border:0}
+#reset{width:41%}
+input{cursor:pointer;margin:0}
+input[type=range]{width:100%;accent-color:var(--a);height:16px;margin-top:7px;display:block}
+label{cursor:pointer}
+input[type=checkbox]{appearance:none;background:#334459;border-radius:16px;width:34px;padding:3px}
+input[type=checkbox]:before{content:"";display:block;border-radius:50%;background:#d0dbe7;width:14px;height:14px}
+input:checked{background:var(--a)}
+input:checked:before{transform:translateX(14px);background:#0c2530}
+footer{margin:14px 2px 0}
+footer svg{color:var(--g)}
+.phone{display:none}
+@media(max-width:850px){
+main{width:92%}section{grid-template-columns:1fr;gap:12px}article{min-height:0}figure{flex:none;height:min(94vw,55svh)}
+h1{margin:14px 0}h1 span{display:block}.wide{display:none}.phone{display:block}.tools{padding:9px 10px;font-size:12px}.scale{gap:4px}.scale span{min-width:76px;font-size:14px}aside{padding:16px;gap:14px}.actions{order:-1}header{font-size:12px}.brand{letter-spacing:0}footer{align-items:flex-start}}
+</style>
+<main>
+<header><div class="brand"><svg viewBox="0 0 32 32"><path d="M16 1L29 23.5H3ZM16 31L3 8.5H29Z"/></svg>无住 / 交互实验室</div><a href="../">← 返回实验室</a></header>
+<h1>放大<em>十万倍</em>，<span>科赫雪花为什么不卡？</span></h1>
+<section>
+<article>
+<figure><canvas aria-label="科赫雪花，可拖动和缩放"></canvas></figure>
+<div class="tools"><div class="scale"><button id="minus" aria-label="缩小">−</button><span id="zoom"></span><button id="plus" aria-label="放大">+</button></div><span class="wide">拖拽平移　·　滚轮缩放</span><span class="phone">单指拖动 · 双指缩放</span></div>
+</article>
+<aside>
+<div><h2><svg viewBox="0 0 24 24"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg>实时渲染</h2><span class="fps" id="fps">— FPS</span></div>
+<section class="stats">
+<span><small>理论全量 · <span id="level"></span> 层</small><strong class="gold" id="full"></strong></span>
+<span><small>实际绘制 / 段</small><strong class="mint" id="drawn"></strong></span>
+<span><small>裁剪剔除 / 分支</small><strong id="cut"></strong></span>
+<span><small>绘制耗时 / ms</small><strong id="cost"></strong></span>
+</section>
+<section class="compare" style="display:block">
+<div>傻递归至上限<b class="gold" id="naive"></b></div><i></i>
+<div>视口剪枝 + 像素阈值<b class="mint" id="actual"></b></div><i id="drawbar"></i>
+</section>
+<hr>
+<div class="actions"><button id="auto"></button><button id="reset"><svg viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>重置视角</button></div>
+<span><label for="lod">像素阈值<output id="px"></output></label><input type="range" id="lod" min="1" max="12" value="2.5" step=".5"></span>
+<span><label for="depth">最大深度上限<output id="limit"></output></label><input type="range" id="depth" min="4" max="16" value="14"></span>
+<hr>
+<label>深度热力着色<input type="checkbox" id="heat"></label>
+<label>显示理论未裁剪外框提示<input type="checkbox" id="frame"></label>
+</aside>
+</section>
+<footer><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></svg>每深入一层，线段数变成原来的四倍（3 × 4ᵈ）。用栈逐段检查，屏外整枝跳过，小到看不清就停。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const root=Math.sqrt(3),mint='#6ee7d8',gold='#f4c95d',fmt=n=>n.toLocaleString('en-US')
+const compact=n=>n>=1e8?(n/1e8).toFixed(2)+' 亿':n>=1e4?(n/1e4).toFixed(1)+' 万':fmt(n)
+let w,h,r,z=1,x=0,y=0,flight=null,dirty=true
+function size(){
+ const box=canvas.getBoundingClientRect(),s=devicePixelRatio
+ w=box.width;h=box.height;r=Math.min(w*.43,h*.391)
+ canvas.width=Math.round(w*s);canvas.height=Math.round(h*s);ctx.setTransform(s,0,0,s,0,0);dirty=true
+}
+new ResizeObserver(size).observe(canvas);size()
+function line(a,b,c,d){
+ ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()
+}
+function render(){
+ const start=performance.now(),cap=+$('depth').value,t=+$('lod').value
+ const R=r*z,X=w/2+x*r,Y=h/2+y*r,A=R*root/2
+ ctx.clearRect(0,0,w,h)
+ ctx.lineWidth=1;ctx.strokeStyle='#142638'
+ for(let i=w/2%40;i<w;i+=40)line(i,0,i,h)
+ for(let i=h/2%40;i<h;i+=40)line(0,i,w,i)
+ ctx.strokeStyle='#294052';ctx.setLineDash([3,6]);line(w/2,0,w/2,h);line(0,h/2,w,h/2);ctx.setLineDash([])
+ // Clockwise in screen space. Each subtree lies in the triangle formed by its endpoints and outward peak.
+ const top=Y-R,base=Y+R/2,L=X-A,B=X+A
+ const stack=[L,base,X,top,0,B,base,L,base,0,X,top,B,base,0]
+ const outline=new Path2D(),fill=new Path2D()
+ fill.moveTo(X,top)
+ let drawn=0,cut=0,d=0,connected=false
+ while(stack.length){
+  const k=stack.pop(),b=stack.pop(),a=stack.pop(),v=stack.pop(),u=stack.pop()
+  const dx=a-u,dy=b-v,p=u+dx/2+dy*root/6,q=v+dy/2-dx*root/6
+  if(Math.max(u,a,p)<-2||Math.min(u,a,p)>w+2||Math.max(v,b,q)<-2||Math.min(v,b,q)>h+2){
+   // An invisible chord preserves the winding of the filled interior.
+   fill.lineTo(a,b);connected=false;cut++;continue
+  }
+  if(k<cap && dx*dx+dy*dy>t*t){
+   const m=u+dx/3,n=v+dy/3,f=a-dx/3,g=b-dy/3,j=k+1
+   stack.push(f,g,a,b,j,p,q,f,g,j,m,n,p,q,j,u,v,m,n,j)
+  }else{
+   fill.lineTo(a,b)
+   if(!connected)outline.moveTo(u,v)
+   outline.lineTo(a,b);connected=true;drawn++;d=Math.max(k,d)
+  }
+ }
+ if(!drawn)d=Math.min(cap,Math.max(0,Math.ceil(Math.log(R*root/t)/Math.log(3))))
+ const wash=ctx.createLinearGradient(0,0,0,h)
+ wash.addColorStop(0,'#50dfc935');wash.addColorStop(1,'#28879722')
+ ctx.fillStyle=wash;ctx.fill(fill)
+ // Equal-length Koch children all reach the same LOD in a uniform camera.
+ ctx.strokeStyle=$('heat').checked?'rgb('+[110,231,216].map((c,i)=>Math.round(c+([244,201,93][i]-c)*d/16)).join(',')+')':mint
+ ctx.lineWidth=1.65;ctx.lineJoin='round';ctx.stroke(outline)
+ ctx.font='12px Menlo, monospace';ctx.fillStyle='#9fb6c9'
+ ctx.fillText('SIM 22  /  KOCH',16,25)
+ ctx.textAlign='right';ctx.fillText('D = '+d,w-16,25);ctx.textAlign='left'
+ if(X>6&&X<w-6&&top>48&&top<h-6){
+  const sign=X<w*.58?1:-1
+  ctx.strokeStyle=gold;ctx.lineWidth=1
+  line(X,top,X+sign*24,top-16);line(X+sign*24,top-16,X+sign*40,top-16)
+  ctx.fillStyle=gold;ctx.beginPath();ctx.arc(X,top,3.5,0,Math.PI*2);ctx.fill()
+  ctx.fillText('深潜目标',X+(sign>0?45:-95),top-12)
+ }
+ if($('frame').checked){
+  ctx.strokeStyle=gold;ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.strokeRect(L,top,2*A,2*R);ctx.strokeRect(6,6,w-12,h-12);ctx.setLineDash([])
+  ctx.fillStyle='#091523';ctx.fillRect(12,h-36,225,24);ctx.fillStyle=gold;ctx.fillText('全图宽 '+fmt(Math.round(2*A))+' px / 视口 '+Math.round(w)+' px',17,h-19)
+ }
+ 
+ const ms=performance.now()-start,all=3*4**d,total=3*4**cap
+ $('level').textContent=d;$('full').textContent=compact(all);$('full').title=fmt(all)
+ $('drawn').textContent=$('actual').textContent=fmt(drawn)
+ $('cut').textContent=fmt(cut);$('cost').textContent=ms?ms.toFixed(2):'<0.1'
+ $('naive').textContent=compact(total);$('naive').title=fmt(total)
+ $('drawbar').style.width=drawn?'max(4px,'+100*drawn/total+'%)':'0'
+ $('px').textContent=t+' px';$('limit').textContent=cap+' 层'
+ $('zoom').textContent=(z<10?+z.toFixed(2):fmt(Math.round(z)))+'×'
+}
+function play(on){
+ flight=on?{time:performance.now(),z,x,y}:null
+ $('auto').innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path style="fill:currentColor" d="'+(on?'M6 5h4v14H6zM14 5h4v14h-4z':'M6 4l13 8-13 8z')+'"/></svg>'+(on?'暂停深潜':'自动深潜')
+}
+function stop(){if(flight)play(false)}
+function reset(){stop();z=1;x=y=0;dirty=true}
+$('reset').onclick=reset
+$('auto').onclick=()=>{if(flight)return stop();if(z>=100000)reset();play(true)}
+document.querySelectorAll('input').forEach(el=>el.oninput=()=>dirty=true)
+function scale(f,u=0,v=0){
+ stop()
+ const next=Math.max(1,Math.min(100000,z*f))
+ x=u+(x-u)*next/z;y=v+(y-v)*next/z;z=next;dirty=true
+}
+function stepZoom(f){
+ // Keep the marked tip fixed while it is visible.
+ const tip=y-z
+ if(Math.abs(x*r)<w/2 && Math.abs(tip*r)<h/2)scale(f,x,tip)
+ else scale(f)
+}
+$('plus').onclick=()=>stepZoom(2);$('minus').onclick=()=>stepZoom(.5)
+canvas.onwheel=e=>{
+ e.preventDefault();scale(Math.exp(-e.deltaY*(e.deltaMode ? .05 : .002)),(e.offsetX-w/2)/r,(e.offsetY-h/2)/r)
+}
+const points=new Map()
+function gesture(){
+ const [a,b=a]=points.values()
+ return [(a[0]+b[0]-w)/2/r,(a[1]+b[1]-h)/2/r,Math.hypot(a[0]-b[0],a[1]-b[1])]
+}
+canvas.onpointerdown=e=>{stop();canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.offsetX,e.offsetY])}
+canvas.onlostpointercapture=e=>points.delete(e.pointerId)
+canvas.onpointermove=e=>{
+ if(!points.has(e.pointerId))return
+ const [a,b,c]=gesture();points.set(e.pointerId,[e.offsetX,e.offsetY])
+ const [u,v,l]=gesture();scale(c?l/c:1,a,b);x+=u-a;y+=v-b
+}
+let last=performance.now(),count=0
+function tick(now){
+ if(flight){
+  const f=flight,s=Math.min(1,Math.max(0,(now-f.time)/Math.max(2000,14000*Math.log(100000/f.z)/Math.log(100000))))
+  const a=s*s*(3-2*s),b=Math.min(1,s*5),ease=b*b*(3-2*b)
+  z=s===1?100000:f.z*(100000/f.z)**a
+  x=f.x*(1-ease);y=z-.78+(f.y-f.z+.78)*(1-ease);dirty=true
+  if(s===1)stop()
+ }
+ if(dirty){render();dirty=false}
+ count++
+ if(now-last>=500){$('fps').textContent=Math.round(count*1000/(now-last))+' FPS';last=now;count=0}
+ requestAnimationFrame(tick)
+}
+play(false);requestAnimationFrame(tick)
+</script>
+</html>
