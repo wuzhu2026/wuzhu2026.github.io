@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LEI to SEC CIK Lookup: US Company Examples &amp; Matching Checklist</title>
+  <meta name="description" content="Compare five US legal entities across GLEIF and SEC EDGAR. Check LEIs, CIKs and registration status, spot two name traps and copy a free CSV.">
+  <link rel="canonical" href="https://wuzhu2026.github.io/notes/lei-to-sec-cik-lookup.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="LEI to SEC CIK Lookup: US Company Examples &amp; Matching Checklist">
+  <meta property="og:description" content="Compare five US legal entities across GLEIF and SEC EDGAR. Check LEIs, CIKs and registration status, spot two name traps and copy a free CSV.">
+  <meta property="og:url" content="https://wuzhu2026.github.io/notes/lei-to-sec-cik-lookup.html">
+  <meta property="og:image" content="https://wuzhu2026.github.io/assets/apify/global-kyb-entity-resolver-mcp.png">
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    :root{color-scheme:dark}
+    html,body{overflow-x:visible}
+    .shell{max-width:1100px}
+    nav,.tools,.copy{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
+    nav a,main a,output,h2 span,strong{color:var(--cyan)}
+    a:hover{text-decoration:underline;text-underline-offset:4px}
+    .intro{padding:48px 0 22px}
+    h1{font-size:clamp(34px,4.7vw,58px);line-height:1.07;letter-spacing:-.045em;margin:16px 0}
+    p,label,li{color:#c3cdd5;line-height:1.6}
+    p{max-width:80ch}
+    .tools{border-top:1px solid var(--line);padding:18px 0}
+    output{margin-left:auto;font:13px var(--mono)}
+    table,.copy{background:linear-gradient(145deg,var(--panel2),var(--panel));padding:22px;border:1px solid var(--line)}
+    h2{margin:0;letter-spacing:-.025em;font-size:22px}
+    header .shell{display:flex;width:100%;align-items:center;justify-content:space-between}
+    h1 strong{font:inherit}
+    .note span{color:var(--amber)}
+    strong{font-size:17px;margin-right:auto}
+    .note{color:#abb6c1;font-size:13px}
+    .note{max-width:none}
+    #scan{scroll-margin-top:90px;margin:42px 0 64px;border-top:1px solid var(--line);padding-top:30px}
+    #scan h2{font-size:30px}
+    .copy{justify-content:space-between;padding:14px}
+    code{font-family:var(--mono);overflow-wrap:anywhere}
+    .copy code{color:var(--cyan);user-select:all}
+    [hidden]{display:none}
+    table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+    th,td{padding:16px;border-bottom:1px solid var(--line);line-height:1.5}
+    thead,td:last-child{color:#abb6c1}
+    tbody th{width:22%;font-size:16px}
+    td:nth-child(-n+4){white-space:nowrap;font:14px var(--mono)}
+    td:last-child{width:25%}
+    b{display:block;color:var(--cyan)}
+    [data-result="Unmatched"] b{color:var(--amber)}
+    button{cursor:pointer}
+    textarea{width:100%;height:100px}
+    small{display:block;color:#abb6c1;font:13px/1.6 var(--mono)}
+    #checks{margin-top:32px}
+    label{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+    input{accent-color:var(--cyan);width:18px;height:18px;flex:none;margin:4px 0}
+    @media(max-width:960px){
+      table,tbody,tr,tbody th,td{display:block;width:100%}
+      thead{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+      table{padding:0;border:0;background:none}
+      tr{margin-bottom:12px;padding:16px;background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line)}
+      tbody th{padding:0 0 12px;margin-bottom:8px}
+      td{text-align:right;display:flex;justify-content:space-between;padding:6px 0;border:0}
+      td::before{content:attr(data-label);color:#abb6c1}
+      td:last-child{text-align:left;display:block;width:100%;border-top:1px solid var(--line);margin-top:8px;padding:12px 0 0}
+    }
+    @media(max-width:760px){
+      .intro{padding:30px 0 8px}
+      .tools{gap:10px}
+      .brand{font-size:13px;gap:6px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav><a href="../index.html#notes">Notes</a><a href="../mcp.html">MCP Hub</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div class="eyebrow">GLEIF × SEC EDGAR · 2026-12-23</div>
+      <h1>LEI to SEC CIK lookup<br><strong>US company examples</strong></h1>
+      <p>Apple Inc. trades as <strong>AAPL</strong>. Apple Hospitality REIT, Inc. trades as <strong>APLE</strong>. Before you attach a Central Index Key (CIK) to a Legal Entity Identifier (LEI), check the full name, state of incorporation and address.</p>
+      <p>A similar name calls for manual review. An identifier match cannot establish ultimate beneficial ownership or grant a sanctions exemption.</p>
+      <a href="#scan">Reproduce this scan ↓</a>
+    </div>
+    <div class="tools">
+      <h2>Five US entities · <span>Three candidate matches</span></h2>
+      <button class="btn" id="csv" hidden>Copy CSV</button>
+    </div>
+    <table aria-label="US legal entities and candidate SEC filers">
+      <thead><tr><th>GLEIF legal name</th><th>LEI ↗ GLEIF</th><th>CIK ↗ EDGAR</th><th>Latest filing</th><th>Matching evidence</th></tr></thead>
+      <tbody>
+        <tr data-result="Candidate">
+          <th scope="row"><span>Apple Inc.</span><small>US-CA · ACTIVE</small></th>
+          <td data-label="LEI"><span><a href="https://api.gleif.org/api/v1/lei-records/HWUPKR0MPOU8FGXBT394">HWUPKR0MPOU8FGXBT394</a><small>ISSUED</small></span></td>
+          <td data-label="CIK"><span><a href="https://data.sec.gov/submissions/CIK0000320193.json">0000320193</a><small>Apple Inc.</small><small>CA</small></span></td>
+          <td data-label="Latest filing"><span>2026-12-22<small>Form 144</small></span></td>
+          <td><b>Candidate</b><span>AAPL · Both records list One Apple Park Way in Cupertino.</span></td>
+        </tr>
+        <tr data-result="Candidate">
+          <th scope="row"><span>Apple Hospitality REIT, Inc.</span><small>US-VA · ACTIVE</small></th>
+          <td data-label="LEI"><span><a href="https://api.gleif.org/api/v1/lei-records/549300EVZAR0FBZO4F16">549300EVZAR0FBZO4F16</a><small>ISSUED</small></span></td>
+          <td data-label="CIK"><span><a href="https://data.sec.gov/submissions/CIK0001418121.json">0001418121</a><small>Apple Hospitality REIT, Inc.</small><small>VA</small></span></td>
+          <td data-label="Latest filing"><span>2026-12-15<small>Form 4</small></span></td>
+          <td><b>Candidate</b><span>APLE · Both list 814 East Main Street in Richmond.</span></td>
+        </tr>
+        <tr data-result="Unmatched">
+          <th scope="row"><span>Apple Hospitality, L.L.C.</span><small>US-WA · ACTIVE</small></th>
+          <td data-label="LEI"><span><a href="https://api.gleif.org/api/v1/lei-records/549300NIYMKZN0G7YV58">549300NIYMKZN0G7YV58</a><small>LAPSED</small></span></td>
+          <td data-label="CIK">—</td>
+          <td data-label="Latest filing">—</td>
+          <td><b>Unmatched</b><span>The Washington LLC differs from the Virginia REIT in both legal form and state.</span></td>
+        </tr>
+        <tr data-result="Candidate">
+          <th scope="row"><span>MICROSOFT CORPORATION</span><small>US-WA · ACTIVE</small></th>
+          <td data-label="LEI"><span><a href="https://api.gleif.org/api/v1/lei-records/INR2EJN1ERAN0W5ZP974">INR2EJN1ERAN0W5ZP974</a><small>ISSUED</small></span></td>
+          <td data-label="CIK"><span><a href="https://data.sec.gov/submissions/CIK0000789019.json">0000789019</a><small>MICROSOFT CORP</small><small>WA</small></span></td>
+          <td data-label="Latest filing"><span>2026-12-15<small>Form 4</small></span></td>
+          <td><b>Candidate</b><span>MSFT · Both list One Microsoft Way in Redmond.</span></td>
+        </tr>
+        <tr data-result="Unmatched">
+          <th scope="row"><span>Microsoft India Corporation</span><small>US-WA · ACTIVE</small></th>
+          <td data-label="LEI"><span><a href="https://api.gleif.org/api/v1/lei-records/8945006U6W5TYUM16C74">8945006U6W5TYUM16C74</a><small>ISSUED</small></span></td>
+          <td data-label="CIK">—</td>
+          <td data-label="Latest filing">—</td>
+          <td><b>Unmatched</b><span>Same state as the MSFT filer. The extra word “India” and different address warrant review.</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">Open any identifier for the official JSON. ACTIVE describes the entity. ISSUED and <span>LAPSED</span> describe its LEI registration. Filing dates show the latest entry in each SEC submissions record at the snapshot date.</p>
+    <p class="note">A dash means we found no matching name in the <a href="https://www.sec.gov/files/company_tickers.json">SEC ticker file</a>. The entity may still have a CIK. Free CSV · No sign-in · Import CIKs as text to keep leading zeros.</p>
+    <section id="checks">
+      <div class="tools"><h2>Matching Checklist</h2><output aria-live="polite"></output></div>
+      <label><input type="checkbox">Read the full GLEIF legal name, including the corporate suffix. Check the entity and LEI statuses separately.</label>
+      <label><input type="checkbox">Look up the SEC filer by CIK and compare its incorporation state with the GLEIF jurisdiction.</label>
+      <label><input type="checkbox">Compare the headquarters and business addresses. Check former names if the records disagree.</label>
+      <label><input type="checkbox">Save both source links and the review date. Leave the CIK blank if the evidence is inconclusive.</label>
+    </section>
+    <section id="scan">
+      <h2>Reproduce This Scan</h2>
+      <p>Start with Apple Inc. or add more legal names to the queries list. This input requests SEC filings and OFAC screening. Results can change, and an empty result still needs review.</p>
+      <div class="copy">
+        <code>{"queries":["Apple Inc"],"countryCode":"US","includeSecFilings":true,"includeOfacScreening":true}</code>
+        <button class="btn" id="json" hidden>Copy JSON</button>
+      </div>
+      <p><a href="https://apify.com/wuzhu/global-kyb-entity-resolver-mcp">Global KYB Entity Resolver MCP · Apify Store ↗</a></p>
+      <p class="note">Base price <span>$0.015/entity</span> · Runs may cost money. Copying the sample or inputs is free.</p>
+    </section>
+  </main>
+  <script>
+    const checks = document.querySelector('#checks');
+    function update() {
+      checks.querySelector('output').textContent = checks.querySelectorAll(':checked').length +
+        ' of ' + checks.querySelectorAll('input').length + ' checked';
+    }
+    checks.onchange = update;
+    update();
+    function csv() {
+      const data = [['snapshot','legal_name','jurisdiction','entity_status','lei','registration_status',
+        'cik','sec_name','sec_state','latest_filing','form','decision','evidence','gleif_url','sec_url']];
+      for (const row of document.querySelectorAll('tbody tr')) {
+        const [name, lei, sec, filing, decision] = row.cells;
+        const link = cell => cell.querySelector('a')?.href || '';
+        data.push(['2026-12-23', name.firstElementChild.textContent, ...name.lastElementChild.textContent.split(' · '),
+          lei.querySelector('a').textContent, lei.querySelector('small').textContent,
+          sec.querySelector('a')?.textContent || '', sec.querySelector('small')?.textContent || '',
+          sec.querySelector('small:last-child')?.textContent || '', filing.firstElementChild?.firstChild.data || '',
+          filing.querySelector('small')?.textContent.slice(5) || '', row.dataset.result,
+          decision.lastElementChild.textContent, link(lei), link(sec)]);
+      }
+      return data.map(fields => fields.map(s => '"' + s.replaceAll('"', '""') + '"').join(',')).join('\r\n');
+    }
+    function enableCopy(id, getText) {
+      const button = document.getElementById(id);
+      const label = button.textContent;
+      let timer;
+      button.hidden = false;
+      button.onclick = async () => {
+        const text = getText();
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const box = document.createElement('textarea');
+          box.readOnly = true;
+          box.value = text;
+          box.setAttribute('aria-label', 'Select and copy manually');
+          button.after(box);
+          box.select();
+          let copied = false;
+          try { copied = document.execCommand('copy'); } catch {}
+          if (!copied) {
+            box.onblur = () => box.remove();
+            return;
+          }
+          box.remove();
+        }
+        button.textContent = 'Copied!';
+        clearTimeout(timer);
+        timer = setTimeout(() => button.textContent = label, 1600);
+      };
+    }
+    enableCopy('csv', csv);
+    enableCopy('json', () => document.querySelector('.copy code').textContent);
+  </script>
+</body>
+</html>
