@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>4 Stale WordPress Plugins, 300K+ Installs | Due Diligence Checklist</title>
+  <meta name="description" content="Compare four WordPress plugins with 300K+ active installs and 450+ days without updates. Use a staging checklist before replacing a potentially unmaintained plugin.">
+  <link rel="canonical" href="https://wuzhu2026.github.io/notes/wordpress-stale-plugins-2026.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="4 stale WordPress plugins with 300K+ installs">
+  <meta property="og:description" content="A WordPress.org snapshot and due diligence checklist for migrations involving thumbnails, archive order, child themes and AMP.">
+  <meta property="og:url" content="https://wuzhu2026.github.io/notes/wordpress-stale-plugins-2026.html">
+  <meta property="og:image" content="https://wuzhu2026.github.io/assets/apify/plugin-marketplace-intel-mcp.png">
+  <link rel="stylesheet" href="../styles/main.css">
+  <style>
+    :root{color-scheme:dark}
+    html,body{overflow-x:visible}
+    .shell{max-width:1100px}
+    nav,.tools,.dates,.copy{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}
+    nav a,main a,output,h2 span,strong{color:var(--cyan)}
+    a:hover{text-decoration:underline;text-underline-offset:4px}
+    .intro{padding:48px 0 22px}
+    h1{font-size:clamp(34px,4.7vw,58px);line-height:1.07;letter-spacing:-.045em;margin:16px 0}
+    p,label,li{color:#c3cdd5;line-height:1.6}
+    p{max-width:80ch}
+    .tools{border-top:1px solid var(--line);padding:18px 0}
+    select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #43505d;padding:8px;border-radius:3px;margin-left:5px}
+    output{margin-left:auto;font:13px var(--mono)}
+    article,.copy{background:linear-gradient(145deg,var(--panel2),var(--panel));padding:22px;border:1px solid var(--line)}
+    h2{margin:0;letter-spacing:-.025em;font-size:22px}
+    h2 a{color:inherit}
+    .age{margin:20px 0 10px;background:var(--line);height:5px;position:relative}
+    .age span{display:block;background:var(--cyan);height:100%}
+    header .shell{display:flex;width:100%;align-items:center;justify-content:space-between}
+    h1 strong{font:inherit}
+    .note span{color:var(--amber)}
+    [data-days="490"] .age span{width:70.00%}
+    [data-days="463"] .age span{width:66.14%}
+    [data-days="561"] .age span{width:80.14%}
+    [data-days="622"] .age span{width:88.86%}
+    .age::after{content:"";position:absolute;left:64.286%;top:-4px;width:2px;height:13px;background:var(--amber)}
+    .dates{justify-content:space-between;color:#b2bfca;font:13px var(--mono);gap:6px}
+    strong{font-size:17px;margin-right:auto}
+    dl{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;border-block:1px solid var(--line);padding:16px 0;gap:12px}
+    dt,small,.note{color:#abb6c1;font-size:13px}
+    dd{font:16px var(--mono);margin:6px 0 0}
+    h3{font-size:15px;margin:18px 0 10px}
+    article label{display:flex;align-items:start;gap:10px;cursor:pointer;font-size:14px;padding:5px 0}
+    input{accent-color:var(--cyan);margin:4px 0;flex:none;width:16px;height:16px}
+    input:checked+span{color:var(--muted);text-decoration:line-through}
+    .note{max-width:none}
+    #scan{scroll-margin-top:90px;margin:42px 0 64px;border-top:1px solid var(--line);padding-top:30px}
+    #scan h2{font-size:30px}
+    .copy{justify-content:space-between;padding:14px}
+    code{font-family:var(--mono);overflow-wrap:anywhere}
+    .copy code{color:var(--cyan);user-select:all}
+    [hidden]{display:none}
+    @media(max-width:960px){dl{grid-template-columns:1fr 1fr}}
+    @media(max-width:760px){
+      .split{grid-template-columns:1fr}
+      .intro{padding:30px 0 8px}
+      article{padding:16px}
+      .dates{font-size:12px}
+      .dates strong{width:100%}
+      .dates time{margin-left:auto}
+      .tools{gap:10px}
+      .tools label{display:flex;align-items:center;justify-content:space-between;width:100%}
+      select{width:62%}
+      .brand{font-size:13px;gap:6px}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="../index.html">
+        <svg class="badge" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="none" stroke="#7dd3c8" stroke-width="2" d="M9 19 13 8l11 7 11-7 4 11v13c0 7-6 11-15 11S9 39 9 32V19Z"/>
+          <circle cx="18" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <circle cx="30" cy="23" r="5" fill="#12171e" stroke="#e87a4f"/>
+          <path fill="none" stroke="#7dd3c8" d="m22 29 2 2 2-2"/>
+        </svg>
+        <span>无住 / WUZHU</span>
+      </a>
+      <nav><a href="../index.html#notes">Notes</a><a href="../mcp.html">MCP Hub</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div class="eyebrow">WordPress.org snapshot · 2026-12-23 UTC</div>
+      <h1>4 WordPress plugins with<br><strong>450+ days without an update</strong></h1>
+      <p>Four of the first 250 plugins on the popular list had at least 300,000 active installs and met the update cutoff. Use these checks to screen replacements or start due diligence. An update gap alone tells you neither whether a plugin is unmaintained nor whether its author would sell.</p>
+      <a href="#scan">Reproduce this scan ↓</a>
+    </div>
+    <div class="tools" hidden>
+      <label>Filter <select id="filter">
+        <option value="all">All plugins</option>
+        <option value="installs">400K+ installs</option>
+        <option value="days">500+ days</option>
+        <option value="rating">90+ rating</option>
+      </select></label>
+      <label>Sort by <select id="sort">
+        <option value="installs">Most installs</option>
+        <option value="days">Longest update gap</option>
+        <option value="rating">Highest rating</option>
+      </select></label>
+      <output></output>
+    </div>
+    <div class="split">
+    <article data-installs="900000" data-days="490" data-rating="92">
+      <h2><a href="https://wordpress.org/plugins/regenerate-thumbnails/">Regenerate Thumbnails <span aria-hidden="true">↗</span></a></h2>
+      <div class="age"><span></span></div>
+      <div class="dates"><strong>490 days</strong> Last updated <time datetime="2025-08-20T15:56Z">2025-08-20 15:56</time></div>
+      <dl>
+        <div><dt>Active installs</dt><dd>900,000</dd></div>
+        <div><dt>Tested WP</dt><dd>6.8.13</dd></div>
+        <div><dt>Support resolved</dt><dd>0 / 1 · 0%</dd></div>
+        <div><dt>Rating / 100</dt><dd>92 <small>(396)</small></dd></div>
+      </dl>
+      <h3>Pre-migration staging checklist</h3>
+      <label><input type="checkbox"><span>Pick an image uploaded before the theme change. Rebuild its thumbnails on staging.</span></label>
+      <label><input type="checkbox"><span>Check the new image sizes on disk and in the page’s <code>srcset</code>. Decide whether one rebuild is enough.</span></label>
+    </article>
+    <article data-installs="400000" data-days="463" data-rating="88">
+      <h2><a href="https://wordpress.org/plugins/intuitive-custom-post-order/">Intuitive Custom Post Order <span aria-hidden="true">↗</span></a></h2>
+      <div class="age"><span></span></div>
+      <div class="dates"><strong>463 days</strong> Last updated <time datetime="2025-09-16T03:37Z">2025-09-16 03:37</time></div>
+      <dl>
+        <div><dt>Active installs</dt><dd>400,000</dd></div>
+        <div><dt>Tested WP</dt><dd>6.8.13</dd></div>
+        <div><dt>Support resolved</dt><dd>0 / 0 · N/A</dd></div>
+        <div><dt>Rating / 100</dt><dd>88 <small>(139)</small></dd></div>
+      </dl>
+      <h3>Pre-migration staging checklist</h3>
+      <label><input type="checkbox"><span>Save a copy of a manually sorted archive. Disable the plugin on staging.</span></label>
+      <label><input type="checkbox"><span>Compare the public post order. If it changes, verify that the replacement preserves the original sequence.</span></label>
+    </article>
+    <article data-installs="300000" data-days="561" data-rating="94">
+      <h2><a href="https://wordpress.org/plugins/child-theme-configurator/">Child Theme Configurator <span aria-hidden="true">↗</span></a></h2>
+      <div class="age"><span></span></div>
+      <div class="dates"><strong>561 days</strong> Last updated <time datetime="2025-06-10T02:45Z">2025-06-10 02:45</time></div>
+      <dl>
+        <div><dt>Active installs</dt><dd>300,000</dd></div>
+        <div><dt>Tested WP</dt><dd>6.8.13</dd></div>
+        <div><dt>Support resolved</dt><dd>0 / 1 · 0%</dd></div>
+        <div><dt>Rating / 100</dt><dd>94 <small>(280)</small></dd></div>
+      </dl>
+      <h3>Pre-migration staging checklist</h3>
+      <label><input type="checkbox"><span>Back up the generated child theme, then disable the configurator on staging.</span></label>
+      <label><input type="checkbox"><span>Verify that styles and template overrides still load. Identify which tasks require the tool after setup.</span></label>
+    </article>
+    <article data-installs="300000" data-days="622" data-rating="76">
+      <h2><a href="https://wordpress.org/plugins/amp/">AMP <span aria-hidden="true">↗</span></a></h2>
+      <div class="age"><span></span></div>
+      <div class="dates"><strong>622 days</strong> Last updated <time datetime="2025-04-10T16:53Z">2025-04-10 16:53</time></div>
+      <dl>
+        <div><dt>Active installs</dt><dd>300,000</dd></div>
+        <div><dt>Tested WP</dt><dd>6.8.13</dd></div>
+        <div><dt>Support resolved</dt><dd>1 / 1 · 100%</dd></div>
+        <div><dt>Rating / 100</dt><dd>76 <small>(367)</small></dd></div>
+      </dl>
+      <h3>Pre-migration staging checklist</h3>
+      <label><input type="checkbox"><span>Map high-traffic AMP URLs to their original articles. Test each redirect on staging.</span></label>
+      <label><input type="checkbox"><span>Inspect the canonical tag on each destination and confirm it points to the intended article.</span></label>
+    </article>
+    </div>
+    <p class="note">Bars show UTC calendar days since the last update on a 0–700 scale. The <span>orange mark</span> indicates 450 days. All times are UTC. Tested WP is the directory’s compatibility claim. Ratings include the review count in parentheses. Support shows resolved threads divided by total threads. With at most one thread per plugin, these percentages cannot establish support quality.</p>
+    <section id="scan">
+      <h2>Reproduce This Scan</h2>
+      <p>Open <a href="https://apify.com/wuzhu/plugin-marketplace-intel-mcp">Plugin Marketplace Intel MCP · Apify Store ↗</a> and paste the parameters into <b>Input → JSON</b>. Leave the keyword blank to browse popular plugins. Runs may cost money.</p>
+      <div class="copy">
+        <code id="params">{"marketplaces":["wordpress"],"minInstalls":300000,"minDaysSinceUpdate":450}</code>
+        <button class="btn" type="button" hidden>Copy JSON</button>
+      </div>
+      <h3>Free alternative via the WordPress.org API</h3>
+      <ol>
+        <li>Open the <a href="https://api.wordpress.org/plugins/info/1.2/?action=query_plugins&amp;request%5Bbrowse%5D=popular&amp;request%5Bper_page%5D=50&amp;request%5Bpage%5D=1">popular list</a>. Set <code>request[page]</code> to 1 through 5, keeping 50 results per page.</li>
+        <li>Keep entries with <code>active_installs ≥ 300000</code> and a <code>last_updated</code> date at least 450 days before your scan date in UTC.</li>
+        <li>Replace <code>regenerate-thumbnails</code> in this <a href="https://api.wordpress.org/plugins/info/1.2/?action=plugin_information&amp;request%5Bslug%5D=regenerate-thumbnails">plugin details request</a> with each directory slug. Check <code>tested</code>, <code>support_threads_resolved</code> and <code>support_threads</code>. Divide the API rating by 20 to compare it with Apify’s <code>ratingAvg</code>.</li>
+      </ol>
+      <p class="note">We filtered the API responses locally for this snapshot. No cloud Actor ran. Rankings and plugin records change, so a new scan may return different results.</p>
+    </section>
+  </main>
+  <script>
+    const list = document.querySelector('.split');
+    const cards = Array.from(list.children);
+    const filter = document.querySelector('#filter');
+    const sort = document.querySelector('#sort');
+    const minimum = { installs: 400000, days: 500, rating: 90 };
+
+    function update() {
+      const key = filter.value;
+      const ordered = cards.slice().sort((a, b) => b.dataset[sort.value] - a.dataset[sort.value]);
+      let shown = 0;
+      for (const card of ordered) {
+        card.hidden = key !== 'all' && Number(card.dataset[key]) < minimum[key];
+        if (!card.hidden) shown++;
+        list.append(card);
+      }
+      document.querySelector('output').textContent = shown + ' of ' + cards.length + ' plugins';
+    }
+    document.querySelector('.tools').hidden = false;
+    filter.onchange = sort.onchange = update;
+    update();
+
+    const copy = document.querySelector('.copy button');
+    const params = document.querySelector('#params');
+    copy.hidden = false;
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(params.textContent);
+        copy.textContent = 'Copied';
+      } catch {
+        window.getSelection().selectAllChildren(params);
+        copy.textContent = 'Selected · copy manually';
+      }
+    };
+  </script>
+</body>
+</html>
