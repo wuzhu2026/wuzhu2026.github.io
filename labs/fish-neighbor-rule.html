@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一条鱼盯着几位邻居？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081116;color:#e7f2f3;font:14px system-ui,"PingFang SC",sans-serif}
+main{width:min(92%,1320px);height:100svh;min-height:520px;max-height:1050px;margin:auto;display:flex;flex-direction:column;padding:clamp(20px,5vh,60px) 0 16px}
+h1{margin:0;font-size:clamp(28px,4.6vh,44px);font-weight:550;letter-spacing:.07em}
+p{margin:7px 0 0;color:#9fb1ba;letter-spacing:.09em}
+section{flex:1;display:flex;gap:16px;margin:3.5vh 0;min-height:0}
+article{--c:#ffbf76;position:relative;flex:1;border:1px solid #263944;border-radius:20px;background:radial-gradient(ellipse at center,#12303a,#0a1922 75%,#09161e);overflow:hidden;color:var(--c)}
+article+article{--c:#9cefe9}
+canvas{position:absolute;width:100%;height:100%;inset:0}
+h2,aside{position:absolute;display:flex;align-items:center;left:23px;gap:12px;margin:0;font-size:18px;font-weight:500;letter-spacing:.05em}
+h2{top:21px}
+b{font:500 15px monospace;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:50%;width:29px;line-height:27px;text-align:center}
+aside{bottom:19px;font-size:12px;color:#97acb6;gap:9px}
+output{font:18px ui-monospace,monospace;color:var(--c)}
+nav,button{display:flex;align-items:center;justify-content:center;gap:12px}
+button{font:inherit;color:#d8e8ea;background:#101e26;border:1px solid #31434c;border-radius:28px;cursor:pointer;height:48px;padding:0 23px;gap:8px}
+button:hover,button:focus-visible{border-color:#a1ede6}
+#turn{background:#e1f3ee;color:#092328;font-weight:600;padding:0 32px}
+svg{width:18px;height:18px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:1.7}
+i{background:#42525b;padding:3px;border-radius:12px;width:32px}
+i:after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#e4f4f4}
+[aria-pressed=true] i{background:#90dfd6}
+[aria-pressed=true] i:after{background:#123537;margin-left:auto}
+footer{margin-top:2vh;font:10px monospace;letter-spacing:.04em}
+a{color:#80949e;text-decoration:none}
+@media(max-aspect-ratio:1/1),(max-width:700px){
+main{min-height:595px;padding:2.7vh 0 12px}
+section{flex-direction:column;gap:10px;margin:2vh 0}
+article{border-radius:15px}
+h1{font-size:min(6.9vw,32px)}
+p{margin-top:4px;font-size:12px}
+h2{top:12px;left:14px;font-size:14px;gap:8px}
+b{font-size:12px;width:22px;line-height:20px}
+aside{left:15px;bottom:10px;font-size:10px;gap:6px}
+output{font-size:14px}
+nav{gap:1.4vw}
+button,#turn{font-size:min(3.3vw,14px);padding:0;flex:1;height:43px;gap:4px}
+#turn,#look{flex:1.25}
+svg{width:15px}
+footer{margin-top:1.5vh}
+}
+</style>
+<main>
+<header><h1>一条鱼盯着几位邻居？</h1><p>只跟 1 个 vs 取周围平均</p></header>
+<section>
+<article><canvas></canvas><h2><b>A</b>只跟 1 位邻居</h2><aside>群体秩序度 φ <output></output></aside></article>
+<article><canvas></canvas><h2><b>B</b>平均一圈邻居</h2><aside>群体秩序度 φ <output></output></aside></article>
+</section>
+<nav>
+<button id="turn"><svg viewBox="0 0 24 24"><path d="M19 20v-9a6.5 6.5 0 0 0-13 0v8m-4-4 4 5 4-5"/></svg>急转弯！</button>
+<button id="pause"><svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14"/></svg><span>暂停</span></button>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></svg>重来</button>
+<button id="look" aria-label="视线开关" aria-pressed="true">视线<i></i></button>
+</nav>
+<footer><a href="https://physics.aps.org/articles/v19/145">APS Physics v19/145 ↗</a></footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), {sin,cos,hypot,atan2,PI}=Math;
+const pools=[...document.querySelectorAll('canvas')].map((canvas,index)=>({
+ canvas,ctx:canvas.getContext('2d'),average:!!index,
+ color:getComputedStyle(canvas).getPropertyValue('--c').trim(),
+ output:canvas.parentNode.querySelector('output')
+}));
+let paused=false, sight=true, tick=0, direction=1;
+const wrap=a=>atan2(sin(a),cos(a));
+const clamp=(x,m)=>Math.max(-m,Math.min(m,x));
+function measure(p){
+ let x=0,y=0,u=0,v=0;
+ for(const f of p.fish){x+=f.x;y+=f.y;u+=cos(f.a);v+=sin(f.a)}
+ const n=p.fish.length;
+ p.x=x/n;p.y=y/n;p.angle=atan2(v,u);p.order=hypot(u,v)/n;
+}
+function restart(){
+ tick=0;direction=1;
+ let seed=37;
+ const rnd=()=>((seed=seed*16807%2147483647)/2147483647-.5);
+ const school=[];
+ for(let j=-3;j<=3;j++){
+  const n=[9,8,6,4][Math.abs(j)];
+  for(let i=0;i<n;i++){
+   const x=(i-(n-1)/2)*43+20*rnd(),y=j*34+19*rnd();
+   const a=-.28+.54*rnd();
+   school.push({x:x+.25*y,y:y-.25*x,a,speed:62+9*rnd(),phase:rnd()*6,trail:[],until:0});
+  }
+ }
+ for(const p of pools){
+  p.fish=structuredClone(school);p.wave=null;p.track=22;p.history=[];measure(p);
+  for(const f of p.fish)for(let i=36;i>0;i--)f.trail.push([f.x-i*cos(f.a),f.y-i*sin(f.a)]);
+ }
+ setPaused(false);
+}
+// Recompute the visual target or the complete metric neighbourhood from one snapshot.
+function neighbors(p,f){
+ let best=0,links=[],dx=0,dy=0;
+ for(const q of p.fish){
+  if(q===f)continue;
+  const x=q.x-f.x,y=q.y-f.y,d=hypot(x,y)||.001;
+  if(d<31){dx-=x/d*(31-d)/8;dy-=y/d*(31-d)/8}
+  if(p.average){if(d<69)links.push(q)}
+  else{
+   const front=(x*cos(f.a)+y*sin(f.a))/d;
+   const weight=(.35+front)/d;
+   if(weight>best){best=weight;links[0]=q}
+  }
+ }
+ return {links,dx,dy};
+}
+function step(p){
+ for(const f of p.fish){
+  const {links,dx,dy}=neighbors(p,f);
+  let u=0,v=0;
+  for(const q of links){u+=cos(q.a);v+=sin(q.a)}
+  let target=links.length?atan2(v,u):f.a;
+  // Both pools share separation, a soft pull toward the school and steering limits.
+  const x=p.x-f.x,y=p.y-f.y,r=hypot(x,y);
+  const pull=.00055+Math.max(0,r-178)*.00011;
+  const heading=atan2(sin(target)+dy+y*pull,cos(target)+dx+x*pull);
+  const fleeing=tick<f.until;
+  const error=wrap((fleeing?f.goal:heading)-f.a);
+  f.next=f.a+clamp(error*(fleeing?.22:.083),fleeing?.14:.075)+.003*sin(tick*.051+f.phase);
+  f.travel=f.speed/60*(1+clamp(.32*(dx*cos(f.a)+dy*sin(f.a)),.55));
+ }
+ for(const f of p.fish){
+  f.trail.push([f.x,f.y]);if(f.trail.length>42)f.trail.shift();
+  f.a=f.next;f.x+=cos(f.a)*f.travel;f.y+=sin(f.a)*f.travel;
+ }
+ measure(p);
+ if(tick%4===0){p.history.push(p.order);if(p.history.length>120)p.history.shift()}
+}
+$('#turn').onclick=()=>{
+ for(const p of pools){
+  const forward=f=>f.x*cos(p.angle)+f.y*sin(p.angle);
+  const leaders=p.fish.slice().sort((a,b)=>forward(b)-forward(a)).slice(0,7);
+  for(const f of leaders){f.goal=p.angle+direction*2.25;f.until=tick+57}
+  p.wave={x:leaders[0].x,y:leaders[0].y,start:tick};
+ }
+ direction*=-1;setPaused(false);
+};
+function setPaused(value){
+ paused=value;
+ $('#pause span').textContent=value?'继续':'暂停';
+ $('#pause path').setAttribute('d',value?'M7 5 18 12 7 19Z':'M8 5v14M16 5v14');
+}
+$('#pause').onclick=()=>setPaused(!paused);
+$('#reset').onclick=restart;
+$('#look').onclick=()=>$('#look').setAttribute('aria-pressed',sight=!sight);
+function render(p){
+ const {canvas,ctx:c,fish,color}=p,w=canvas.clientWidth,h=canvas.clientHeight;
+ const ratio=Math.min(3,devicePixelRatio);
+ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+ }
+ c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);
+ c.fillStyle='#b8eafa';
+ for(let i=1;i<180;i++){
+  c.globalAlpha=.08+.17*sin(i*21)**2;
+  c.fillRect(((i*.618%1)*w-p.x*.08%w+w)%w,((i*i*.1137%1)*h-p.y*.08%h+h)%h,i%3?.9:1.6,1.2);
+ }
+ c.save();
+ const scale=Math.min(w/515,(h-(w<460?64:100))/340,
+ ...fish.map(f=>Math.min(w/(2*Math.abs(f.x-p.x)+64),(h-76)/(2*Math.abs(f.y-p.y)+50))));
+ c.translate(w/2,h/2+4);c.scale(scale,scale);c.translate(-p.x,-p.y);
+ c.strokeStyle=c.fillStyle=color;
+ function ring(f,r,opacity,width=1){
+  c.globalAlpha=opacity;c.lineWidth=width;c.beginPath();c.arc(f.x,f.y,r,0,2*PI);c.stroke();
+ }
+ if(p.wave){
+  const t=(tick-p.wave.start)/100;
+  for(let i=0;i<3;i++)if(t>i*.13&&t<1)ring(p.wave,125*(t-i*.13),.68*(1-t),1.4);
+ }
+ c.lineWidth=1.35;
+ for(const f of fish){
+  const path=f.trail;
+  for(let j=1;j<path.length;j+=3){
+   c.globalAlpha=.28*j/path.length;c.beginPath();c.moveTo(...path[j-1]);
+   c.lineTo(...path[Math.min(path.length-1,j+2)]);c.stroke();
+  }
+ }
+ const focus=fish[p.track];
+ if(sight){
+  const {links}=neighbors(p,focus);
+  for(const q of links){
+   c.globalAlpha=p.average?.52:.98;c.lineWidth=p.average?1:2.2;
+   c.beginPath();c.moveTo(focus.x,focus.y);c.lineTo(q.x,q.y);c.stroke();
+   ring(q,11,p.average?.19:.9);
+  }
+  ring(focus,16,.96,1.6);ring(focus,19,.25);
+ }
+ for(const f of fish){
+  c.save();c.translate(f.x,f.y);c.rotate(f.a);
+  const tail=2*sin(tick*.24+f.phase);
+  c.globalAlpha=.88+.1*sin(f.phase);
+  if((sight&&focus===f)||tick<f.until){c.fillStyle='#fff';c.shadowColor=color;c.shadowBlur=12;c.globalAlpha=1}
+  c.beginPath();c.moveTo(11,0);c.bezierCurveTo(7,-6,-2,-3,-8,tail*.45-1);
+  c.lineTo(-14,tail-4);c.lineTo(-12,tail);c.lineTo(-14,tail+4);c.lineTo(-8,tail*.45+1);
+  c.bezierCurveTo(-2,3,7,6,11,0);c.fill();
+  c.fillStyle='#11242a';c.beginPath();c.arc(6,-.9,.95,0,2*PI);c.fill();c.restore();
+ }
+ c.restore();c.globalAlpha=1;p.output.value=p.order.toFixed(2);
+ const width=Math.min(w*.3,158),right=w-(w<460?15:24),base=h-(w<460?16:27);
+ c.strokeStyle=color;c.lineWidth=1.25;c.globalAlpha=.75;c.beginPath();
+ p.history.forEach((v,i)=>c.lineTo(right-width*(p.history.length-1-i)/120,base-22*v));
+ c.stroke();c.fillStyle=color;c.beginPath();c.arc(right,base-22*p.order,2.2,0,PI*2);c.fill();
+}
+restart();
+let last=performance.now(),acc=0;
+function frame(now){
+ if(!paused){
+  acc+=Math.min(100,now-last);
+  while(acc>=1000/60){tick++;pools.forEach(step);acc-=1000/60}
+ }
+ last=now;pools.forEach(render);requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
