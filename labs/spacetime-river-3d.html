@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>时空河流 3D · 无住引力实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#e7c285;--jade:#84efdc;--line:#daba803b}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:#060e15;color:#f6efdf;font:14px system-ui,sans-serif}
+main{flex:1;min-height:0;position:relative;background:radial-gradient(ellipse,#10232c,transparent 72%)}
+canvas{position:absolute;width:100%;height:100%;touch-action:none}
+canvas[data-camera=god]{cursor:grab}
+canvas[data-camera=god]:active{cursor:grabbing}
+nav,.row{display:flex;align-items:center;justify-content:center;gap:4px}
+nav{gap:16px;padding:10px 6px max(10px,env(safe-area-inset-bottom));background:#0d1012;border-top:1px solid var(--line)}
+#views,#modes{padding:3px;border:1px solid var(--line);border-radius:9px}
+button{font:14px system-ui;color:#dbceb6;cursor:pointer;background:none;border:1px solid transparent;border-radius:5px;height:40px;padding:0 10px}
+button:hover,#play{border-color:var(--line);color:var(--gold)}
+#views button[aria-pressed=true]{color:#251a09;background:linear-gradient(115deg,#f2d299,#daaf67)}
+#slow[aria-pressed=true],#modes button[aria-pressed=true]{background:#88c9bc10;color:var(--jade)}
+@media(max-width:1000px){
+nav{flex-wrap:wrap;gap:4px 12px;padding-top:5px}
+button{font-size:12px;padding:0 4px;height:32px}
+}
+@media(max-width:740px) and (orientation:portrait){
+nav{flex-direction:column}
+.row{width:min(100%,420px)}
+button{flex:1;padding:0}
+}
+@media(max-height:500px){button{height:26px;font-size:11px}nav{padding:3px}}
+nav a{color:var(--jade);font-size:12px;padding:6px 3px;white-space:nowrap;text-decoration:none}
+</style>
+<main><canvas id="world" data-camera="god" aria-label="上帝 3D 视角，可拖拽旋转"></canvas></main>
+<nav>
+<div class="row" id="views"><button>1 无星直行</button><button>2 放星塌陷</button><button>3 抽星直飞</button></div>
+<div class="row"><a href="../index.html#labs">← 实验馆</a><button id="play">▶ 播放三幕</button><button id="pause">暂停</button><button id="slow" aria-pressed="false">慢放 0.35×</button></div>
+<div class="row" id="modes" role="group" aria-label="镜头切换"><button aria-pressed="true">上帝 3D</button><button aria-pressed="false">空间流第一视角</button></div>
+</nav>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('canvas'), world=canvas.getContext('2d');
+const views=[...document.querySelectorAll('#views button')], play=$('#play'), pause=$('#pause'), slow=$('#slow');
+const tau=2*Math.PI, sin=Math.sin, cos=Math.cos, clamp=x=>Math.max(0,Math.min(1,x));
+const smooth=x=>clamp(x)**2*(3-2*clamp(x));
+const modes=[...document.querySelectorAll('#modes button')], choices=['god','river'];
+let view='god',w,h,scale,yaw=.53,pitch=.225,drag,focal;
+function resize(){
+  const d=Math.min(devicePixelRatio,2);
+  w=canvas.clientWidth;h=canvas.clientHeight;
+  canvas.width=w*d;canvas.height=h*d;
+  world.setTransform(d,0,0,d,0,0);
+  scale=Math.min(w/8.45,h/8.1);
+  focal=w*.32;
+}
+function setCamera(mode){
+  if(!choices.includes(mode))return;
+  view=mode;drag=null;
+  modes.forEach((button,i)=>button.setAttribute('aria-pressed',mode===choices[i]));
+  canvas.setAttribute('data-camera',mode);
+  canvas.setAttribute('aria-label',mode==='god'?'上帝 3D 视角，可拖拽旋转':'空间流第一视角');
+  render();
+}
+modes.forEach((button,i)=>button.onclick=()=>setCamera(choices[i]));
+canvas.onpointerdown=e=>{
+  if(view!=='god')return;
+  canvas.setPointerCapture(e.pointerId);
+  drag=[e.clientX,e.clientY,yaw,pitch];
+};
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  yaw=drag[2]+(e.clientX-drag[0])*.009;
+  pitch=drag[3]+(e.clientY-drag[1])*.009;
+};
+canvas.onlostpointercapture=()=>drag=null;
+function project(x,y,z){
+  const a=z*cos(yaw)-x*sin(yaw), depth=a*cos(pitch)+y*sin(pitch);
+  const k=scale*64/(64-depth);
+  return [w/2+k*(x*cos(yaw)+z*sin(yaw)),h*.474-k*(y*cos(pitch)-a*sin(pitch)),depth,k];
+}
+// Camera looks down the instantaneous tangent. The sun is two units to port.
+const near=.25,cp=cos(.48),sp=sin(.48);
+let px,pz,c,s;
+function track(){
+  [px,,pz]=position(time);
+  const a=act===0?0:angleAt(act===1?time:release);
+  c=cos(a);s=sin(a);
+}
+function camera([x,y,z]){
+  const dx=x-px,dz=z-pz,forward=dx*c-dz*s;
+  return [dx*s+dz*c,y*cp+forward*sp,2+forward*cp-y*sp];
+}
+function perspective([x,y,z]){
+  if(z<near)return null;
+  const k=focal/z;
+  return [w/2+x*k,h*.68-y*k,z,k];
+}
+function clipSegment(a,b){
+  if(a[2]<near&&b[2]<near)return null;
+  function cut(u,v){
+    const t=(near-u[2])/(v[2]-u[2]);
+    return [u[0]+t*(v[0]-u[0]),u[1]+t*(v[1]-u[1]),near];
+  }
+  return [perspective(a[2]<near?cut(a,b):a),perspective(b[2]<near?cut(b,a):b)];
+}
+function line(a,b,color,width,alpha,ctx=world){
+  ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=width;
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+}
+function disk([x,y],r,color,alpha=1,ctx=world){
+  ctx.globalAlpha=alpha;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
+}
+function glow(p,r,colors,alpha=1,ctx=world){
+  const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],r);
+  colors.forEach(([t,c])=>g.addColorStop(t,c));disk(p,r,g,alpha,ctx);
+}
+const jade='#84ffed',gold='#ffcf70';
+const omega=tau/7.5, speed=1.1;
+// Match the straight segments at both ends of one revolution.
+function angleAt(t){return omega*t-(1-speed/(2*omega))*sin(omega*t)}
+let act=1,time=0,auto=false,paused=false,rate=1,release=0,releaseBend=1,releasePhase=0,releaseSun=1,entry=false;
+function bend(){return act===1?smooth(time/.75):act===2?releaseBend*(1-smooth(time/.95)):0}
+function sunPower(){return act===1?smooth(time/.5):act===2?releaseSun*(1-smooth(time/.75)):0}
+function distance(t){return .44*(t-.32*(1-Math.exp(-t/.32)))}
+function flow(){return act===1?distance(time):act===2?releasePhase*(1-smooth(time/.95)):0}
+function setPaused(value){
+  paused=value;pause.textContent=value?'继续':'暂停';
+}
+function select(next,demo=false){
+  if(next===2){
+    release=act===1?time:15;
+    const f=act===1?flow():0;
+    releasePhase=f-Math.round(f);
+    releaseBend=act===1?bend():1;
+    releaseSun=act===1?sunPower():1;
+  }
+  entry=next===1&&act===0;
+  act=next;time=0;auto=demo;setPaused(false);
+  views.forEach((b,i)=>b.setAttribute('aria-pressed',i===act));
+  play.setAttribute('aria-pressed',auto);
+
+}
+views.forEach((b,i)=>b.onclick=()=>select(i));
+play.onclick=()=>select(0,true);
+pause.onclick=()=>setPaused(!paused);
+slow.onclick=()=>{rate=rate===1?.35:1;slow.setAttribute('aria-pressed',rate!==1)};
+select(1);time=2.35;
+function advance(dt){
+  if(paused)return;
+  time+=dt*rate;
+  const duration=[3.5,15,3][act];
+  if(time<duration)return;
+  if(auto&&act<2){
+    const over=time-duration; time=duration;select(act+1,true);time=over;
+  }else if(auto){
+    time=duration;auto=false;play.setAttribute('aria-pressed',false);setPaused(true);
+  }else if(act!==1)time%=duration;
+}
+// Cartesian grid planes stream in opposing pairs. The outer twelve edges stay fixed.
+function warp(x,y,z,strength){
+  const r2=x*x+y*y+z*z;
+  const k=1-strength*.94*Math.exp(-r2/7)*smooth((3.25-Math.max(Math.abs(x),Math.abs(y),Math.abs(z)))/1.35);
+  return [x*k,y*k,z*k,Math.sqrt(r2)*k];
+}
+const palette=Array.from({length:32},(_,i)=>{
+  const t=i/31;
+  return '#'+[100+155*t,207-12*t,244-144*t].map(v=>Math.round(v).toString(16)).join('');
+});
+function grid(){
+  const strength=bend(),phase=((flow()%1)+1)%1;
+  const levels=[[0,1]];
+  for(let n=1;n<=3;n++){
+    const u=n-phase,opacity=smooth(u/.56)*smooth((3-u)/.45);
+    levels.push([u,opacity],[-u,opacity]);
+  }
+  // Fade boundary lines in as the last moving plane comes to rest.
+  for(const s of [-3,3])levels.push([s,1-.53*strength]);
+  const steps=28;
+  for(let axis=0;axis<3;axis++)for(const [a,aa] of levels)for(const [b,bb] of levels){
+    const edge=Math.abs(a)===3&&Math.abs(b)===3;
+    const weight=edge?1:aa*bb;
+    if(weight<.01)continue;
+    let prev,previous;
+    for(let j=0;j<=steps;j++){
+      const u=6*j/steps-3;
+      const v=axis===0?warp(u,a,b,strength):axis===1?warp(a,u,b,strength):warp(a,b,u,strength);
+      const p=project(...v);
+      if(prev){
+        const front=clamp(.5+(prev[2]+p[2])/15);
+        const heat=strength*smooth((2.4-v[3])/1.85);
+        const alpha=edge?.31+.43*front:weight*(.045+.42*front+.18*heat);
+        const color=palette[Math.round(31*heat)], visibility=1-strength+strength*smooth((v[3]-.39)/.48);
+        line(prev,p,color,edge?1.55:1.05,alpha*visibility);
+        const d=Math.hypot((previous[0]+v[0])/2-px,(previous[1]+v[1])/2,(previous[2]+v[2])/2-pz);
+        if(d<1.35){
+          const light=smooth(1-d/1.35)*visibility*weight;
+          line(prev,p,'#8cfff6',5,.09*light);
+          line(prev,p,'#d2fffc',1.4,.52*light);
+        }
+      }
+      previous=v;prev=p;
+    }
+  }
+}
+
+// Distribute 3D stream sources around the frustum, at varying depths.
+function river(){
+  const strength=bend(),unit=Math.min(w,h),clock=flow();
+  const star=camera([0,0,0]);
+  for(let i=0;i<82;i++){
+    const seed=i*.618034%1;
+    if(strength<1&&i%2===0){
+      const t=(seed+time*.19)%1,z=5-4.4*t;
+      const p=perspective([(i*37%41/40-.5)*6,((i*19%43)/42-.38)*5*h/w,z]);
+      disk(p,.65+1/z,'#9bdfff',.25*(1-strength)*sin(t*Math.PI));
+    }
+    if(!strength)continue;
+    const a=tau*(i<42?(seed-.5)*.32:i/40);
+    const reach=1.08/Math.max(Math.abs(cos(a))/(cos(a)>0?.82:.18),Math.abs(sin(a))/(sin(a)>0?.68:.32));
+    const depth=.85+3.4*(i*17%41)/40;
+    const x=(reach*cos(a)-.32)*depth/.32,y=(reach*sin(a))*h*depth/focal;
+    const twist=(.04+.09*seed)*unit;
+    function at(u){
+      const z=2+(depth-2)*u;
+      const curl=twist*sin(u*Math.PI)*z/focal;
+      return [star[0]+(x-star[0])*u+curl*sin(a),y*u+curl*cos(a),z];
+    }
+    const alpha=strength*(.49+.48*(1-seed));
+    // Equal phase steps cover more distance near the star.
+    for(let n=0;n<3;n++){
+      const phase=(seed+n/3+clock*(.48+.3*seed))%1;
+      const u=Math.sqrt(1-phase),heat=smooth(1-u*1.18);
+      const color=palette[Math.round(31*heat)];
+      const p=perspective(at(u)),size=Math.min(2.3,2.6/p[2]);
+      const opacity=alpha*smooth(phase*8);
+      let prev=p;
+      for(let j=1;j<=14;j++){
+        const q=perspective(at(u+j*(.017+.012*heat)));
+        const fade=opacity*(1-j/15)**2;
+        line(prev,q,color,4*size,.085*fade);
+        line(prev,q,color,size,.8*fade);
+        prev=q;
+      }
+      glow(p,6*size,[[0,color],[1,color+'00']],opacity*.36);
+      disk(p,1.15*size,color,opacity);
+    }
+  }
+}
+function orbit(t){return [2*sin(angleAt(t)),0,2*cos(angleAt(t))]}
+function position(t){
+  if(act===0)return [speed*(t-3.5),0,2];
+  if(act===1)return t<0?[speed*t,0,2]:orbit(t);
+  if(t<0)return orbit(t+release);
+  const [x,y,z]=orbit(release);
+  return [x+speed*t*cos(angleAt(release)),0,z-speed*t*sin(angleAt(release))];
+}
+function advectPoint(t){
+  const curBend=bend();
+  if(act===0)return position(t);
+  if(act===1){
+    if(t<0){
+      const [x,y,z]=[speed*t,0,2];
+      const shift=distance(time);
+      const r0=Math.hypot(x,z)||1, r1=Math.max(0,r0-shift);
+      return warp(x*r1/r0,y,z*r1/r0,curBend);
+    }
+    const [x,y,z]=orbit(t);
+    const b0=smooth(t/.75);
+    let lo=1,hi=1.65;
+    for(let j=0;j<10;j++){
+      const mid=(lo+hi)/2;
+      if(warp(x*mid,y,z*mid,b0)[3]<2)lo=mid;else hi=mid;
+    }
+    const shift=distance(time)-distance(t);
+    const r0=2*lo, r1=Math.max(0,r0-shift);
+    return warp(x*lo*r1/r0,y,z*lo*r1/r0,curBend);
+  }
+  if(t>=0)return position(t);
+  const t1=t+release;
+  const [x,y,z]=t1<0?[speed*t1,0,2]:orbit(t1);
+  const b0=t1<0?0:smooth(t1/.75);
+  let lo=1,hi=1.65;
+  if(b0>0){
+    for(let j=0;j<10;j++){
+      const mid=(lo+hi)/2;
+      if(warp(x*mid,y,z*mid,b0)[3]<2)lo=mid;else hi=mid;
+    }
+  }
+  const shift=distance(release)-(t1<0?0:distance(t1));
+  const loEff=1+(lo-1)*(releaseBend?curBend/releaseBend:0);
+  const r0=Math.hypot(x*loEff,z*loEff)||1, r1=Math.max(0,r0-shift);
+  return warp(x*loEff*r1/r0,y,z*loEff*r1/r0,curBend);
+}
+function trail(){
+  if(view==='god'&&act>=1){
+    const end=act===1?time:release;
+    world.save();world.setLineDash([5,6]);world.beginPath();
+    for(let i=0;i<=160;i++){
+      const p=project(...orbit(end-Math.min(end,7.5)*i/160));
+      world.lineTo(p[0],p[1]);
+    }
+    world.globalAlpha=.32;world.strokeStyle=jade;world.lineWidth=1.4;world.stroke();world.restore();
+  }
+  // 2. Primary luminous ribbon painted directly onto the flowing spacetime grid:
+  // Right behind the planet it stays nearly collinear with the straight inertia arrow and locked to the grid;
+  // older segments visibly bend and fall inward WITH the collapsing lattice!
+  const span=act===0?Math.min(3.5,time):act===1?Math.min(3.3,time+(entry?3.3:0)):Math.min(3.4,time+1.8);
+  const segs=96;
+  let prev,lastPoint,prevR=2;
+  for(let i=0;i<=segs;i++){
+    const age=span*i/segs;
+    if(view==='river'){
+      // A mark recedes along the tangent while the stream carries it to port.
+      // Removing the sun resets all lateral drift immediately.
+      const drift=bend()*(1-Math.exp(-.74*age*age));
+      const back=speed*age*(1-drift);
+      const point=camera([px*(1-drift)-back*c,0,pz*(1-drift)+back*s]);
+      const pair=lastPoint&&clipSegment(lastPoint,point);
+      if(pair){
+        const fade=smooth((span-age)/.6);
+        line(...pair,jade,13,.09*fade);
+        line(...pair,jade,6,.35*fade);
+        line(...pair,'#b8fff5',2.6,fade);
+      }
+      lastPoint=point;continue;
+    }
+    const v=advectPoint(time-age);
+    const r=v[3]!==undefined?v[3]:Math.hypot(v[0],v[1],v[2]);
+    const p=project(...v);
+    if(prev){
+      const fade=smooth((span-age)/(span*.35+0.01))*(act===1?smooth((Math.min(r,prevR)-.42)/.32):1);
+      if(fade>.01){
+        line(prev,p,jade,7.5,.16*fade);
+        line(prev,p,'#b8fff5',2.6,.96*fade);
+      }
+    }
+    // Pin luminous lattice knots along the painted path so the viewer watches the grid carry the path inward.
+    if(i>0&&i%8===0){
+      const fade=smooth((span-age)/(span*.3+0.01))*(act===1?smooth((r-.44)/.3):1);
+      if(fade>.05){disk(p,4.6,jade,.22*fade);disk(p,2.0,'#e8fffb',.9*fade);}
+    }
+    prev=p;prevR=r;
+  }
+}
+function sun(ctx,p,r,alpha=1){
+  if(alpha<=.01)return;
+  const rs=r*(.35+.65*alpha);
+  glow(p,rs*5.7,[[0,'#ffcd6a'],[.2,'#ff9f2c99'],[.5,'#ff8a111f'],[1,'#ff910000']],alpha,ctx);
+  glow(p,rs*1.3,[[0,'#fffce3'],[.47,'#ffe18c'],[.72,'#ffac30'],[.76,'#fff6bc'],[.8,'#ffbf3988'],[1,'#ff810000']],alpha,ctx);
+  for(let i=0;i<360;i++){
+    const a=i*2.4,d=rs*Math.sqrt((i*73%359)/359);
+    disk([p[0]+d*cos(a),p[1]+d*sin(a)],.85,'#fffcdd',.21*alpha,ctx);
+  }
+}
+function arrow(ctx,p,q,color,alpha){
+  const angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
+  line(p,q,color,2.4,alpha,ctx);
+  for(const d of [-.48,.48])line(q,[q[0]-9*cos(angle+d),q[1]-9*sin(angle+d)],color,2.4,alpha,ctx);
+}
+function planet(ctx,p,q){
+  arrow(ctx,p,q,gold,1);
+  if(bend()>.02){
+    const star=view==='god'?project(0,0,0):perspective(camera([0,0,0]));
+    const dx=star[0]-q[0],dy=star[1]-q[1];
+    const k=Math.min(.3,Math.min(39,w*.066,h*.075)/(Math.hypot(dx,dy)||1));
+    arrow(ctx,q,[q[0]+dx*k,q[1]+dy*k],'#ff7e47',bend()*.9);
+  }
+  const r=Math.max(7,Math.min(p[3]*.19,h*.048));
+  glow(p,3*r,[[0,jade],[1,'#40ffdf00']],1,ctx);
+  const g=ctx.createRadialGradient(p[0]-r*.35,p[1]-r*.4,0,p[0],p[1],r);
+  g.addColorStop(0,'white');g.addColorStop(.5,jade);g.addColorStop(1,'#108e83');disk(p,r,g,1,ctx);
+}
+let last=performance.now();
+function frame(now){
+  advance(Math.min(.15,(now-last)/1000));last=now;
+  render();requestAnimationFrame(frame);
+}
+function render(){
+  world.clearRect(0,0,w,h);world.lineCap='round';
+  track();
+  if(!w||!h)return;
+  if(view==='god'){
+    scale=Math.min(w/8.45,h/8.1);
+    if(w<=900){
+      let fit=1;
+      for(const x of [-3,3])for(const y of [-3,3])for(const z of [-3,3]){
+        const p=project(x,y,z);
+        fit=Math.max(fit,Math.abs(p[0]-w/2)/(.48*w),Math.abs(p[1]-h/2)/(.48*h));
+      }
+      scale/=fit;
+    }
+    grid();trail();
+    const sp=sunPower();
+    if(sp>.01)sun(world,project(0,0,0),scale*.52,sp);
+    planet(world,project(px,0,pz),project(px+1.13*c,0,pz-1.13*s));
+  }else{
+    river();trail();
+    const sp=sunPower();
+    if(sp>.01)sun(world,perspective(camera([0,0,0])),Math.min(w*.077,h*.1),sp);
+    const p=perspective(camera([px,0,pz]));
+    planet(world,p,[p[0],p[1]-Math.min(h*.33,w*.29)]);
+  }
+}
+const observer=new ResizeObserver(()=>{resize();render()});
+observer.observe(canvas);
+resize();render();requestAnimationFrame(frame);
+</script>
+</html>
