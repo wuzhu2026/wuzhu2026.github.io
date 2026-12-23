@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>一幅画就是一段程序 · PIET PIXEL VM · 无住</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#ebc585;--jade:#88c9bc;--dim:#b7ac97;--line:#dbbd8136}
+body{margin:auto;width:min(92%,1080px);background:radial-gradient(ellipse at 30% 44%,#211c12,transparent 54%),#0d0c09;color:#f6efdf;font:14px system-ui,sans-serif}
+header,footer,.row,nav,.tabs{display:flex;align-items:center;justify-content:space-between}
+header,footer{font:13px Georgia,"Songti SC",serif;letter-spacing:2px;padding:21px 0;color:var(--gold);border-bottom:1px solid var(--line)}
+a{color:inherit;text-decoration:none}
+i{font-style:normal;color:#ed806b;border:1px solid #bd5341;border-radius:3px;padding:4px;margin-right:10px}
+h1{text-align:center;font:400 39px Georgia,"Songti SC",serif;letter-spacing:.09em;margin:34px 0 10px}
+.sub{text-align:center;color:var(--gold);font:12px Georgia;letter-spacing:5px;margin-bottom:38px}
+.sub:before,.sub:after{content:'';display:inline-block;width:54px;height:1px;background:linear-gradient(90deg,transparent,var(--gold));vertical-align:middle;margin:0 16px}
+.sub:after{transform:rotate(180deg)}
+main{display:grid;grid-template-columns:59% 35%;justify-content:space-between}
+section{min-width:0}
+.row,footer,.hint{font:13px system-ui;color:var(--dim)}
+.row{height:34px}
+small,.mono,button span{font:12px Menlo,monospace;letter-spacing:1px}
+small{margin-left:8px;color:#a8997e}
+button{cursor:pointer;border:1px solid #ad8f5766;background:transparent;color:var(--gold);font:14px system-ui;border-radius:5px;height:45px}
+button:hover{border-color:var(--gold);filter:brightness(1.12)}
+.tabs{gap:20px}
+.tabs button{height:34px;border:0;border-radius:0;color:var(--dim);padding:0 2px;font:15px Menlo,monospace}
+.tabs [aria-pressed=true]{color:var(--gold);border-bottom:2px solid}
+label{cursor:pointer}input{accent-color:var(--jade);vertical-align:-2px}
+canvas{display:block;width:100%;cursor:crosshair;touch-action:manipulation;outline:1px solid #ebc58555;margin:16px 0 12px}
+#palette{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:6px 2px 0}
+#palette button{height:auto;aspect-ratio:1;padding:0;border-radius:2px;border-color:#ffffff30}
+#palette [aria-pressed=true]{outline:2px solid var(--gold);outline-offset:2px;transform:translateY(-2px)}
+#status,#pen,#compass{color:var(--jade)}
+#status:before{content:'';display:inline-block;width:6px;height:6px;margin:0 8px 2px 0;border-radius:50%;background:currentColor;box-shadow:0 0 9px}
+#screen{height:108px;display:flex;align-items:center;overflow:auto;white-space:pre;font:54px Menlo,monospace;color:var(--gold);text-shadow:0 0 24px #ebc58530}
+#screen:empty:before{content:'等待执行…';font:25px Georgia,"Songti SC",serif;color:#b7ac97}
+.panel{border-top:1px solid var(--line);padding:12px 0 18px}
+#command{font:15px/36px Menlo,monospace;min-height:36px}
+#stack{display:flex;gap:6px;overflow:auto;align-items:center;height:52px;color:var(--dim)}
+#stack b{font:16px/35px Menlo,monospace;min-width:38px;text-align:center;padding:0 6px;border:1px solid var(--line);border-radius:4px}
+#stack b:last-child{color:var(--jade);background:#88c9bc12;border-color:#88c9bc88}
+aside{display:flex;flex-direction:column;min-width:0}
+nav{gap:10px;margin-top:auto}nav button{flex:1}
+#run{flex:1.5;background:var(--gold);color:#251b0f;font-weight:600}
+.hint{text-align:center;margin:42px 0 22px;letter-spacing:1px}
+em{color:var(--gold);font-style:normal;margin:0 16px}
+footer{border-top:1px solid var(--line);border-bottom:0;letter-spacing:1px}
+@media(max-width:760px){
+header,footer{font-size:11px;letter-spacing:1px;padding:13px 0}
+h1{font-size:26px;margin:18px 0 6px}.sub{font-size:10px;letter-spacing:3px;margin-bottom:14px}
+.sub:before,.sub:after{width:32px}
+main{display:block}.row,.tabs button{height:27px;font-size:12px}
+canvas{margin:9px 0 4px}#palette{gap:3px;margin-top:4px}#palette button{aspect-ratio:auto;height:24px}
+aside{margin-top:17px;border-top:1px solid var(--line);padding-top:6px}
+#screen{height:60px;font-size:38px}#screen:empty:before{font-size:19px}
+.panel{padding:5px 0 8px}#stack{height:43px}#command{font-size:14px;line-height:29px;min-height:29px}
+.hint{margin:16px 0;font-size:10px;letter-spacing:0}em{margin:0 4px}
+}
+</style>
+<header><a href="../index.html#labs"><i>无住</i>WUZHU</a>计算艺术　/　像素实验</header>
+<h1>一幅画就是一段程序</h1><div class="sub">PIET PIXEL VM</div>
+<main>
+<section>
+<div class="row"><div class="tabs" aria-label="切换画作"><button id="hi">01　HI</button><button id="wu">02　WUZHU</button></div><label><input type="checkbox" id="grid"> 格线</label></div>
+<canvas id="art" aria-label="点击像素改色"></canvas>
+<div class="row"><span>画笔<small>PALETTE</small></span><span id="pen"></span></div>
+<div id="palette"></div>
+</section>
+<aside>
+<div class="row"><span>输出<small>OUTPUT</small></span><span id="status"></span></div>
+<div id="screen" aria-live="polite"></div>
+<div class="panel"><div class="row"><span>当前指令<small>INSTRUCTION</small></span><span id="count" class="mono"></span></div><div id="command"></div></div>
+<div class="panel"><div class="row"><span>数据栈<small>STACK</small></span><span id="compass" class="mono"></span></div><div id="stack"></div></div>
+<nav><button id="run">▶　运行</button><button id="step">单步</button><button id="reset">↺ 重置</button></nav>
+</aside>
+</main>
+<div class="hint">色块面积 = 压栈数值<em>·</em>色相与亮度跳变 = 指令<em>·</em>点任意色块改写程序</div>
+<footer><span id="size"></span><button id="restore" style="height:30px;border:0;font-size:12px">恢复原画 ↺</button></footer>
+<script id="engine">
+// Hue-major indices, light → normal → dark. i = white, j = black.
+const paintings=[
+ ['0001124gcdgj','0001124gijgj','0001124gjccc','jjj11jjjjccc','99iii777jccc','99iii777jccc'],
+ ['000111124gh0cb9d9','000111124gh0cb9d8','00011jjjjgjjjjjj8','iii44eeejiiii44j8','iii44222jiiii44j8','jjjjj222jjjjjjjj8','222jj222jiiiijjj8','22230222jjj6666j8','222jjjj2397666688']
+]
+const ops='nop push pop add sub mul div mod not greater pointer switch dup roll inN inC outN outC'.split(' ')
+const dx=[1,0,-1,0],dy=[0,1,0,-1],mod=(n,m)=>(n%m+m)%m
+class Piet{
+ constructor(rows){
+  this.w=rows[0].length;this.h=rows.length
+  this.a=[...rows.join('')].map(c=>parseInt(c,20))
+  this.p=this.dp=this.steps=0;this.cc=-1;this.stack=[];this.output='';this.path=[];this.refresh()
+ }
+ neighbor(p,d){
+  const x=p%this.w+dx[d],y=Math.floor(p/this.w)+dy[d]
+  return x<0||x>=this.w||y<0||y>=this.h?-1:y*this.w+x
+ }
+ refresh(){
+  const {p,a}=this
+  this.block=new Set([p])
+  if(a[p]<18)for(const q of this.block)for(let d=0;d<4;d++){
+   const r=this.neighbor(q,d)
+   if(a[q]===a[r])this.block.add(r)
+  }
+  this.next=this.route()
+ }
+ route(){
+  let {p,a,dp,cc,w}=this
+  if(a[p]===19)return null
+  const open=q=>q>=0&&a[q]!==19
+  for(let attempt=0;attempt<8;attempt++){
+   const side=mod(dp+cc,4)
+   const dot=(q,d)=>q%w*dx[d]+Math.floor(q/w)*dy[d]
+   const score=q=>dot(q,dp)*a.length+dot(q,side)
+   let edge=p
+   for(const q of this.block)if(score(q)>score(edge))edge=q
+   let dest=a[p]===18?p:this.neighbor(edge,dp)
+   if(open(dest)){
+    const trail=[edge],seen=new Set(),slide=a[dest]===18
+    while(a[dest]===18){
+     const key=dest*4+dp
+     if(seen.has(key))return null
+     seen.add(key)
+     if(trail.at(-1)!==dest)trail.push(dest)
+     const r=this.neighbor(dest,dp)
+     if(open(r))dest=r
+     else{cc=-cc;dp=(dp+1)%4}
+    }
+    trail.push(dest)
+    const hue=mod(Math.floor(a[dest]/3)-Math.floor(a[p]/3),6)
+    return {dp,cc,dest,trail,op:slide?'slide':ops[hue*3+mod(a[dest]-a[p],3)]}
+   }
+   if(attempt%2)dp=(dp+1)%4
+   else cc=-cc
+  }
+  return null
+ }
+ execute(op){
+  const s=this.stack,x=s.at(-1),y=s.at(-2)
+  if(op==='push')s.push(this.block.size)
+  else if(x!==undefined){
+   if(op==='pop')s.pop()
+   if(op==='dup')s.push(x)
+   if(op==='not')s.push(+!s.pop())
+   if(op==='pointer')this.dp=mod(this.dp+mod(s.pop(),4),4)
+   if(op==='switch'&&s.pop()%2)this.cc*=-1
+   if(op==='outN')this.output+=s.pop()
+   if(op==='outC')this.output+=String.fromCodePoint(mod(s.pop(),0x110000))
+   if(y!==undefined){
+    if(op==='roll'&&y>0&&y<=s.length-2){
+     s.splice(-2)
+     const k=mod(x,y)
+     if(k)s.splice(s.length-y,0,...s.splice(-k))
+    }
+    const f={add:()=>y+x,sub:()=>y-x,mul:()=>y*x,div:()=>Math.floor(y/x),mod:()=>mod(y,x),greater:()=>+(y>x)}[op]
+    if(f&&(!['div','mod'].includes(op)||x)){
+     const n=f()
+     if(Number.isSafeInteger(n))s.splice(-2,2,n)
+    }
+   }
+  }
+ }
+ step(){
+  if(!this.next||this.steps>=400)return
+  const {dp,cc,dest,trail,op}=this.next
+  this.dp=dp;this.cc=cc
+  this.path.push(this.p,...trail)
+  this.last={from:this.a[this.p],to:this.a[dest],area:this.block.size,op,value:this.stack.at(-1)}
+  this.execute(op);this.p=dest;this.steps++;this.refresh()
+  return this.last
+ }
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),art=$('art'),ctx=art.getContext('2d')
+const colors='ffab94 e34d39 992d32 ffe8a0 f4bc39 b37423 a9dfad 50b780 207256 a3e3db 39b6bc 196678 a1bdeb 3968bd 253876 f2acd6 ce568e 852f65 f5efdd 141313'.split(' ').map(s=>'#'+s)
+const names=colors.map((_,i)=>i>=18?['白','黑'][i-18]:['浅','','深'][i%3]+'红黄绿青蓝紫'[Math.floor(i/3)])
+let vm,index=0,brush=13,timer,rows
+function choose(i){
+ brush=i
+ $('pen').textContent=names[i]+'色'
+ Array.from($('palette').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+}
+colors.forEach((c,i)=>{
+ const b=document.createElement('button')
+ b.style.background=c;b.title=names[i]+'色';b.setAttribute('aria-label',b.title)
+ b.onclick=()=>choose(i);$('palette').append(b)
+})
+function draw(){
+ const {w,h,a,block,path,next}=vm
+ const u=Math.ceil(art.clientWidth*devicePixelRatio/w)
+ art.width=u*w;art.height=u*h
+ ctx.scale(u,u)
+ const x=p=>p%w,y=p=>Math.floor(p/w)
+ a.forEach((v,p)=>{
+  ctx.fillStyle=colors[v];ctx.fillRect(x(p),y(p),1,1)
+  if($('grid').checked){ctx.strokeStyle='#27170e42';ctx.lineWidth=1/u;ctx.strokeRect(x(p),y(p),1,1)}
+ })
+ ctx.lineJoin=ctx.lineCap='round'
+ function line(points){
+  ctx.beginPath()
+  for(const p of points)ctx.lineTo(x(p)+.5,y(p)+.5)
+ }
+ line(path);ctx.setLineDash([.1,.11])
+ ctx.strokeStyle='#23190690';ctx.lineWidth=.055;ctx.stroke()
+ ctx.strokeStyle='#fff5d9';ctx.lineWidth=.027;ctx.stroke();ctx.setLineDash([])
+ ctx.beginPath()
+ for(const p of block)for(let d=0;d<4;d++)if(!block.has(vm.neighbor(p,d))){
+  const X=x(p)+.5+dx[d]*.46,Y=y(p)+.5+dy[d]*.46
+  ctx.moveTo(X-.47*dy[d],Y+.47*dx[d]);ctx.lineTo(X+.47*dy[d],Y-.47*dx[d])
+ }
+ ctx.shadowColor='#ffd568';ctx.shadowBlur=u*.18
+ ctx.strokeStyle='#704718';ctx.lineWidth=.094;ctx.stroke()
+ ctx.strokeStyle='#ffdf89';ctx.lineWidth=.06;ctx.stroke();ctx.shadowBlur=0
+ if(next&&vm.steps<400){
+  const t=next.trail,p=t.at(-1),q=t.at(-2)
+  line(t)
+  ctx.translate(x(p)+.5,y(p)+.5);ctx.rotate(Math.atan2(y(p)-y(q),x(p)-x(q)))
+  ctx.moveTo(-.21,-.2);ctx.lineTo(0,0);ctx.lineTo(-.21,.2)
+  ctx.strokeStyle='#123534';ctx.lineWidth=.16;ctx.stroke()
+  ctx.strokeStyle='#98f4df';ctx.lineWidth=.09;ctx.stroke()
+ }
+}
+function paused(){clearInterval(timer);timer=null}
+function render(message){
+ const {steps,output,last,stack,dp,cc,next}=vm
+ if(!next||steps>=400)paused()
+ $('status').textContent=message||(steps>=400?'已触发防死循环上限':!next?'已停机':timer?'运行中':steps?'已暂停':'就绪')
+ $('run').textContent=timer?'⏸　暂停':'▶　运行'
+ $('screen').textContent=output
+ $('screen').scrollLeft=$('screen').scrollWidth
+ $('count').textContent='步骤 '+String(steps).padStart(2,'0')
+ $('compass').textContent='DP '+'→↓←↑'[dp]+'　CC '+(cc===-1?'左':'右')
+ let desc='点击运行，或单步查看指令'
+ if(last){
+  const {from,to,op,area,value}=last
+  let detail=op
+  if(op==='push')detail+=' '+area
+  if(op==='slide')detail='白色滑行'
+  if(op==='inC'||op==='inN')detail+=' 无输入'
+  if(op.startsWith('out')&&value!==undefined)detail+=' → '+(op==='outC'?JSON.stringify(String.fromCodePoint(mod(value,0x110000))):value)
+  desc=names[from]+'('+area+') → '+names[to]+' · '+detail
+ }else if(!next)desc='没有可通行的出口'
+ $('command').textContent=desc
+ const box=$('stack');box.textContent=stack.length?'':'空栈'
+ stack.forEach(n=>{const el=document.createElement('b');el.textContent=n;box.append(el)})
+ box.scrollLeft=box.scrollWidth
+ draw()
+}
+function reset(msg){
+ paused();vm=new Piet(rows);render(msg)
+}
+function load(i){
+ index=i;rows=paintings[i].slice()
+ ;['hi','wu'].forEach((id,j)=>$(id).setAttribute('aria-pressed',i===j))
+ $('size').textContent=rows[0].length+' × '+rows.length+'　CODELS'
+ reset()
+}
+function advance(){vm.step();render()}
+$('hi').onclick=()=>load(0);$('wu').onclick=()=>load(1)
+$('restore').onclick=()=>load(index)
+$('reset').onclick=()=>reset()
+$('grid').onchange=draw
+$('step').onclick=()=>{paused();advance()}
+$('run').onclick=()=>{
+ if(timer){paused();render();return}
+ if(!vm.next||vm.steps>=400)reset()
+ timer=setInterval(advance,450);advance()
+}
+art.onclick=e=>{
+ const r=art.getBoundingClientRect()
+ const x=Math.floor((e.clientX-r.left)*vm.w/r.width),y=Math.floor((e.clientY-r.top)*vm.h/r.height)
+ if(x<0||x>=vm.w||y<0||y>=vm.h)return
+ const row=rows[y],c=brush.toString(20)
+ if(row[x]===c)return
+ rows[y]=row.slice(0,x)+c+row.slice(x+1)
+ reset('已改写 1 个像素')
+}
+choose(brush);load(0)
+new ResizeObserver(draw).observe(art)
+</script>
+</html>
