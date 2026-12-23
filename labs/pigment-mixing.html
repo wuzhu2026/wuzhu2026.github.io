@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蓝加黄，为什么在电脑里变灰？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--jade:#78e3c3;--gold:#f4c879;--muted:#a8b4bf;--line:#303841}
+body{background:#0f1216;color:#f5f6f8;font:15px/1.55 system-ui,sans-serif;margin:0}
+main{max-width:1120px;width:92%;margin:32px auto 56px}
+header,.row,nav,button,.tools,.legend,.name{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{font:600 12px monospace;letter-spacing:2px;color:var(--jade)}
+.logo{display:inline-block;vertical-align:middle;width:28px;height:17px;transform:skew(-22deg);background:linear-gradient(90deg,#548bff 27%,transparent 27% 36%,var(--jade) 36% 63%,transparent 63% 72%,#ffd35a 72%);margin:0 13px 0 4px}
+small,header span:last-child,p,.legend{color:var(--muted)}
+h1{font-size:clamp(30px,3.4vw,46px);letter-spacing:-.04em;margin:12px 0 2px;line-height:1.3}
+p{margin:6px 0 20px}
+button{font:inherit;font-size:14px;justify-content:center;cursor:pointer;border-radius:9px;padding:9px 15px;background:#1b2128;border:1px solid #353e48;color:#e0e6eb}
+button:hover{border-color:#899ba6}
+button[aria-pressed=true],.primary{background:#18332e;border-color:#549d8b;color:var(--jade)}
+nav button{flex:1}
+i{display:inline-block;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #ffffff38;flex:none}
+nav i+i{margin-left:-14px}
+.ratio{display:grid;grid-template-columns:1fr 5fr 1fr;align-items:center;gap:18px;margin:13px 0}
+.name{white-space:nowrap;font-size:14px}
+.name:last-child{justify-content:end}
+b,code,output{font-family:ui-monospace,Menlo,monospace}
+input{min-width:0;width:100%;margin:0;height:36px;appearance:none;cursor:ew-resize;background:linear-gradient(90deg,var(--a),var(--b)) center/100% 6px no-repeat}
+input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border:4px solid white;border-radius:50%;background:#171c22;box-shadow:0 1px 6px #0009}
+input::-moz-range-thumb{height:14px;width:14px;border:4px solid white;border-radius:50%;background:#171c22}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,section{background:#171c22;border:1px solid #2b333c;border-radius:16px;padding:17px;min-width:0}
+article{--accent:var(--gold)}
+article+article{--accent:var(--jade)}
+h2{margin:0;font-size:18px;font-weight:650}
+h2 b{color:var(--accent,var(--jade));font-size:14px;margin-right:10px}
+output{font-size:13px;color:var(--accent)}
+.sample{display:flex;align-items:center;gap:14px;margin:13px 0}
+.chip{height:52px;width:76px;border-radius:8px;box-shadow:inset 0 0 0 1px #ffffff24}
+code{display:block;font-size:19px;font-weight:600}
+small{font-size:13px}
+.track{height:14px;border-radius:5px;position:relative;margin:0 0 16px}
+.track:after{content:'';position:absolute;left:var(--pos);top:50%;transform:translate(-50%,-50%);height:19px;width:5px;border:2px solid white;box-shadow:0 0 3px #000;border-radius:4px}
+canvas{display:block;width:100%}
+.paper{background:#f4f1ea;border-radius:9px;touch-action:none;cursor:crosshair;aspect-ratio:2.25}
+.tools{margin:14px 0 22px;flex-wrap:wrap}
+.tools span{display:flex;gap:8px;align-items:center;margin-right:auto;font-size:14px}
+.tools button{padding:7px 14px}
+svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.legend{font-size:13px;gap:16px}
+.legend span:before{content:'';display:inline-block;width:18px;vertical-align:middle;margin-right:6px;border-top:2px dashed var(--ink)}
+.legend span:last-child:before{border-top:3px solid var(--jade)}
+#plot{height:205px;margin-top:14px}
+section p{margin:12px 0 0}
+strong{color:var(--jade)}
+details{margin:18px 4px;color:var(--muted);font-size:14px}
+summary{cursor:pointer}
+@media(max-width:800px){
+ main{margin-top:20px}.ratio{gap:10px;grid-template-columns:auto 1fr auto}
+ nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ button{padding:8px 3px;font-size:13px}
+ .grid{gap:9px}article{padding:10px}article .row{display:block}
+ h2{font-size:15px}h2 b{font-size:12px;margin-right:5px}
+ .tools span{width:100%}.tools button{flex:auto;padding:8px 3px;gap:5px}
+ section .row{align-items:start;flex-direction:column}
+ .sample{gap:6px}.chip{width:36px;height:44px}code{font-size:16px}small{font-size:11px}
+}
+.mob{display:none}
+@media(max-width:540px){
+ .mob{display:inline}
+ h1{font-size:clamp(26px,7.2vw,34px);margin:16px 0 7px}header{font-size:10px;letter-spacing:1px}
+ p{font-size:14px;margin-bottom:14px}
+ .name{gap:4px;font-size:12px}.name i{width:11px;height:11px}
+ .ratio{margin:7px 0}
+ article{padding:8px;border-radius:11px}article h2{font-size:clamp(12px,3.6vw,16px)}article h2 b{display:none}
+ output{font-size:11px}.sample{display:block;margin:6px 0 10px}.chip{width:100%;height:36px;margin-bottom:5px}
+ .paper{aspect-ratio:1/1.12}.track{height:10px;margin-bottom:12px}.track:after{height:13px}
+ .tools{gap:7px;margin:10px 0 16px}.tools span{font-size:13px}
+ section{padding:13px}.legend{gap:10px;font-size:12px}#plot{height:174px}
+}
+</style>
+<main>
+<header><span><em class="logo"></em>无住 · 光学实验室</span><span>400 — 700 nm</span></header>
+<h1>蓝加黄，<br class="mob">为什么在电脑里变灰？</h1>
+<p>电脑把两组色值取平均，颜料却会各自吸走一部分光。拖动比例，看看两种混法差多远。</p>
+<nav aria-label="颜料组合"></nav>
+<div class="ratio">
+<div class="name"></div><input type="range" min="0" max="100" value="50" aria-label="颜料 B 占比"><div class="name"></div>
+</div>
+<div class="grid"></div>
+<div class="tools">
+<span id="brush"></span>
+<button class="primary" id="cross"><svg viewBox="0 0 24 24"><path d="m4 4 16 16M4 20 20 4M4 14v6h6M14 20h6v-6"/></svg>一键交叉涂抹</button>
+<button id="swap"><svg viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>交换笔色</button>
+<button id="clear"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>清空</button>
+</div>
+<section>
+<div class="row"><h2><b>λ</b>反射率与波长（nm）</h2><div class="legend"></div></div>
+<canvas id="plot" aria-label="三条反射率曲线，横轴为波长，纵轴为反射率"></canvas>
+<p id="explain"></p>
+</section>
+<details><summary>这两种混色是怎么算的？</summary>
+<p>左边按比例平均 sRGB 的三个通道值。右边把模拟反射谱每隔 10 nm 取一个点，假设两种厚涂颜料的散射系数相同，按比例平均吸收与散射之比，再还原成反射率。用 D65 日光和 CIE 1931 2° 配色函数换算成 XYZ，再转为屏幕颜色（γ 2.2，超出色域的通道截到边界）。</p>
+<p>这里的色谱为教学模拟，未经实物测量。同一屏幕颜色可能对应多种反射谱。饱和度采用 HSV，表示颜色离灰色有多远。滑杆控制两笔重叠处的配比，纸面纹理只影响显示。</p></details>
+</main>
+<script>
+'use strict'
+// 400–700 nm, 10 nm steps. CIE 1931 2° x̄, ȳ, z̄ and relative D65 power.
+const bands=Array.from({length:31},(_,i)=>400+i*10)
+const weights=[
+[.0143,.0435,.1344,.2839,.3483,.3362,.2908,.1954,.0956,.032,.0049,.0093,.0633,.1655,.2904,.4334,.5945,.7621,.9163,1.0263,1.0622,1.0026,.8544,.6424,.4479,.2835,.1649,.0874,.0468,.0227,.0114],
+[.0004,.0012,.004,.0116,.023,.038,.06,.091,.139,.208,.323,.503,.71,.862,.954,.995,.995,.952,.87,.757,.631,.503,.381,.265,.175,.107,.061,.032,.017,.0082,.0041],
+[.0679,.2074,.6456,1.3856,1.7471,1.7721,1.6692,1.2876,.813,.4652,.272,.1582,.0782,.0422,.0203,.00875,.0039,.0021,.00165,.0011,.0008,.00034,.00019,.00005,.00002,0,0,0,0,0,0],
+]
+const light=[82.75,91.49,93.43,86.68,104.87,117.01,117.81,114.86,115.92,108.81,109.35,107.8,104.79,107.69,104.41,104.05,100,96.33,95.79,88.69,90.01,89.6,87.7,83.29,83.7,80.03,80.21,82.28,78.28,69.72,71.61]
+const xyz=weights.map((row,k)=>{
+ const w=row.map((v,i)=>v*light[i]), sum=w.reduce((a,b)=>a+b)
+ return w.map(v=>v*[.95047,1,1.08883][k]/sum)
+})
+function rgb(r){
+ const [x,y,z]=xyz.map(w=>w.reduce((s,v,i)=>s+v*r[i],0))
+ return [3.2406*x-1.5372*y-.4986*z,-.9689*x+1.8758*y+.0415*z,.0557*x-.204*y+1.057*z].map(v=>255*Math.pow(Math.min(1,Math.max(0,v)),1/2.2))
+}
+const ks=r=>r.map(v=>(1-v)**2/(2*v))
+function mix(a,b,t){
+ return a.map((v,i)=>{
+  const k=(1-t)*v+t*b[i]
+  return 1+k-Math.sqrt(k*k+2*k)
+ })
+}
+const rise=(w,c,s)=>1/(1+Math.exp((c-w)/s))
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
+const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase()
+const dot=c=>'<i style="--c:'+hex(c)+'"></i>'
+// Analytic reflectances, calibrated at the endpoints only.
+const pairs=[
+ [['钴蓝',w=>.008+.84*rise(w,422,8)*(1-rise(w,490,17))+.16*rise(w,648,14)],
+ ['柠檬黄',w=>.01+.9*rise(w,510,12)]],
+ [['品红',w=>.022+.42*(1-rise(w,484,9))+.7*rise(w,595,9)],
+ ['青',w=>.018+.67*(1-rise(w,551,15))]],
+ [['朱红',w=>.024+.79*rise(w,595,8)],
+ ['群青',w=>.012+.52*(1-rise(w,477,9))+.07*rise(w,635,14)]],
+ [['钛白',()=>.936],['炭黑',()=>.009]]
+].map(pair=>pair.map(([name,f])=>{
+ const r=bands.map(f)
+ return {name,r,k:ks(r),c:rgb(r).map(Math.round)}
+}))
+let pair,pen,index,colors,spectrum
+const slider=$('input')
+for(const title of ['sRGB 平均','Kubelka–Munk 颜料']){
+ $('.grid').insertAdjacentHTML('beforeend','<article><div class="row"><h2><b>'+($('article')?'02':'01')+'</b>'+title+'</h2><output></output></div><div class="sample"><div class="chip"></div><div><code></code><small></small></div></div><div class="track"></div><canvas class="paper" aria-label="'+title+' 同步画纸"></canvas></article>')
+}
+const papers=all('.paper')
+function blend(t){
+ const [a,b]=pair
+ return [a.c.map((v,i)=>Math.round((v*(100-t)+b.c[i]*t)/100)),rgb(mix(a.k,b.k,t/100)).map(Math.round)]
+}
+function refresh(){
+ const t=+slider.value
+ colors=blend(t)
+ spectrum=mix(pair[0].k,pair[1].k,t/100)
+ document.documentElement.style.setProperty('--pos',t+'%')
+ pair.forEach(({name,c},i)=>{
+  all('.name')[i].innerHTML=dot(c)+name+' <b>'+(i?t:100-t)+'%</b>'
+  const v=colors[i],max=Math.max(...v)
+  all('.chip')[i].style.background=hex(v)
+  all('code')[i].textContent=hex(v)
+  all('small')[i].textContent='RGB('+v.join(', ')+')'
+  all('output')[i].textContent='饱和度 '+Math.round(100*(max-Math.min(...v))/(max||1))+'%'
+ })
+ render();plot()
+}
+function select(i){
+ index=i;pair=pairs[i];pen=0;slider.value=50
+ all('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ const ramp=Array.from({length:101},(_,j)=>blend(j))
+ pair.forEach(({c},j)=>{
+  document.documentElement.style.setProperty(j?'--b':'--a',hex(c))
+  all('.track')[j].style.background='linear-gradient(90deg,'+ramp.map(v=>hex(v[j])).join(',')+')'
+ })
+ $('.legend').innerHTML=pair.map(({name},j)=>'<span style="--ink:'+inks[j]+'">'+name+'</span>').join('')+'<span>混合反射率</span>'
+ updatePen();refresh()
+}
+function updatePen(){
+ const p=pair[pen]
+ $('#brush').innerHTML=dot(p.c)+'当前用'+p.name+' · 在任一张纸上拖动画笔'
+}
+function plot(){
+ const canvas=$('#plot'),w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio
+ canvas.width=w*d;canvas.height=h*d
+ const ctx=canvas.getContext('2d'),x=v=>42+(w-60)*(v-400)/300,y=v=>h-36-(h-56)*v
+ ctx.scale(d,d);ctx.font='11px monospace';ctx.textAlign='right'
+ ctx.fillStyle='#78e3c312';ctx.fillRect(x(500),10,x(565)-x(500),y(0)-10)
+ for(let n=0;n<=100;n+=25){
+  ctx.fillStyle='#a8b4bf';ctx.fillText(n+'%',35,y(n/100)+4)
+  ctx.fillStyle='#343c44';ctx.fillRect(42,y(n/100),w-60,1)
+ }
+ ctx.textAlign='center';ctx.fillStyle='#88e4c8';ctx.fillText('绿光',x(532),14)
+ let grad=ctx.createLinearGradient(42,0,w-18,0)
+ ;['#6735bf','#505cff','#29d3c8','#71d650','#ffc143','#fa542e','#a42a39'].forEach((c,i)=>grad.addColorStop(i/6,c))
+ ctx.fillStyle=grad;ctx.fillRect(42,h-30,w-60,4)
+ ctx.fillStyle='#a8b4bf'
+ for(let v=400;v<=700;v+=50)ctx.fillText(v,x(v),h-8)
+ ;[pair[0].r,pair[1].r,spectrum].forEach((r,i)=>{
+  ctx.strokeStyle=inks[i];ctx.lineWidth=i===2?3:2;ctx.setLineDash(i===2?[]:[6,4]);ctx.beginPath()
+  r.forEach((v,j)=>ctx.lineTo(x(bands[j]),y(v)));ctx.stroke()
+ })
+ $('#explain').innerHTML=index===0&&slider.value==50?
+ '蓝颜料吸走了大部分红光，黄颜料吸走了大部分蓝光。两者叠在一起，<strong>主要剩下绿光（500–565 nm）能反射回来</strong>，眼睛就看到了绿。':
+ '曲线越高，反射回来的光越多。'+(index===3?'炭黑几乎什么光都吸收，掺一点就能让钛白明显变暗。':'看青绿色实线，哪段波长反射得多，就对混合色影响更大。')
+}
+// Two pigment masks share normalized paths. Only pixels with both pigments use the mixture.
+const W=840,H=400,N=W*H
+const masks=[0,1].map(()=>{
+ const c=document.createElement('canvas');c.width=W;c.height=H
+ return c.getContext('2d',{willReadFrequently:true})
+})
+const buffers=papers.map(c=>{c.width=W;c.height=H;return c.getContext('2d').createImageData(W,H)})
+let seed=73
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+const paperRGB=[244,241,234]
+const grain=Uint8Array.from({length:N},()=>random()*10)
+let layers
+function resetPaper(strokes=[]){
+ masks.forEach(c=>c.clearRect(0,0,W,H))
+ seed=97
+ for(const {ink,pts} of strokes){
+  const ctx=masks[ink],radius=83
+  ctx.lineCap='round';ctx.lineJoin='round'
+  for(let j=0;j<radius*4;j++){
+   const offset=random()*2-1,edge=Math.abs(offset)
+   const dx=(random()-.5)*radius*.52+offset*(ink?-30:30)
+   const dy=offset*radius
+   ctx.globalAlpha=(.4+.59*random())*(edge>.88?.35:1)
+   ctx.lineWidth=1+random()*(edge>.9?1:5)
+   ctx.beginPath()
+   pts.forEach(([x,y],k)=>{
+    const px=x*W+dx,py=y*H+dy+(random()-.5)*2
+    if(!k){ctx.moveTo(px,py);ctx.lineTo(px+.1,py)}
+    else ctx.lineTo(px,py)
+   })
+   ctx.stroke()
+  }
+ }
+ readPaint()
+}
+function readPaint(){
+ layers=masks.map(ctx=>ctx.getImageData(0,0,W,H).data)
+ render()
+}
+function render(){
+ if(!layers)return
+ const [a,b]=layers,ca=pair[0].c,cb=pair[1].c
+ for(let n=0,k=0;n<N;n++,k+=4){
+  const u=a[k+3]/255,v=b[k+3]/255
+  for(let j=0;j<2;j++){
+   const data=buffers[j].data
+   for(let q=0;q<3;q++){
+    const paper=paperRGB[q]
+    data[k+q]=paper*(1-u)*(1-v)+ca[q]*u*(1-v)+cb[q]*v*(1-u)+colors[j][q]*u*v+(grain[n]-4.5)*(.3+u+v)
+   }
+   data[k+3]=255
+  }
+ }
+ papers.forEach((c,j)=>c.getContext('2d').putImageData(buffers[j],0,0))
+}
+function demo(){
+ resetPaper([0,1].map(ink=>({ink,pts:Array.from({length:48},(_,j)=>{
+  const t=j/47
+  return [.14+.72*t,.5+(ink?1:-1)*(.53*(t-.5)-.043*Math.sin(t*Math.PI*2-.6))-.055*Math.sin(Math.PI*t)]
+ })})))
+}
+let active=null,frame
+for(const canvas of papers){
+ function add(e){
+  const r=canvas.getBoundingClientRect()
+  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height
+  const ctx=masks[active.ink]
+  ctx.globalAlpha=1
+  ctx.lineWidth=64
+  ctx.lineCap='round'
+  ctx.beginPath()
+  ctx.moveTo(active.x??x+.1,active.y??y)
+  ctx.lineTo(x,y)
+  ctx.stroke()
+  active.x=x;active.y=y
+  cancelAnimationFrame(frame);frame=requestAnimationFrame(readPaint)
+ }
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  canvas.setPointerCapture(e.pointerId)
+  active={ink:pen};add(e)
+ }
+ canvas.onpointermove=e=>{if(active&&canvas.hasPointerCapture(e.pointerId))add(e)}
+ canvas.onlostpointercapture=()=>active=null
+}
+const inks=['#94afff','#f4c879','#78e3c3']
+pairs.forEach((p,i)=>{
+ const btn=document.createElement('button')
+ btn.innerHTML=p.map(a=>dot(a.c)).join('')+p.map(a=>a.name).join(' × ')
+ btn.onclick=()=>select(i);$('nav').append(btn)
+})
+slider.oninput=refresh
+$('#swap').onclick=()=>{pen=1-pen;updatePen()}
+$('#clear').onclick=()=>resetPaper()
+$('#cross').onclick=demo
+window.onresize=plot
+select(0);demo()
+</script>
+</html>
