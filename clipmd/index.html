@@ -58,16 +58,17 @@
     .nav-links a { color: var(--muted); }
     .nav-links a:hover { color: var(--text); text-decoration: none; }
     .badge-pill {
-      display: inline-flex; align-items: center; gap: 6px;
+      display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px;
+      max-width: 100%; text-align: center;
       padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
       background: var(--green-soft); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.25);
     }
 
     /* Hero */
-    .hero { padding: 58px 0 36px; text-align: center; }
+    .hero { padding: 38px 0 28px; text-align: center; }
     .hero h1 {
-      margin: 18px auto 16px; max-width: 780px;
-      font-size: clamp(32px, 5vw, 52px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 800;
+      margin: 16px auto 12px; max-width: 780px;
+      font-size: clamp(30px, 5vw, 48px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 800;
     }
     .hero h1 span {
       background: linear-gradient(90deg, #38bdf8, #34d399);
@@ -82,27 +83,40 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
     }
     .status { font-size: 14px; color: var(--muted); }
+    #demo { scroll-margin-top: 78px; }
+    #demo h2 { font-size: 24px; margin: 0 0 16px; }
+    #demo small { color: var(--muted); font-size: 15px; font-weight: 400; }
     .example {
-      display: grid; grid-template-columns: 1fr 1fr; position: relative;
+      display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
       background: var(--bg-elev); border: 1px solid var(--border);
       border-radius: 16px; overflow: hidden;
     }
-    .pane { padding: 24px 36px; }
-    .pane h2 {
-      margin: 0 0 14px; font-size: 12px; letter-spacing: .1em;
-      text-transform: uppercase; color: var(--accent);
+    .pane { padding: 24px; min-width: 0; }
+    .bar { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; min-height: 36px; }
+    #demo button {
+      cursor: pointer; font: 600 13px var(--sans); border: 0; border-radius: 7px;
+      background: var(--accent); color: var(--bg); padding: 10px 13px;
     }
+    #demo button:hover { filter: brightness(1.14); }
+    #demo button[aria-pressed] { color: var(--muted); background: transparent; }
+    #demo button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+    #sample { font-size: 15px; line-height: 1.7; }
+    #sample ol, #sample ul { padding-left: 23px; }
+    #sample li::marker, #sample code { color: var(--accent); }
+    #sample pre, #markdown, #paste {
+      background: var(--bg); border: 1px solid var(--border); padding: 14px;
+      border-radius: 9px; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    #sample pre code { color: var(--text); }
+    #sample table { width: 100%; border-collapse: collapse; text-align: left; margin: 14px 0; }
+    #sample :is(th,td) { border: 1px solid var(--border); padding: 4px 12px; }
+    #sample th { background: var(--bg-card); }
+    #paste { width: 100%; height: 310px; color: inherit; font: 14px/1.6 var(--mono); }
+    #demo p { font-size: 13px; margin: 12px 0; }
     .result { background: var(--bg-card); border-left: 1px solid var(--border); }
-    .result h2, .syntax { color: var(--green); }
-    .arrow {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      display: grid; place-items: center; width: 36px; height: 36px;
-      background: var(--bg); border: 1px solid var(--border);
-      border-radius: 50%; color: var(--accent); font-size: 20px;
-    }
-    .source { line-height: 1.85; }
-    .context { color: var(--muted); }
-    mark { background: #164364; color: var(--text); padding: 3px 4px; }
+    .result .bar { justify-content: space-between; color: var(--green); font-size: 14px; }
+    #demo #copy { background: var(--green-soft); color: var(--green); }
+    #markdown { line-height: 1.55; min-height: 160px; max-height: 520px; overflow: auto; }
     pre, code { font: 14px/1.75 var(--mono); margin: 0; }
     .features {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px;
@@ -114,25 +128,29 @@
     .permissions h2 { margin: 0; font-size: 21px; }
     .permissions code { color: var(--accent); }
     @media (max-width: 700px) {
-      .container { padding: 0 16px; }
+      html, body { max-width: 100%; overflow-x: clip; }
+      .container { width: 100%; max-width: 100%; padding: 0 16px; }
       .nav { height: 56px; }
-      .nav-links { gap: 12px; font-size: 13px; }
-      .hero { padding: 32px 0 24px; }
-      .hero p.lead { font-size: 16px; }
-      .example, .features { grid-template-columns: 1fr; }
+      .nav-links { gap: 12px; font-size: 13px; white-space: nowrap; }
+      .hero { padding: 28px 0 22px; }
+      .hero h1 { font-size: clamp(28px, 8vw, 38px); }
+      .hero p.lead { font-size: 15px; }
+      .badge-pill { font-size: 11px; }
+      .example, .features { grid-template-columns: minmax(0, 1fr); }
       .features { gap: 20px; }
-      .pane { padding: 20px 22px; }
-      .result { position: relative; border: 0; border-top: 1px solid var(--border); padding-top: 26px; }
-      .arrow { top: 0; transform: translate(-50%, -50%) rotate(90deg); }
+      .pane { padding: 16px; min-width: 0; max-width: 100%; overflow-x: auto; }
+      .result { position: relative; border: 0; border-top: 1px solid var(--border); padding-top: 22px; }
+      #demo h2 { font-size: 21px; }
+      #sample, #markdown { max-width: 100%; overflow-wrap: anywhere; }
+      #sample pre, #markdown { overflow-x: auto; font-size: 13px; }
       .hero h1 span { display: block; }
-      .hero strong { white-space: nowrap; }
     }
   </style>
 </head>
 <body>
   <header>
     <div class="container nav">
-      <a class="brand" href="./index.html"><img src="../clipmd/icon-128.png" alt="" width="32" height="32">ClipMD</a>
+      <a class="brand" href="./index.html"><img src="./icon-128.png" alt="" width="32" height="32">ClipMD</a>
       <nav class="nav-links">
         <a href="#permissions">Permissions</a>
         <a href="./privacy.html">Privacy Policy</a>
@@ -146,26 +164,43 @@
       <p class="lead">Select part of a web page or an AI answer. Click ClipMD to preview it, then choose <strong>Copy Markdown</strong> to paste it into your notes.</p>
       <div class="status">Preparing submissions to Microsoft Edge Add-ons and Firefox AMO.</div>
     </section>
-    <section class="example" aria-label="Example conversion">
-      <div class="pane source">
-        <h2>Selection on the page</h2>
-        <div class="context">2. Install the dependencies.</div>
-        <div><mark>3. <strong>Start</strong> the server.</mark></div>
-        <div><mark>4. Run the tests.</mark></div>
-        <div><mark><code>npm test</code></mark></div>
-        <div class="context"><code>npm run coverage</code></div>
-      </div>
-      <div class="pane result">
-        <span class="arrow" aria-hidden="true">→</span>
-        <h2>Markdown preview</h2>
-        <pre><span class="syntax">3.</span> <span class="syntax">**</span>Start<span class="syntax">**</span> the server.
-<span class="syntax">4.</span> Run the tests.
+    <section id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Try it live <small>(no install needed)</small></h2>
+      <div class="example">
+        <div class="pane">
+          <div class="bar">
+            <button id="example-tab" aria-pressed="true">AI answer</button>
+            <button id="paste-tab" aria-pressed="false">Paste HTML / rich text</button>
+          </div>
+          <article id="sample">
+            <h3>Find the median response time</h3>
+            <ol start="3">
+              <li><strong>Clean</strong> the samples in <code>times</code>.
+                <ul><li>Drop missing values.</li><li>Keep all times in milliseconds.</li></ul>
+              </li>
+              <li>Use <a href="https://docs.python.org/3/library/statistics.html#statistics.median">statistics.median</a> to limit the effect of outliers.</li>
+            </ol>
+            <pre><code class="language-python">from statistics import median
 
-<span class="syntax">```bash</span>
-npm test
-<span class="syntax">```</span></pre>
+times = [18, 22, 95]
+print(median(times))</code></pre>
+            <table>
+              <tr><th>Metric</th><th>Result</th></tr>
+              <tr><td>Median</td><td>22 ms</td></tr>
+            </table>
+          </article>
+          <textarea hidden id="paste" aria-label="Paste HTML or rich text" placeholder="Paste formatted text or type HTML here…" spellcheck="false"></textarea>
+          <p id="hint">Select any part of the answer, or convert it all.</p>
+          <button id="convert">Convert selection</button>
+        </div>
+        <div class="pane result">
+          <div class="bar"><strong>Markdown</strong><button id="copy" aria-live="polite">Copy Markdown</button></div>
+          <pre id="markdown" tabindex="0" aria-label="Markdown output"></pre>
+        </div>
       </div>
     </section>
+    <script src="./demo-converter.js"></script>
+    <script src="./demo.js"></script>
     <div class="features">
       <section>
         <h3>Keep the original numbering</h3>
