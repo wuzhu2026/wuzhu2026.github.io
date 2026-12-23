@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — ClipMD</title>
+  <meta name="description" content="ClipMD collects no user data and makes no remote requests. Learn when it reads your selection and writes to your clipboard.">
+  <link rel="icon" href="./icon-128.png">
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #151e2b;
+      --border: #233044;
+      --text: #e6edf5;
+      --muted: #93a4bc;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text);
+      line-height: 1.7; -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 48px 24px 72px; }
+    .back { display: inline-block; margin-bottom: 24px; font-size: 14px; color: var(--muted); }
+    h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: -0.02em; }
+    .meta { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+    .summary {
+      background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.3);
+      border-radius: 12px; padding: 18px 20px; margin-bottom: 32px;
+    }
+    .summary strong { color: var(--green); }
+    h2 { margin: 32px 0 10px; font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    p, li { color: #cbd5e1; }
+    code {
+      font-family: var(--mono); font-size: 13px; background: var(--card);
+      padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--text);
+    }
+    footer {
+      margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="back" href="./index.html">&larr; Back to ClipMD</a>
+    <h1>ClipMD Privacy Policy</h1>
+    <div class="meta">ClipMD browser extension · Manifest V3</div>
+    <div class="summary">
+      ClipMD collects <strong>no user data</strong> and makes <strong>no remote requests</strong>.
+      It has no analytics, tracking, or persistent storage.
+    </div>
+    <h2>When you open ClipMD</h2>
+    <p>Only when you click ClipMD to open the popup does it use <code>activeTab</code> and
+      <code>scripting</code> to read the current page’s DOM selection in the main frame.
+      It uses nearby formatting and the document’s base URL to format the selection and resolve links.
+      Conversion to Markdown and preview take place locally in your browser.</p>
+    <h2>When you copy or close the popup</h2>
+    <p>ClipMD uses <code>clipboardWrite</code> only when you choose <strong>Copy Markdown</strong>
+      or <strong>Copy as plain text</strong>. It never reads your clipboard.
+      Closing the popup discards the preview. Copied text stays on your system clipboard
+      according to your device settings.</p>
+    <footer>ClipMD · Published by Wuzhu</footer>
+  </main>
+</body>
+</html>

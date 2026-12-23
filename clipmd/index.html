@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClipMD — Copy selected text as Markdown</title>
+  <meta name="description" content="Select part of a web page or AI response, preview it locally, and copy it as Markdown with list numbers, code fences, links and simple tables.">
+  <link rel="icon" href="./icon-128.png">
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --bg-elev: #111822;
+      --bg-card: #151e2b;
+      --border: #233044;
+      --text: #e6edf5;
+      --muted: #8ea0b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.09), transparent 60%),
+                  radial-gradient(900px 500px at 85% 0%, rgba(52, 211, 153, 0.06), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 15, 20, 0.82);
+      border-bottom: 1px solid rgba(35, 48, 68, 0.7);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 18px; color: var(--text); letter-spacing: -0.02em;
+    }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 14px; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .badge-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--green-soft); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    /* Hero */
+    .hero { padding: 58px 0 36px; text-align: center; }
+    .hero h1 {
+      margin: 18px auto 16px; max-width: 780px;
+      font-size: clamp(32px, 5vw, 52px); line-height: 1.12; letter-spacing: -0.03em; font-weight: 800;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead {
+      margin: 0 auto 16px; max-width: 600px; font-size: 18px; color: var(--muted);
+    }
+    footer {
+      margin-top: 48px; padding: 28px 0 44px; border-top: 1px solid var(--border);
+      font-size: 13px; color: var(--muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+    .status { font-size: 14px; color: var(--muted); }
+    .example {
+      display: grid; grid-template-columns: 1fr 1fr; position: relative;
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+    }
+    .pane { padding: 24px 36px; }
+    .pane h2 {
+      margin: 0 0 14px; font-size: 12px; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--accent);
+    }
+    .result { background: var(--bg-card); border-left: 1px solid var(--border); }
+    .result h2, .syntax { color: var(--green); }
+    .arrow {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      display: grid; place-items: center; width: 36px; height: 36px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 50%; color: var(--accent); font-size: 20px;
+    }
+    .source { line-height: 1.85; }
+    .context { color: var(--muted); }
+    mark { background: #164364; color: var(--text); padding: 3px 4px; }
+    pre, code { font: 14px/1.75 var(--mono); margin: 0; }
+    .features {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px;
+      padding: 36px 0; border-bottom: 1px solid var(--border);
+    }
+    h3 { font-size: 18px; margin: 0; }
+    p { color: var(--muted); font-size: 15px; margin: 6px 0 0; }
+    .permissions { padding-top: 28px; scroll-margin-top: 70px; }
+    .permissions h2 { margin: 0; font-size: 21px; }
+    .permissions code { color: var(--accent); }
+    @media (max-width: 700px) {
+      .container { padding: 0 16px; }
+      .nav { height: 56px; }
+      .nav-links { gap: 12px; font-size: 13px; }
+      .hero { padding: 32px 0 24px; }
+      .hero p.lead { font-size: 16px; }
+      .example, .features { grid-template-columns: 1fr; }
+      .features { gap: 20px; }
+      .pane { padding: 20px 22px; }
+      .result { position: relative; border: 0; border-top: 1px solid var(--border); padding-top: 26px; }
+      .arrow { top: 0; transform: translate(-50%, -50%) rotate(90deg); }
+      .hero h1 span { display: block; }
+      .hero strong { white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="./index.html"><img src="../clipmd/icon-128.png" alt="" width="32" height="32">ClipMD</a>
+      <nav class="nav-links">
+        <a href="#permissions">Permissions</a>
+        <a href="./privacy.html">Privacy Policy</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <section class="hero">
+      <span class="badge-pill">Manifest V3 · Works offline · Zero runtime dependencies</span>
+      <h1>Copy your selection <span>as Markdown</span></h1>
+      <p class="lead">Select part of a web page or an AI answer. Click ClipMD to preview it, then choose <strong>Copy Markdown</strong> to paste it into your notes.</p>
+      <div class="status">Preparing submissions to Microsoft Edge Add-ons and Firefox AMO.</div>
+    </section>
+    <section class="example" aria-label="Example conversion">
+      <div class="pane source">
+        <h2>Selection on the page</h2>
+        <div class="context">2. Install the dependencies.</div>
+        <div><mark>3. <strong>Start</strong> the server.</mark></div>
+        <div><mark>4. Run the tests.</mark></div>
+        <div><mark><code>npm test</code></mark></div>
+        <div class="context"><code>npm run coverage</code></div>
+      </div>
+      <div class="pane result">
+        <span class="arrow" aria-hidden="true">→</span>
+        <h2>Markdown preview</h2>
+        <pre><span class="syntax">3.</span> <span class="syntax">**</span>Start<span class="syntax">**</span> the server.
+<span class="syntax">4.</span> Run the tests.
+
+<span class="syntax">```bash</span>
+npm test
+<span class="syntax">```</span></pre>
+      </div>
+    </section>
+    <div class="features">
+      <section>
+        <h3>Keep the original numbering</h3>
+        <p>Start halfway through a numbered list and keep the item numbers. ClipMD filters out hidden page elements.</p>
+      </section>
+      <section>
+        <h3>Copy a few lines of code</h3>
+        <p>Select just the lines you need. ClipMD wraps them in a code fence and keeps the language when the page specifies it.</p>
+      </section>
+      <section>
+        <h3>Bring tables and links along</h3>
+        <p>ClipMD resolves relative links and converts simple tables to Markdown, using the first row as the header.</p>
+      </section>
+    </div>
+    <section class="permissions" id="permissions">
+      <h2>Local processing with three permissions</h2>
+      <p>When you click ClipMD, <code>activeTab</code> grants temporary access to the current tab and <code>scripting</code> reads your selection in the main frame. Conversion and preview run in your browser with no data collection or remote requests.</p>
+      <p>ClipMD uses <code>clipboardWrite</code> only when you choose <strong>Copy Markdown</strong> or <strong>Copy as plain text</strong>. It never reads your clipboard.</p>
+      <p>Reopen ClipMD after changing your selection. Selections inside frames and on browser-restricted pages are unsupported.</p>
+    </section>
+    <footer><span>ClipMD · Wuzhu</span><a href="./privacy.html">Privacy Policy</a></footer>
+  </main>
+</body>
+</html>
