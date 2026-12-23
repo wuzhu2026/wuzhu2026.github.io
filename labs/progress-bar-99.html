@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么进度条永远卡在 99%？ · 无住实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{--mint:#5de4c7;--gold:#f0b35a;--red:#f07178;--dim:#aab5bf;--line:#39424c;color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse at 50% 46%,#1b272f,transparent 70%),#0f1216;color:#fff9eb;text-align:center;font:15px/1.5 -apple-system,"PingFang SC",sans-serif;min-height:100svh}
+main{width:min(860px,92%);margin:auto;padding:clamp(30px,6vh,72px) 0 24px}
+h1{font-size:clamp(22px,5.95vw,44px);letter-spacing:-.035em;margin:0}
+em{font-style:normal;color:var(--gold)}
+p{margin:9px auto 26px;color:#bbc5ce;text-wrap:balance}
+button{font:inherit;font-weight:600;border:1px solid #47515e;color:inherit;cursor:pointer;touch-action:manipulation;background:linear-gradient(#2b333e,#202730);border-radius:10px;box-shadow:0 3px #090c10;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 21px;transition:.16s}
+button:hover{filter:brightness(1.18)}
+button:active{transform:translateY(2px)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+nav{display:inline-flex;border:1px solid var(--line);border-radius:32px;background:#0b0f13;padding:4px}
+nav button{border:none;box-shadow:none;border-radius:28px;color:var(--dim);background:none;height:40px;padding:0 26px}
+nav [aria-pressed=true]{color:#211a10;background:var(--gold)}
+article{margin:24px auto;background:linear-gradient(150deg,#1c232c,#151a22);border:1px solid #404956;border-radius:20px;box-shadow:0 22px 50px #0004,inset 0 1px #ffffff0c;padding:25px 34px 28px}
+.row,footer,.controls,.split,.line{display:flex;align-items:center;justify-content:space-between}
+#number{font:bold 76px/1.08 ui-monospace,monospace;letter-spacing:-.08em}
+#number span{font-size:.58em;letter-spacing:0;margin-left:6px}
+#status{color:var(--gold);font-weight:600;display:flex;align-items:center;gap:9px}
+#status:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.4}}
+.track{margin:14px 0 10px;padding:4px;border-radius:10px;background:#090d11;border:1px solid #39414b;box-shadow:inset 0 3px 7px #0009}
+#fill{height:30px;border-radius:6px;background:repeating-linear-gradient(115deg,transparent 0 12px,#ffffff26 12px 20px),linear-gradient(#65eacf,#39bea8);box-shadow:inset 0 1px #c0fff0,0 0 14px #5de4c725}
+.meta,footer{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.stale{color:#88939f;text-decoration:line-through}
+.line{gap:15px;margin:21px 0}
+.line:before,.line:after{content:"";flex:1;height:6px;background:repeating-linear-gradient(90deg,#56616c 0 3px,transparent 3px 7px) top left/100% 45% no-repeat,repeating-linear-gradient(90deg,transparent 0 3px,#56616c 3px 6px,transparent 6px 7px) bottom left/100% 45% no-repeat}
+#zip{height:36px;font-size:14px;border-radius:22px;padding:0 16px;color:var(--mint);background:#183331;border-color:#376b63;box-shadow:none}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+#drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s ease}
+#drawer.open{grid-template-rows:1fr}
+.clip{overflow:hidden}
+.tray{border:1px solid #343e49;border-radius:12px;background:radial-gradient(#45596950 1px,transparent 1px) center/15px 15px,#0e141a;box-shadow:inset 0 3px 8px #0005;padding:18px 21px;margin-bottom:23px;position:relative}
+.split{gap:24px}
+#counting{width:35%;padding-right:23px;border-right:1px dashed #45515e}
+.caption{font-size:13px;text-align:left;color:var(--dim);margin-bottom:12px}
+b{color:var(--mint)}
+#jobs{flex:1}
+#boxes,.steps,#weights{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}
+#boxes{grid-template-columns:repeat(6,1fr);gap:5px}
+#boxes svg{width:100%;height:35px;color:#485564}
+#boxes .checked{color:var(--mint)}
+.step{position:relative;color:#8996a4;border:1px solid #333d48;border-radius:10px;padding:9px 0 7px;background:#192028;font-size:13px;overflow:hidden}
+.step svg{display:block;margin:0 auto 6px;width:36px;height:36px;stroke-width:2}
+.active{color:var(--gold);border-color:#9b713d;background:#32291f;box-shadow:inset 0 0 18px #f0b35a10}
+.active svg{animation:work .78s infinite alternate}
+@keyframes work{to{transform:translateY(-3px) rotate(5deg)}}
+.done{color:var(--mint);background:#152c2b;border-color:#31534f}
+.step i{position:absolute;bottom:0;left:0;background:currentColor;height:3px}
+#weights{gap:4px}
+.weight{background:#222c36;padding:14px 0;border-radius:6px;font-size:13px;color:#aebac6}
+.weight strong{display:block;font: bold 23px monospace;margin-top:6px}
+#clock{display:flex;gap:16px;align-items:center;color:var(--gold);font:26px monospace}
+#clock svg{width:46px;height:46px}
+.spring{flex:1;min-width:0;height:64px;stroke-dasharray:4 6;animation:tick 2s linear infinite}
+@keyframes tick{to{stroke-dashoffset:-50}}
+.paper{background:#f4dfb5;color:#553915;transform:rotate(3deg);padding:10px 15px;box-shadow:0 5px 9px #0006;font:600 15px/1.6 monospace}
+#note{position:absolute;z-index:3;right:33%;top:32%;transform:rotate(-6deg);background:#ffc2b8;color:#4a1410;border:1px solid #f07178;font:700 17px "PingFang SC","Kaiti SC",sans-serif;padding:11px 18px;box-shadow:0 10px 24px #000a}
+#theatre{min-height:115px;gap:14px}
+.controls{justify-content:center;gap:13px}
+#urge{background:var(--mint);color:#102e27;border-color:#87f3dc;box-shadow:0 3px #298675;min-width:154px}
+#speed[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+footer{font-size:13px}
+a{color:inherit;text-decoration:none}a:hover{color:var(--mint)}
+[hidden]{display:none!important}
+@media(min-width:721px) and (max-height:850px){
+main{padding-top:30px}p{margin-bottom:20px}article{margin:19px auto;padding-block:20px 24px}
+.line{margin:17px 0}
+}
+@media(max-width:720px){
+p span{display:block}
+main{padding-top:32px}p{font-size:14px;margin:10px auto 21px;max-width:350px}
+nav{width:100%}nav button{flex:1;padding:0;font-size:13px}
+article{padding:19px 14px 21px;margin:17px auto}
+#number{font-size:52px}#status,.meta{font-size:12px}#status{gap:5px}
+#fill{height:23px}.line{margin:16px 0}
+.tray{padding:14px 10px;margin-bottom:17px}
+.split{display:block}#counting{width:auto;padding:0 0 12px;border:0;border-bottom:1px dashed var(--line);margin-bottom:12px}
+#boxes{grid-template-columns:repeat(6,1fr);gap:6px}#boxes svg{height:30px}
+.caption{margin-bottom:8px}.steps{gap:5px}.step{font-size:11px}.step svg{width:30px;height:30px}
+.controls{gap:7px}.controls button{padding:0 4px;font-size:13px;gap:4px;flex:1}#urge{min-width:0}#reset{flex:1.22}
+footer{flex-direction:column;gap:8px;font-size:12px}
+#theatre{flex-direction:column;min-height:198px}.spring{width:100%;flex:auto;height:54px}
+#note{right:12%}.weight{font-size:11px}.weight strong{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<main>
+<h1>为什么进度条永远卡在 <em>99%</em>？</h1>
+<p>前 99% 在数人头，最后 1% 才开始干真活；<span>还有些条，干脆只是怕你把窗口关了。</span></p>
+<nav aria-label="进度条模式"><button>实诚搬砖条</button><button>演戏安慰条</button><button>真·老实条</button></nav>
+<article>
+<div id="meter">
+<div class="row"><div id="number"><strong id="pct"></strong><span>%</span></div><div id="status"></div></div>
+<div class="track" role="progressbar" aria-label="显示进度"><div id="fill"></div></div>
+<div class="row meta"><span id="eta"></span><span id="elapsed"></span></div>
+</div>
+<div class="line"><button id="zip" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24"><path d="M5 3h5v5H5zM8 8l-4 9q-1 4 3 4h4q4 0 3-4l-4-9M8 17h2M15 4h5m-4 5h4m-3 5h3m-2 5h2"/></svg><span>掀开拉链</span></button></div>
+<div id="drawer" aria-hidden="true"><div class="clip"><div class="tray">
+<div class="split" id="factory">
+<div id="counting"><div class="caption"><b>前 99%</b> · 数箱子</div><div id="boxes"></div></div>
+<div id="jobs"><div class="caption"><em>最后 1%</em> · 四道慢工序</div><div class="steps"></div></div>
+</div>
+<div id="theatre" class="row">
+<div id="clock"><svg viewBox="0 0 48 48"><circle cx="24" cy="27" r="17"/><path d="M20 4h8m-4 0v6m13 4 4-4"/><path id="hand" d="M24 27V15"/></svg><span></span></div>
+<svg class="spring" viewBox="0 0 260 60" preserveAspectRatio="none"><path stroke="#aab5bf" d="M0 30H20 Q35 -20 50 30 T80 30T110 30T140 30T170 30T200 30T230 30H260"/></svg>
+<div class="paper">只看时间，不看任务<br>99 × (1 − e<sup>−t/1.6</sup>) %</div>
+<div class="paper" id="note"></div>
+</div>
+<div id="real"><div class="caption"><b>真实工作量</b> · 每段宽度代表它占的份量</div><div id="weights"></div></div>
+</div></div></div>
+<div class="controls">
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重新跑一遍</button>
+<button id="urge"><svg viewBox="0 0 24 24"><path d="M6 11a6 6 0 0 1 12 0l2 6H4zM10 20q2 2 4 0M5 4 2 7m17-3 3 3"/></svg>催一下</button>
+<button id="speed" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9-14 7 7-7 7"/></svg>加速 ×4</button>
+</div>
+</article>
+<footer><a href="../">← 返回实验室</a><span>所有模拟均在浏览器本地运行，零联网、零上传。</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), tabs=[...document.querySelectorAll('nav button')];
+const names=['数箱子','拆包','验货','落盘','等对面回话'];
+const durations=[2.4,3.6,4,5,5], weights=[12,20,15,32,21];
+const total=durations.reduce((a,b)=>a+b);
+const icons=[
+'M5 19l15-7 15 7-15 7z M5 19v14l15 7 15-7V19M20 26v14M5 19l-4-7 15-7 4 7 5-7 14 7-4 7',
+'M14 21v-3c0-4-4-6-4-10a10 8 0 0 1 20 0c0 4-4 6-4 10v3zM10 21h20l6 7v5H4v-5zM7 38h26',
+'M2 37V14L20 3l18 11v23H2M8 37V16h24v21M8 21h24M14 27h12v10H14zM20 27v4',
+'M3 7h34v23H19L9 38v-8H3zM11 18h1m7 0h1m7 0h1'];
+$('.steps').innerHTML=icons.map((d,i)=>`<div class="step"><svg viewBox="-2 -2 44 45"><path d="${d}"/></svg>${names[i+1]}<i></i></div>`).join('');
+$('#boxes').innerHTML='<svg viewBox="0 0 32 34"><path fill="currentColor" opacity=".13" d="M2 9 16 2 30 9v16l-14 7-14-7z"/><path d="M2 9 16 2 30 9v16l-14 7-14-7zM2 9l14 7 14-7M16 16v16M9 5.5l14 7"/></svg>'.repeat(12);
+$('#weights').style.gridTemplateColumns=weights.map(w=>w+'fr').join(' ');
+$('#weights').innerHTML=weights.map((w,i)=>`<div class="weight">${names[i]}<strong>${w}%</strong></div>`).join('');
+let mode=0,t=0,last,rate=1,nudges=0,message='',until=0;
+function start(m){
+ mode=m;t=nudges=until=0;last=performance.now();
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
+ ['#factory','#theatre','#real'].forEach((id,i)=>$(id).hidden=i!==mode);
+ render();
+}
+function render(){
+ let offset=0;
+ const parts=durations.map(d=>{const f=Math.min(1,Math.max(0,(t-offset)/d));offset+=d;return f});
+ const stage=parts.findIndex(f=>f<1),fake=mode===1,finished=!fake&&stage<0;
+ const value=fake?Math.round(99*(1-Math.exp(-t/1.6))):finished?100:mode===0?Math.floor(parts[0]*99):Math.min(99,Math.floor(parts.reduce((s,f,i)=>s+weights[i]*f,0)));
+ $('#pct').textContent=value;
+ $('.track').setAttribute('aria-valuenow',value);
+ $('#fill').style.width=(fake?99*(1-Math.exp(-t/1.6)):value)+'%';
+ const stuck=mode===0&&value===99;
+ $('#eta').className=stuck?'stale':'';
+ $('#eta').textContent=fake?'后台任务：无':finished?(mode===0?'预估 1 秒，实际等了 '+(total-durations[0]).toFixed(1)+' 秒':'如期完成'):'剩余 '+(mode===0?(t<1.4?3:1):Math.ceil(total-t))+' 秒';
+ $('#elapsed').textContent=(finished?'实际耗时 ':'已用 ')+t.toFixed(1)+' 秒';
+ const status=$('#status');
+ status.style.color=finished?'var(--mint)':fake&&value===99?'var(--red)':'';
+ status.textContent=performance.now()<until?message:fake?'怕你着急把窗口关了':finished?'全部完成':stage===0?'正在数箱子':stage===4?names[stage]:'正在'+names[stage];
+ if(fake){
+  $('#clock span').textContent=t.toFixed(2)+' s';
+  $('#hand').setAttribute('transform','rotate('+t*36+' 24 27)');
+  $('#note').hidden=!nudges&&value<99;
+  $('#note').textContent=['我也编不下去了','再催就装死到明天','其实我根本不知道进度'][Math.max(0,nudges-1)%3];
+ }else if(mode===0){
+  Array.from($('#boxes').children).forEach((box,i)=>{
+   const checked=parts[0]*12>=i+1;
+   if(box.classList.toggle('checked',checked)&&box.children.length===2)box.insertAdjacentHTML('beforeend','<path d="m19 21 3 2 5-8" stroke-width="2.4"/>');
+   if(!checked&&box.children.length>2)box.lastChild.remove();
+  });
+  Array.from($('.steps').children).forEach((el,i)=>{
+   const f=parts[i+1];el.className='step '+(f===1?'done':f?'active':'');
+   el.lastChild.style.width=f*100+'%';
+  });
+ }else{
+  Array.from($('#weights').children).forEach((el,i)=>{
+   el.style.background='linear-gradient(90deg,#205048 '+parts[i]*100+'%,#222c36 0)';
+   el.style.color=parts[i]===1?'var(--mint)':'';
+  });
+ }
+}
+tabs.forEach((b,i)=>b.onclick=()=>start(i));
+$('#reset').onclick=()=>start(mode);
+$('#speed').onclick=()=>{rate=rate===4?1:4;$('#speed').setAttribute('aria-pressed',rate===4)};
+function unzip(open){
+ $('#drawer').classList.toggle('open',open);
+ $('#drawer').setAttribute('aria-hidden',!open);
+ $('#zip').setAttribute('aria-expanded',open);
+ $('#zip span').textContent=open?'拉上拉链':'掀开拉链';
+}
+$('#zip').onclick=()=>unzip(!$('#drawer').classList.contains('open'));
+$('#urge').onclick=()=>{
+ nudges++;
+ if(mode===1){
+  unzip(true);
+  $('#note').animate([{transform:'rotate(-11deg) scale(1.18)'},{transform:'rotate(-6deg) scale(1)'}],{duration:220,easing:'ease-out'});
+ }else{
+  message=t>=total?'都干完了，还催？':mode===2?'实话实说，还有 '+Math.ceil(total-t)+' 秒':t<2.4?'别催，快数乱了':t<6?'胶带还没撕开':t<10?'已经在盖章了，再催也不快':t<15?'仓库门就这么宽':'对面正在输入…';
+  until=performance.now()+1700;
+  $('#meter').animate([0,-3,3,-2,2,0].map(x=>({transform:'translateX('+x+'px)'})),250);
+ }
+ render();
+};
+start(0);
+function frame(now){
+ if(now-last>=32&&(mode===1||t<total||until)){
+  if(now>=until)until=0;
+  t+=(now-last)*rate/1000;last=now;
+  if(mode!==1)t=Math.min(total,t);
+  render();
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
