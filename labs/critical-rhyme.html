@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>临界点的同一个韵脚</title>
+<style>
+*{box-sizing:border-box}
+body{--radius:10px;margin:0;background:radial-gradient(ellipse at 32% 20%,#10222c,transparent 70%),#070d13;color:#edf6fa;font:14px system-ui,"PingFang SC",sans-serif;--ice:#80e9e4;--sun:#ffc077;--dim:#94aab8}
+main{margin:auto;width:min(92%,1040px);width:min(round(nearest,92%,2px),1040px);height:100svh;min-height:670px;max-height:980px;display:flex;flex-direction:column;padding:clamp(22px,4vh,46px) 0 18px;gap:clamp(16px,2.6vh,28px)}
+header,.row,button,footer{display:flex;align-items:center;justify-content:space-between}
+h1{font-weight:550;font-size:36px;letter-spacing:.06em;margin:6px 0 0}
+small,output,b{font:500 15px ui-monospace,monospace}
+small{font-size:11px;letter-spacing:.16em;color:var(--ice)}
+button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;gap:9px;padding:0;height:42px}
+#sound{border-radius:24px;padding:0 20px;background:var(--ice);color:#092027;font-weight:600}
+#sound[aria-pressed=true]{background:#163139;color:var(--ice)}
+svg{width:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0}
+section,article{border:1px solid #263944;border-radius:19px;background:#0b161f}
+section{display:flex;flex-direction:column;padding:20px 24px 16px;min-width:0;--ink:var(--ice);background:radial-gradient(ellipse at bottom,#0c2732,#0a151e)}
+section+section{--ink:var(--sun);background:radial-gradient(ellipse at bottom,#261e19,#10151b)}
+h2{font-size:18px;font-weight:550;margin:0}
+output{color:var(--ink);font-size:17px}
+.stage{position:relative;flex:1;margin:16px 0}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.caption,footer{color:var(--dim);font-size:12px}
+.caption span:first-child{color:var(--ink)}
+article{padding:12px 26px 16px}
+.legend{display:flex;align-items:center;gap:18px;font:13px ui-monospace,monospace}
+i{display:inline-block;width:22px;border-top:3px solid var(--ice);vertical-align:middle;margin-right:7px}
+.amber{border-top:2px dashed var(--sun)}
+aside{color:var(--dim);font-size:12px}
+.plot{position:relative;height:clamp(72px,11vh,108px);margin:6px var(--radius) 0}
+label{display:flex;align-items:center;gap:14px}
+b{font-size:24px;color:var(--ice)}
+#auto{font-size:13px;color:#c0d2dc}
+#auto span{width:34px;border-radius:14px;background:#32434d;padding:3px}
+#auto span:after{content:"";display:block;width:13px;height:13px;border-radius:50%;background:#cad8df;transition:transform .2s}
+#auto[aria-pressed=true] span{background:#26726e}
+#auto[aria-pressed=true] span:after{transform:translateX(15px);background:var(--ice)}
+input{padding:0;border:0;display:block;appearance:none;background:transparent;margin:0;width:100%;height:32px;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;background:#ebffff;width:calc(2 * var(--radius));height:calc(2 * var(--radius));border-radius:50%;box-shadow:0 0 0 5px #85e8e31c,0 0 16px #85e8e377}
+input::-moz-range-thumb{background:white;width:calc(2 * var(--radius));height:calc(2 * var(--radius));border:0;border-radius:50%}
+.track{position:relative}
+.track:before{content:"";position:absolute;pointer-events:none;inset:14px var(--radius);background:linear-gradient(90deg,var(--ice) var(--p),#364854 var(--p));border-radius:3px;z-index:0}
+input{position:relative}
+.ticks{position:relative;color:var(--dim);font:12px monospace;margin:0 var(--radius)}
+.ticks span{position:absolute;left:64.285714%;transform:translateX(-50%);color:#e6eef4}
+footer{font-size:11px}
+@media(max-width:720px){
+main{padding:24px 0 14px;gap:16px;min-height:700px}
+h1{font-size:clamp(17px,5.45vw,26px);letter-spacing:.02em}
+small{font-size:10px}
+#sound{height:38px;padding:0 12px;gap:5px;font-size:12px}
+.panels{gap:9px}
+section,article{padding:14px 12px;border-radius:15px}
+section .row{align-items:flex-start;flex-direction:column;gap:6px}
+h2,output{font-size:15px}
+.caption{font-size:11px}
+.stage{margin:12px 0}
+.legend{gap:10px;font-size:11px}
+i{width:14px;margin-right:4px}
+aside,footer{font-size:10px}
+footer{flex-direction:column;align-items:flex-start;gap:4px;line-height:1.8}
+label{gap:7px;font-size:12px}
+b{font-size:19px}
+#auto{font-size:12px;gap:6px}
+}
+</style>
+<main>
+<header><div><small>UNIVERSALITY　/　β ≈ 0.326</small><h1>临界点的同一个韵脚</h1></div>
+<button id="sound" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 8v4M6 4v12M10 1v18M14 5v10M18 8v4"/></svg><span>启用声音</span></button></header>
+<div class="panels">
+<section><div class="row"><h2>液气共存</h2><output id="rho"></output></div>
+<div class="stage"><canvas id="fluid" aria-label="流体容器和液气密度曲线"></canvas></div>
+<div class="row caption"><span id="phase"></span><span>左声道 · 密度差</span></div></section>
+<section><div class="row"><h2>铁磁小磁针</h2><output id="mag"></output></div>
+<div class="stage"><canvas id="iron" aria-label="32 × 32 简化磁畴"></canvas></div>
+<div class="row caption"><span id="order"></span><span>右声道 · 磁化强度</span></div></section>
+</div>
+<article>
+<div class="row"><div class="legend"><span><i></i>Δρ/Δρ₀</span><span><i class="amber"></i>|m|</span></div><aside>共同标度 ∝ (1 − T/T꜀)ᵝ</aside></div>
+<div class="plot"><canvas id="scale" aria-label="两种序参量的重合曲线"></canvas></div>
+<div class="track"><input type="range" id="temp" min=".55" max="1.25" step=".001" value=".88" aria-label="相对温度"></div>
+<div class="row ticks">0.55<span>1.00 · 临界点</span>1.25</div>
+<div class="row" style="margin-top:8px"><label for="temp"><span>温度　T / T<sub>c</sub></span><b id="value"></b></label>
+<button id="auto" aria-pressed="false"><span></span>缓慢扫过临界点</button></div>
+</article>
+<footer>声音为序参量拍频映射（非实测录音）· 3D 液气/Ising 普适类示意<span>建议佩戴耳机</span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id),slider=el('temp'),auto=el('auto'),sound=el('sound')
+const ice='#80e9e4',sun='#ffc077',tc=45/70
+const amplitude=t=>Math.pow(Math.max(0,(1-t)/.45),.326)
+let T,q,critical,sweep=false,direction=1
+function size(id){
+ const c=el(id),{width:w,height:h}=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio)
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
+  c.width=Math.round(w*d);c.height=Math.round(h*d)
+ }
+ const g=c.getContext('2d');g.setTransform(c.width/w,0,0,c.height/h,0,0);g.clearRect(0,0,w,h)
+ return [g,w,h]
+}
+function line(g,x,y,X,Y,color,dash=[]){
+ g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=color;g.lineWidth=1;g.setLineDash(dash);g.stroke();g.setLineDash([])
+}
+function dot(g,x,y,r,color){
+ g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=color;g.fill()
+}
+function graph(g,w,h,density=false){
+ let mid=density?h/2:h-6,range=density?h*.37:h-14,x=(density?w: g.canvas.width)*(T-.55)/.7
+ if(!density)x=Math.round(x)*w/g.canvas.width
+ line(g,0,mid,w,mid,'#415361')
+ line(g,w*tc,0,w*tc,h,'#8396a5',[3,4])
+ line(g,x,0,x,h,'#d4fafa66')
+ for(const sign of [1,-1]){
+  g.beginPath()
+  for(let j=0;j<=700;j++){
+   const y=mid-range*amplitude((550+j)/1000)*(density?sign:1)
+   g.lineTo(w*j/700,y)
+  }
+  g.strokeStyle=sign===1?ice:density?'#58a4ce':sun
+  g.lineWidth=density?2:sign===1?4:2.5
+  if(!density&&sign<0)g.setLineDash([7,6])
+  g.stroke();g.setLineDash([])
+  if(density){
+   g.fillStyle='#cee7ef';g.font='13px system-ui'
+   g.fillText(sign===1?'ρL':'ρG',3,mid-sign*(range-10)+4)
+   dot(g,x,mid-sign*q*range,4,'white')
+  }
+ }
+ if(!density){dot(g,x,mid-q*range,6,ice);dot(g,x,mid-q*range,3.5,sun)}
+}
+function update(){
+ T=+slider.value;q=amplitude(T);critical=Math.exp(-(((T-1)/.052)**2))
+ el('value').textContent=T.toFixed(3).replace(/0$/,'')
+ el('rho').textContent='Δρ/Δρ₀ '+q.toFixed(2)
+ el('mag').textContent='|m| '+q.toFixed(2)
+ el('phase').textContent=critical>.5?'临界乳光':T<1?'液气分层':'超临界流体'
+ el('order').textContent=critical>.5?'磁畴涨落':T<1?'同向有序':'无序顺磁'
+ slider.parentElement.style.setProperty('--p',(T-.55)/.7*100+'%')
+ graph(...size('scale'));tune()
+}
+function toggle(on){sweep=on;auto.setAttribute('aria-pressed',on)}
+auto.onclick=()=>{pos=T;toggle(!sweep)}
+slider.oninput=()=>{toggle(false);update()}
+window.onresize=update
+// Fixed particle seeds keep the same sample visible while temperature changes.
+const particles=Array.from({length:6400},()=>[Math.random(),Math.random(),Math.random(),Math.random()])
+const {sin,cos}=Math
+function field(x,y,t){
+ return sin(x*.42+sin(y*.36+t)+t)+cos(y*.53-t*.73)+sin((x+y)*.68-t)+.6*cos(x*.93-y*.74+t)
+}
+function liquid(t){
+ const [g,w,h]=size('fluid'),stack=w<300,W=stack?w:w*.58,H=stack?h*.65:h
+ g.save();g.beginPath();g.roundRect(1,1,W-2,H-2,12);g.clip()
+ const grad=g.createLinearGradient(0,0,0,H)
+ grad.addColorStop(0,'#081c29');grad.addColorStop(1,'#104154')
+ g.fillStyle=grad;g.fillRect(0,0,W,H)
+ const surface=x=>H*(.5+(.009+critical*.075)*field(x*12/W,1,t))
+ g.beginPath();g.moveTo(0,H)
+ for(let x=0;x<=W+2;x+=2)g.lineTo(x,surface(x))
+ g.lineTo(W,H);g.globalAlpha=q;g.fillStyle='#16778a';g.fill()
+ g.strokeStyle=ice;g.lineWidth=2;g.shadowBlur=10;g.shadowColor=ice;g.stroke();g.shadowBlur=0
+ g.globalCompositeOperation='lighter'
+ const count=Math.min(6400,W*H*.075)
+ for(let i=0;i<count;i++){
+  const [a,b,c,d]=particles[i],x=a*W+4*sin(t*1.6+c*37),y=b*H+5*cos(t*1.3+d*42)
+  const cloud=critical*field(x/6,y/6,t)
+  if(c>.54+(y>surface(x)?1:-1)*q*.43+cloud*.14)continue
+  g.globalAlpha=Math.min(1,.13+.55*d+Math.max(0,cloud)*.13)
+  dot(g,x,y,.5+d*.85,'#76dce8')
+ }
+ if(critical>.01){
+  g.globalAlpha=critical*.13
+  for(let i=0;i<150;i++){
+   const [a,b]=particles[i],x=a*W,y=b*H
+   if(field(x/6,y/6,t)<.5)continue
+   const glow=g.createRadialGradient(x,y,0,x,y,32)
+   glow.addColorStop(0,'#a9f2ff');glow.addColorStop(1,'#a9f2ff00')
+   g.fillStyle=glow;g.fillRect(x-32,y-32,64,64)
+  }
+ }
+ g.restore();g.strokeStyle='#67cddc66';g.lineWidth=1
+ g.beginPath();g.roundRect(1,1,W-2,H-2,12);g.stroke()
+ g.translate(stack?4:W+24,stack?H+12:0)
+ graph(g,stack?w-8:w-W-30,stack?h-H-14:h,true)
+}
+// Rank a correlated field to keep the displayed spin imbalance within one spin of q.
+const spins=Array.from({length:1024},(_,i)=>({x:i%32,y:i>>5,r:Math.random()}))
+function magnet(t){
+ const [g,w,h]=size('iron'),dx=w/32,dy=h/32
+ for(const s of spins){
+  if(Math.random()<.12)s.r=Math.random()
+  s.score=(s.r-.5)*2+critical*field(s.x,s.y,t)*2
+ }
+ spins.sort((a,b)=>b.score-a.score)
+ const n=Math.round(512*(1+q))
+ g.lineCap='round';g.lineWidth=Math.min(dx*.46,dy*.34)
+ for(let i=0;i<1024;i++){
+  const s=spins[i],x=(s.x+.5)*dx,y=(s.y+.5)*dy,k=i<n?1:-1
+  g.strokeStyle=k>0?sun:'#796456'
+  g.fillStyle=k>0?'#fff0bf':'#b99a7a'
+  const a=dx*.19,b=dy*.24*k
+  g.beginPath();g.moveTo(x-a,y+b);g.lineTo(x+a,y-b);g.stroke()
+  dot(g,x+a,y-b,g.lineWidth*.61,g.fillStyle)
+ }
+}
+let ctx,master,noise,voices=[],enabled=false
+function audio(){
+ ctx=new AudioContext();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination)
+ for(const pan of [-1,1]){
+  const side=ctx.createStereoPanner();side.pan.value=pan;side.connect(master)
+  for(const sign of [-1,1]){
+   const osc=ctx.createOscillator(),gain=ctx.createGain()
+   osc.type=pan<0?'sine':'triangle';osc.connect(gain).connect(side)
+   voices.push({osc,gain,sign,pan});osc.start()
+  }
+ }
+ const src=ctx.createBufferSource(),buf=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
+ const data=buf.getChannelData(0)
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ src.buffer=buf;src.loop=true
+ const filter=ctx.createBiquadFilter();filter.frequency.value=240
+ noise=ctx.createGain();src.connect(filter).connect(noise).connect(master);src.start()
+}
+function tune(){
+ if(!ctx)return
+ const now=ctx.currentTime
+ for(const {osc,gain,sign,pan} of voices){
+  osc.frequency.setTargetAtTime(85+(pan<0?135:80)*q+sign*3*q,now,.06)
+  gain.gain.setTargetAtTime(.065*q,now,.045)
+ }
+ noise.gain.setTargetAtTime(.22*(1-q)**3,now,.06)
+}
+sound.onclick=async()=>{
+ if(!ctx)audio()
+ await ctx.resume();enabled=!enabled;tune()
+ master.gain.setTargetAtTime(enabled?1:0,ctx.currentTime,.035)
+ sound.setAttribute('aria-pressed',enabled);sound.querySelector('span').textContent=enabled?'静音':'启用声音'
+}
+let last=0,pos=0
+function frame(ms){
+ requestAnimationFrame(frame)
+ if(ms-last<40)return
+ const dt=Math.min(.1,(ms-last)/1000);last=ms
+ if(sweep){
+  pos+=direction*dt*(.045-.033*critical)
+  if(pos>=1.25||pos<=.55){direction*=-1;pos=Math.max(.55,Math.min(1.25,pos))}
+  slider.value=pos
+  if(+slider.value!==T)update()
+ }else pos=T
+ liquid(ms/1000);magnet(ms/1000)
+}
+update();pos=T;requestAnimationFrame(frame)
+</script>
+</html>
