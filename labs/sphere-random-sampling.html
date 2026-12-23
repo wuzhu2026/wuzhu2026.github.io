@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>在地球上随便扔一万颗点，为什么两极挤成一团？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#80e6d3;--line:#233345;--muted:#a1b3c6}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#0e202c,transparent 62%),#070c14;color:#eef5fc;font:14px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(1120px,94%);margin:auto;padding:23px 0}
+header,.row,.group,button,label,footer,h2,.brand{display:flex;align-items:center}
+header,.row,footer{justify-content:space-between}
+header{color:var(--muted);font-size:13px}
+.brand{gap:10px;color:var(--mint);font-weight:650;letter-spacing:1.5px}
+svg{flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:clamp(24px,2.65vw,36px);letter-spacing:.02em;margin:13px 0 21px;line-height:1.35}
+em{font-style:normal;color:var(--mint)}
+.group{gap:3px;background:#080f19;border:1px solid var(--line);padding:3px;border-radius:11px}
+button,label,summary{cursor:pointer;user-select:none}
+button{background:none;border:1px solid transparent;color:#b6c6d7;font:inherit;font-weight:550;border-radius:8px;justify-content:center;gap:7px;padding:0 15px;height:34px;white-space:nowrap}
+button:hover,summary:hover,a:hover{color:white}
+button[aria-pressed=true]{background:#19363e;border-color:#2c565c;color:#a1f7e6}
+#toss{height:42px;background:var(--mint);color:#062621;font-weight:700;padding:0 20px}
+#toss:hover{background:#abf7e8}
+.tools{gap:12px}
+#sizes{margin-left:auto}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:15px 0}
+.cards.single{grid-template-columns:minmax(0,740px);justify-content:center}
+article{--ink:#ff9466;--rgb:255,131,78;background:#0d1522;border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
+article+article{--ink:#61e8cf;--rgb:75,232,205}
+.head{padding:16px 21px 0}
+h2{font-size:17px;margin:0;gap:9px}
+h2:before{content:"";width:8px;height:8px;background:var(--ink);border-radius:50%;box-shadow:0 0 12px var(--ink)}
+small{font-size:12px;color:var(--muted)}
+b{color:var(--ink);font:600 17px ui-monospace,monospace}
+canvas{display:block;width:100%;height:clamp(304px,42vh,395px);touch-action:none;cursor:grab;background:radial-gradient(circle,rgba(var(--rgb),.065),transparent 69%)}
+canvas:active{cursor:grabbing}
+.chart{border-top:1px solid var(--line);padding:11px 21px 13px;background:#0b1320;font-size:13px}
+.legend:before{content:"";display:inline-block;width:23px;border-top:1px dashed #cfdeec;vertical-align:middle;margin-right:6px}
+.plot{height:70px;position:relative;display:flex;margin:8px 0 4px;border-bottom:1px solid #344155}
+.plot:after{content:"";position:absolute;bottom:var(--base);width:100%;border-top:1px dashed #dae7faac;pointer-events:none}
+.plot button{height:100%;flex:1;min-width:0;padding:0 1%;align-items:end;border:0;border-radius:3px}
+.plot i{width:100%;border-radius:3px 3px 0 0;background:linear-gradient(var(--ink),rgba(var(--rgb),.46))}
+.plot button:is(:hover,:focus){background:#ffffff12;filter:brightness(1.3)}
+.axis{font-size:11px;color:var(--muted)}
+.view{justify-content:center;gap:32px}
+label{gap:9px;color:#c5d4e2;min-height:42px}
+input{appearance:none;margin:0;width:34px;height:20px;border-radius:12px;background:#344557;cursor:pointer;padding:3px}
+input:before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:#d6e3ef;transition:transform .15s}
+input:checked{background:var(--mint)}
+input:checked:before{transform:translateX(14px);background:#092821}
+footer{margin-top:15px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:13px;align-items:baseline;gap:12px}
+a{color:var(--muted);text-decoration:none;white-space:nowrap}
+details{max-width:720px}
+summary{color:#bfd0df}
+code{color:var(--mint)}
+@media(max-width:920px){
+button{padding:0 9px;font-size:13px}
+.head{padding:14px 13px 0}
+h2{font-size:15px;gap:6px}
+.chart{padding:10px 14px}
+.tools{gap:6px}
+#toss{padding:0 12px}
+}
+@media(max-width:760px){
+main{width:min(94%,540px);padding:16px 0}
+header{font-size:11px}
+h1{font-size:clamp(20px,5.9vw,28px);margin:14px 0}
+h1 span{display:block}
+.tools,.view{flex-wrap:wrap;gap:9px}
+#modes,#camera{width:100%}
+#sizes{margin:0;flex:1}
+.group button{flex:1;padding:0 3px;height:38px}
+#toss{height:46px}
+.cards{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}
+canvas{height:min(83vw,370px)}
+.view{column-gap:22px}
+footer{margin-top:7px}
+}
+@media(max-width:365px){h2{font-size:13px}small{font-size:11px}b{font-size:14px}button{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="28" height="28" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10"/><ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-32 16 16)"/><circle cx="24" cy="5" r="2" fill="currentColor"/></svg>无住 / 交互实验室</div>
+<div>拖动任一球体，同步旋转</div>
+</header>
+<h1>在地球上随便扔一万颗点，<span>为什么<em>两极挤成一团</em>？</span></h1>
+<div class="row tools">
+<div class="group" id="modes" role="group" aria-label="对比方式"><button aria-pressed="true">双球并排</button><button>仅错误直觉</button><button>仅球面均匀</button></div>
+<div class="group" id="sizes" role="group" aria-label="每球点数"><button>1,000</button><button aria-pressed="true">5,000</button><button>10,000</button></div>
+<button id="toss"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg>重新撒点</button>
+</div>
+<div class="cards"></div>
+<div class="row view">
+<div class="group" id="camera" role="group" aria-label="快捷视角"><button>平视赤道</button><button>俯视北极</button></div>
+<label><input type="checkbox" id="rings">展示等距纬度环</label>
+<label><input type="checkbox" id="spin" checked>自动自转</label>
+</div>
+<footer>
+<details><summary>为什么会这样？</summary>
+<p>每一度对应的纬度圈在赤道最长，越靠近南北极，周长就缩成赤道的 cos(φ) 倍。把地球每隔 15° 切成一带，越靠近两极，带子的面积就越小。均匀抽纬度会给每条带子分到差不多一样多的点，两极自然就挤了。改成在南北极之间均匀抽高度 z，再换回纬度，就能让每块等面积的地方机会相同。</p>
+<code>z = 2v - 1, φ = arcsin(z)</code>
+</details>
+<a href="../">← 返回实验室</a>
+</footer>
+</main>
+<script>
+'use strict';
+const $ = selector => document.querySelector(selector);
+const {sin,cos,asin,PI} = Math, half=PI/2, step=PI/12;
+const cards=$('.cards'), spin=$('#spin'), rings=$('#rings');
+const panels=['错误直觉：均匀抽经纬度','正确做法：球面面积均匀'].map((title,j)=>{
+  const el=document.createElement('article');
+  el.innerHTML=`<div class="row head"><h2>${title}</h2><small>北极带 <b></b></small></div>
+    <canvas aria-label="${title}，拖动旋转"></canvas>
+    <div class="chart"><div class="row"><span>单位面积点密度</span><small class="legend">均匀基准 1×</small></div>
+    <div class="plot"></div><div class="row axis"><span>90° S</span><span>赤道 0°</span><span>90° N</span></div></div>`;
+  cards.append(el);
+  const canvas=el.querySelector('canvas'), plot=el.querySelector('.plot');
+  const bars=Array.from({length:12},()=>{
+    const btn=document.createElement('button');
+    btn.innerHTML='<i></i>';
+    plot.append(btn);
+    const read=()=>el.querySelector('.chart span').textContent=btn.ariaLabel;
+    const reset=()=>el.querySelector('.chart span').textContent='单位面积点密度';
+    btn.onpointerenter=btn.onfocus=btn.onclick=read;
+    btn.onpointerleave=btn.onblur=reset;
+    return btn;
+  });
+  return {el,canvas,c:canvas.getContext('2d'),plot,bars,j};
+});
+let count=5000, pairs, yaw=0, pitch=.39, target=null, dx=0, dy=0, drag=null, dirty=true;
+function toss(){
+  pairs=Array.from({length:10000},()=>[Math.random(),Math.random()]);
+  sample();
+}
+function sample(){
+  let top=count/2;
+  for(const p of panels){
+    p.points=[];
+    const bins=Array(12).fill(0);
+    for(let k=0;k<count;k++){
+      const [u,v]=pairs[k], lon=(u-.5)*2*PI;
+      const lat=p.j ? asin(2*v-1) : (v-.5)*PI;
+      bins[Math.min(11,Math.floor((lat+half)/step))]++;
+      p.points.push([cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon)]);
+    }
+    p.density=bins.map((n,i)=>{
+      const lo=i*step-half, density=n/(sin(lo+step)-sin(lo));
+      top=Math.max(top,density);
+      p.bars[i].ariaLabel=`${i*15-90}° 至 ${i*15-75}° · ${n} 点 · ${(density/(count/2)).toFixed(2)}×`;
+      return density;
+    });
+    p.el.querySelector('b').textContent=(p.density[11]/(count/2)).toFixed(2)+'×';
+    p.el.querySelector('.chart span').textContent='单位面积点密度';
+  }
+  top*=1.05;
+  for(const p of panels){
+    p.plot.style.setProperty('--base',count/2/top*100+'%');
+    p.bars.forEach((b,i)=>b.firstChild.style.height=p.density[i]/top*100+'%');
+  }
+  dirty=true;
+}
+function group(id,action){
+  const list=[...$(id).children];
+  const mark=i=>list.forEach((btn,k)=>btn.setAttribute('aria-pressed',k===i));
+  mark(list.findIndex(btn=>btn.ariaPressed==='true'));
+  list.forEach((btn,i)=>btn.onclick=()=>{mark(i);action(i);dirty=true});
+  return mark;
+}
+group('#modes',i=>{
+  cards.classList.toggle('single',i!==0);
+  panels.forEach(p=>p.el.hidden=!!i && p.j!==i-1);
+});
+group('#sizes',i=>{count=[1000,5000,10000][i];sample()});
+const markView=group('#camera',i=>{target=i*half;dx=dy=0});
+$('#toss').onclick=toss;
+rings.onchange=()=>dirty=true;
+const clamp=a=>Math.max(-half,Math.min(half,a));
+for(const p of panels){
+  const a=p.canvas;
+  new ResizeObserver(()=>dirty=true).observe(a);
+  a.onpointerdown=e=>{
+    if(drag)return;
+    a.setPointerCapture(e.pointerId);
+    drag=e;dx=dy=0;target=null;markView(-1);
+  };
+  a.onpointermove=e=>{
+    if(!drag||drag.pointerId!==e.pointerId)return;
+    const dt=Math.max(8,e.timeStamp-drag.timeStamp);
+    const x=(e.clientX-drag.clientX)*.009,y=(e.clientY-drag.clientY)*.009;
+    yaw+=x;pitch=clamp(pitch+y);dx=x/dt;dy=y/dt;
+    drag=e;dirty=true;
+  };
+  a.onlostpointercapture=e=>{
+    if(drag?.pointerId===e.pointerId){
+      if(e.timeStamp-drag.timeStamp>80)dx=dy=0;
+      drag=null;
+    }
+  };
+}
+// Cache the soft halo so every point needs just one image draw.
+function sprite(rgb){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=32;
+  const c=tile.getContext('2d'),g=c.createRadialGradient(16,16,0,16,16,16);
+  for(const [r,a] of [[0,1],[.26,1],[.34,.64],[.4,.2],[1,0]])
+    g.addColorStop(r,`rgba(${rgb},${a})`);
+  c.fillStyle=g;c.fillRect(0,0,32,32);
+  return tile;
+}
+const dots=['255,160,91','255,101,58','93,246,215'].map(sprite);
+function draw(p){
+  const {canvas:a,c,j}=p,w=a.clientWidth,h=a.clientHeight;
+  if(!w||!h)return;
+  const d=Math.min(2,devicePixelRatio),r=Math.min(w*.44,h*.445);
+  if(a.width!==Math.round(w*d)||a.height!==Math.round(h*d)){
+    a.width=Math.round(w*d);a.height=Math.round(h*d);
+  }
+  c.setTransform(d,0,0,d,w*d/2,h*d/2);
+  c.clearRect(-w/2,-h/2,w,h);
+  const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+  const sea=c.createRadialGradient(-r*.24,-r*.3,0,0,0,r);
+  sea.addColorStop(0,j?'#124047':'#323040');
+  sea.addColorStop(.86,j?'#09202e':'#161e30');
+  sea.addColorStop(1,j?'#153b46':'#343040');
+  c.beginPath();c.arc(0,0,r,0,2*PI);
+  c.fillStyle=sea;c.fill();c.strokeStyle='#a6d2e675';c.stroke();
+  // Rotate about the polar axis, then tilt about the screen's x axis.
+  for(let front=0;front<2;front++){
+    if(front){
+      function curve(angle,latitude,bright){
+        c.beginPath();
+        let pen=false;
+        for(let k=0;k<=180;k++){
+          const t=k*PI/180;
+          const lat=latitude?angle:t-half,lon=latitude?2*t:angle+yaw;
+          const z=cos(lat)*cos(lon),y=sin(lat);
+          if(z*cp+y*sp< -1e-6){pen=false;continue}
+          const X=r*cos(lat)*sin(lon),Y=r*(z*sp-y*cp);
+          if(pen)c.lineTo(X,Y);else c.moveTo(X,Y);
+          pen=true;
+        }
+        c.strokeStyle=bright?'#e0f5ffab':latitude&&rings.checked?'#bcdef28c':'#9cc8df43';
+        c.lineWidth=bright?1.25:.8;c.stroke();
+      }
+      for(let i=0;i<12;i++)curve(i*2*step,false,false);
+      for(let i=-5;i<=5;i++)if(rings.checked||i%2===0)curve(i*step,true,i===0);
+    }
+    c.globalCompositeOperation=front?'lighter':'source-over';
+    const size=(count===10000?5.4:count===5000?6.7:9)*Math.min(1,r/150);
+    for(const [x,y,z] of p.points){
+      const depth=z*cy-x*sy,near=depth*cp+y*sp;
+      if((near>=0)!==!!front)continue;
+      const X=r*(x*cy+z*sy),Y=r*(depth*sp-y*cp);
+      const s=size*(front?.78+.3*near:.66);
+      c.globalAlpha=front?.58+.38*near:.19;
+      c.drawImage(dots[j?2:Math.abs(y)>.86?1:0],X-s/2,Y-s/2,s,s);
+    }
+    c.globalAlpha=1;c.globalCompositeOperation='source-over';
+  }
+  c.font='11px ui-monospace,monospace';c.fillStyle='#b3c8da';
+  c.textAlign='center';c.textBaseline='middle';
+  for(const sign of [1,-1]){
+    if(sign*sp<-.6)continue;
+    const y=-sign*r*cp;
+    c.beginPath();c.moveTo(0,y);c.lineTo(r*.85,y-sign*7);c.lineTo(r+10,y-sign*7);
+    c.strokeStyle='#d6e8f67a';c.lineWidth=.8;c.setLineDash([3,4]);c.stroke();c.setLineDash([]);
+    c.fillText(sign>0?'N':'S',r+17,y-sign*7);
+  }
+}
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(48,now-last);last=now;
+  if(!drag){
+    if(spin.checked){yaw+=dt*.00012;dirty=true}
+    if(target!==null){
+      pitch+=(target-pitch)*(1-Math.exp(-dt/115));
+      if(Math.abs(target-pitch)<.001){pitch=target;target=null}
+      dirty=true;
+    }
+    if(Math.abs(dx)+Math.abs(dy)>.00001){
+      yaw+=dx*dt;pitch=clamp(pitch+dy*dt);
+      dx*=Math.exp(-dt/155);dy*=Math.exp(-dt/155);dirty=true;
+    }
+  }
+  if(dirty){for(const p of panels)if(!p.el.hidden)draw(p);dirty=false}
+  requestAnimationFrame(frame);
+}
+toss();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
