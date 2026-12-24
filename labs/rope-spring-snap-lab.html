@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轻绳 vs 弹簧 · 瞬时突变实时实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--c:#5de4c7;--g:#f4c95d;--r:#f07178;--line:#24303e;--dim:#99abbe}
+body{margin:0;background:#0b0f14;color:#e5edf5;font:14px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1232px,94%);margin:24px auto}
+header,nav,.row,.group,.tools,label,.legend,h2{display:flex;align-items:center;gap:10px}
+header,nav,.row,label,h2{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:clamp(18px,2vw,28px);letter-spacing:.035em}
+small,b,output,time,i{font-family:ui-monospace,Menlo,monospace;font-style:normal}
+small{color:var(--c);letter-spacing:2px;font-size:11px}
+time{font-size:19px;color:var(--c)}
+nav{margin:20px 0 14px;flex-wrap:wrap}
+.group,section{background:#101720;border:1px solid var(--line);border-radius:13px;min-width:0}
+.group{padding:4px;gap:3px;border-radius:10px}
+button{font:inherit;font-weight:550;color:var(--dim);border:1px solid var(--line);background:transparent;border-radius:7px;min-height:38px;padding:0 13px;cursor:pointer}
+.group button{border-color:transparent}
+button:hover{background:#202c37;color:white}
+button[aria-pressed=true]{background:#16332f;border-color:#27584f;color:var(--c)}
+i{font-size:12px;margin-right:7px}
+#play{background:var(--c);color:#07221d;border:0;min-height:42px}
+.tools{gap:7px}
+.grid{display:grid;grid-template-columns:1.28fr 1fr;gap:16px;align-items:start}
+aside{display:grid;gap:14px;min-width:0}
+h2{font-size:15px;padding:14px 17px;border-bottom:1px solid var(--line)}
+h2 span:first-child:before{content:"";display:inline-block;width:3px;height:13px;margin-right:9px;background:var(--c);border-radius:3px;vertical-align:-1px}
+em,.legend,p,footer{color:var(--dim);font:normal 12px/1.7 system-ui}
+canvas{display:block;width:100%}
+#scene{height:490px;background:radial-gradient(ellipse at center,#11232c,#0b121b 80%)}
+.legend{justify-content:center;flex-wrap:wrap;padding:11px 4px;gap:6px 16px}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;background:currentColor;border-radius:50%;margin-right:5px}
+.c,output{color:var(--c)}.g{color:var(--g)}.r{color:var(--r)}.blue{color:#8dbbff}
+.pad{padding:14px 17px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:13px}
+td,th{padding:9px 14px;border-bottom:1px solid #202c39}
+th{font-weight:500;color:var(--dim);font-size:12px}
+td:first-child,th:first-child{text-align:left}
+td:not(:first-child){font-family:Menlo,monospace}
+td:last-child{background:#14252a;color:var(--c)}
+td.r{background:#301e28;font-weight:bold}
+tr.band td{background:#141e29;font-size:12px;font-weight:600;padding-block:6px}
+p{font-size:13px}
+#note strong{display:block;font-size:16px;margin-bottom:6px}
+#note p+p{margin-top:8px}
+#params{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;border-top:1px solid var(--line);padding:14px 18px}
+#params:empty,[hidden]{display:none!important}
+input{accent-color:var(--c);margin:0}
+input[type=range]{width:100%;display:block;margin-top:9px}
+#params label:last-child{grid-column:1/-1;justify-content:start}
+#chart{height:226px}
+footer{margin:12px 0}
+@media(max-width:940px){.grid{grid-template-columns:1fr}main{max-width:740px}}
+@media(max-width:600px){
+main{margin:14px auto}header .read{display:none}header svg{width:34px}.row{gap:6px}
+nav{margin:14px 0;gap:9px}.group,.tools{width:100%;gap:3px}
+button{padding:0 3px;font-size:12px;flex:auto}i{display:block;line-height:1.2;margin:0}.group button{min-height:44px}
+td,th{padding:9px 7px;font-size:12px}h2{padding:12px;font-size:14px}.legend{gap:5px 10px}
+#params{padding:12px;gap:12px;font-size:13px}small{font-size:10px}
+}
+@media(max-width:370px){header svg{display:none}h1{font-size:16px}button{font-size:11px}}
+</style>
+<main>
+<header><div class="row">
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#5de4c7" stroke-width="2" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="12" fill="#10242a" stroke="#27584f"/><path d="M11 10H37M24 10v4l-9 3 18 4-18 4 9 3v5"/><circle cx="24" cy="36" r="4" fill="#f4c95d" stroke="none"/></svg>
+<div><small>PHYSICS LAB / MECH–10</small><h1>轻绳 vs 弹簧 · 瞬时突变实时实验室</h1></div></div>
+<div class="read" style="text-align:right"><time></time><p>重力加速度 g = 10 m/s²</p></div></header>
+<nav><div class="group" id="tabs"><button><i>01</i>悬挂串联对比</button><button><i>02</i>倾斜支撑</button><button><i>03</i>竖直弹簧落球</button></div>
+<div class="tools"><button id="play"></button><button id="reset">↺ 重置</button><button id="before">t = 0⁻</button><button id="after">t = 0⁺</button></div></nav>
+<div class="grid">
+<section><h2><span id="phase"></span><em id="clock"></em></h2>
+<canvas id="scene" aria-label="实验装置及实时受力、加速度方向"></canvas>
+<div class="legend"><span class="c">弹力 F</span><span class="g">绳张力 T</span><span class="blue">重力 G</span><span class="r">加速度 a</span></div>
+<div id="params"></div></section>
+<aside>
+<section><h2><span>瞬时对照</span><em id="units"></em></h2>
+<table><thead><tr><th>物理量</th><th>t = 0⁻</th><th>t = 0⁺</th><th>实时</th></tr></thead><tbody></tbody></table>
+<p class="pad" id="hint"></p></section>
+<section id="plots" hidden><h2><span>运动曲线</span><em>向下为正 · t / s</em></h2><canvas id="chart"></canvas></section>
+<section><h2><span>考点拆解</span><em>NEWTON II</em></h2><div id="note" class="pad"></div></section>
+</aside></div>
+<footer>g = 10 m/s²　·　忽略空气阻力与绳、弹簧质量。箭头表示方向，长度仅作示意。点击 t = 0⁻ 或 t = 0⁺ 可定格观察。</footer>
+</main>
+<script>
+'use strict'
+const $=s=>document.querySelector(s), C='#5de4c7', Y='#f4c95d', R='#f07178', B='#8dbbff', D='#99abbe', W='#e5edf5'
+const g=10, rad=Math.PI/180
+// Downward displacements from equilibrium. Relative extension obeys x'' = -150x.
+function pair(t,pre){
+ const f=20*Math.cos(Math.sqrt(150)*t), d=(20-f)/100
+ return {top:pre?30:0,f,u:pre?20:0,a:pre?0:g+f,b:g-f/2,r:pre?0:g,
+ y:5*t*t+2*d/3,z:5*t*t-d/3,q:5*t*t}
+}
+// Positive x points left, positive y down. Spring natural length 1 m.
+function tilt(t,pre,m,deg,rail){
+ const angle=deg*rad,F=m*g/Math.tan(angle),k=100,L=1+F/k
+ function rate([x,y,v,w]){
+  const l=Math.hypot(L-x,y),s=k*(l-1)/l
+  return [v,w,s*(L-x)/m,rail?0:g-s*y/m]
+ }
+ let p=[0,0,0,0]
+ const n=Math.ceil(t*1000),dt=t/(n||1)
+ const add=(v,h)=>p.map((a,i)=>a+h*v[i])
+ for(let i=0;i<n;i++){
+  const a=rate(p),b=rate(add(a,dt/2)),c=rate(add(b,dt/2)),d=rate(add(c,dt))
+  p=add(a.map((v,j)=>(v+2*b[j]+2*c[j]+d[j])/6),dt)
+ }
+ const [x,y]=p,[,,ax,ay]=rate(p)
+ return {x,y,L,f:t?k*(Math.hypot(L-x,y)-1):F,T:pre?m*g/Math.sin(angle):0,
+ N:rail&&!pre?m*g:0,ax:pre?0:ax,ay:pre?0:ay,a:pre?0:Math.hypot(ax,ay)}
+}
+// t = 0 at contact. Solve x'' + kx = g until the first turning point.
+function fall(h,k){
+ const w=Math.sqrt(k),e=g/k,v0=Math.sqrt(2*g*h),A=Math.hypot(e,v0/w)
+ const start=-v0/g,eq=Math.atan2(g,v0*w)/w,end=eq+Math.PI/(2*w)
+ function at(t){
+  const x=t<0?v0*t+5*t*t:e*(1-Math.cos(w*t))+v0*Math.sin(w*t)/w
+  const v=t<0?v0+g*t:e*w*Math.sin(w*t)+v0*Math.cos(w*t)
+  const f=k*Math.max(0,x)
+  return {x,v,f,a:g-f}
+ }
+ return {at,start,eq,end,e,max:e+A}
+}
+let mode=0,m=2,deg=45,rail=false,h=.6,k=50,t=0,pre=true,running=false,last,drop,end,speed
+const fmt=n=>String(+n.toFixed(2)), vert=n=>fmt(Math.abs(n))+(+fmt(n)?n>0?'↓':'↑':'')
+let ctx,width
+function surface(id,H){
+ const el=$(id),d=devicePixelRatio
+ width=el.clientWidth
+ if(el.width!==Math.round(width*d)||el.height!==Math.round(H*d)){
+  el.width=Math.round(width*d);el.height=Math.round(H*d)
+ }
+ ctx=el.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,H)
+ ctx.lineCap='round';ctx.lineJoin='round'
+}
+function line(x,y,X,Z,c,w=1,dash=[]){
+ ctx.strokeStyle=c;ctx.lineWidth=w;ctx.setLineDash(dash)
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Z);ctx.stroke();ctx.setLineDash([])
+}
+function label(s,x,y,c=W,size=13,weight=500){
+ ctx.font=weight+' '+size+'px system-ui';ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,y)
+}
+function dot(x,y,r,c){
+ ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()
+}
+function ball(x,y,s,c){
+ dot(x,y,21,c)
+ const grad=ctx.createRadialGradient(x-7,y-9,1,x,y,21)
+ grad.addColorStop(0,'#456074');grad.addColorStop(1,'#11202e')
+ dot(x,y,19.5,grad);label(s,x,y,W,14,650)
+}
+function arrow(x,y,u,v,c,s='',dx=0,dy=0){
+ const l=Math.hypot(u,v)
+ if(l<.001)return
+ const X=x+u,Z=y+v,a=u/l,b=v/l
+ line(x,y,X,Z,c,2.3)
+ for(const i of [-1,1])line(X,Z,X-7*a+i*3*b,Z-7*b-i*3*a,c,2.3)
+ if(s)label(s,X+dx,Z+dy,c,12,650)
+}
+function coil(x,y,X,Z){
+ const l=Math.hypot(X-x,Z-y)
+ ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(Z-y,X-x))
+ ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(.1*l,0)
+ for(let i=0;i<18;i++)ctx.lineTo(l*(.12+i*.76/17),i%2?9:-9)
+ ctx.lineTo(.9*l,0);ctx.lineTo(l,0);ctx.strokeStyle=C;ctx.lineWidth=2;ctx.stroke();ctx.restore()
+}
+function support(x,y,r){
+ line(x-r,y,x+r,y,'#72879a',3)
+ for(let i=-r;i<r-5;i+=8)line(x+i,y-7,x+i+6,y-1,'#52657a')
+}
+function series(s){
+ line(width/2,16,width/2,473,'#334557',1,[4,6])
+ for(let j=0;j<2;j++){
+  const x=width*(1+2*j)/4,c=j?Y:C,y=143+135*(j?s.q:s.y),z=297+135*(j?s.q:s.z)
+  label(j?'B   全轻绳串联':'A   轻弹簧串联',x,25,c,14,650)
+  support(x,58,54)
+  line(x,59,x,pre?y:81,Y,2)
+  if(!pre){
+   line(x+5,y-41,x,y,Y,2)
+   label('×',x,91,R,18)
+  }
+  if(j)line(x,y,x,z,Y,2)
+  else coil(x,y+20,x,z-20)
+  if(pre)arrow(x-33,y,0,-58,Y,'T₁',-14,0)
+  const f=j?s.u:s.f
+  for(const i of [0,1]){
+   const p=i?z:y,a=j?s.r:i?s.b:s.a
+   ball(x,p,i?'m₂':'m₁',c)
+   arrow(x-33,p,0,i?52:30,B,'G',-11,0)
+   if(Math.abs(f)>.05)arrow(x+32,p,0,(i?-1:1)*Math.sign(f)*(18+Math.abs(f)),c,j?'T₂':'F',0,(i?-1:1)*Math.sign(f)*11)
+   if(Math.abs(a)>.05)arrow(x+Math.min(60,width/4-14),p,0,Math.sign(a)*(16+Math.abs(a)),R,'a',0,Math.sign(a)*11)
+  }
+  label('m₁ 1 kg · m₂ 2 kg',x,465,D,12)
+ }
+}
+function inclined(s){
+ const a=deg*rad,X=width*.52,Y0=181,scale=Math.min(184,(X-34)/s.L),x=X-s.x*scale,y=Y0+s.y*scale
+ const l=Math.min(139,(width-X-22)/Math.cos(a)),u=l*Math.cos(a),v=l*Math.sin(a),left=X-scale*s.L
+ line(left,Y0-36,left,Y0+36,D,4)
+ if(rail)line(12,Y0+22,width-12,Y0+22,D,3)
+ coil(left,Y0,x,y)
+ line(X,Y0,X+u,Y0,D,1,[4,4])
+ ctx.beginPath();ctx.arc(X,Y0,41,-a,0);ctx.strokeStyle=Y;ctx.lineWidth=1;ctx.stroke()
+ label(deg+'°',X+68*Math.cos(a/2),Y0-68*Math.sin(a/2),Y)
+ support(X+u,Y0-v,18)
+ line(X+u,Y0-v,X+(pre?0:.68)*u,Y0-(pre?0:.68)*v,Y,2)
+ if(!pre)label('×',X+.57*u,Y0-.57*v,R,18)
+ label(rail?'光滑水平导轨':'自由悬挂',width/2,23,D)
+ const len=Math.hypot(left-x,Y0-y),factor=Math.sign(s.f)*Math.min(68,len*.75)/len
+ if(Math.abs(s.f)>.001)arrow(x,y-26,(left-x)*factor,(Y0-y)*factor,C,'F',0,-12)
+ arrow(x,y,0,69,B,'G',12,0)
+ if(pre)arrow(x,y,u*.84,-v*.84,Y,'T',-11,-8)
+ if(s.N)arrow(x,y,0,-84,W,'N',-12,0)
+ if(s.a>.001)arrow(x-28,y+34,55*s.ax/-s.a,55*s.ay/s.a,R,'a',-10,0)
+ ball(x,y,'m',C)
+ line(12,340,width-12,340,'#314151')
+ for(let j=0;j<2;j++){
+  const q=width*(1+2*j)/4,b=420,d=40/Math.max(Math.tan(a),1),e=d*Math.tan(a)
+  label(j?'0⁺  剪断后':'0⁻  平衡',q,358,D)
+  arrow(q,b,-d,0,C,'F',-11,0);arrow(q,b,0,e,B,'G',11,0)
+  if(!j){
+   arrow(q,b,d,-e,Y,'T',10,0)
+   line(q,b-e,q+d,b-e,Y,1,[3,3]);line(q+d,b-e,q+d,b,Y,1,[3,3])
+  }else if(rail){
+   arrow(q,b,0,-e,W,'N',11,0);arrow(q,b+17,-d,0,R,'a',-11,0)
+  }else arrow(q,b,-d,e,R,'a',-11,4)
+  dot(q,b,3,W)
+ }
+}
+function falling(s){
+ const scale=298/(h+drop.max),base=63+h*scale,x=width*.32,y=base+s.x*scale
+ const marks=[0,drop.e,drop.max],names=['①  刚接触','②  速度最大','③  最低点']
+ let prev=0
+ marks.forEach((v,i)=>{
+  const p=base+v*scale,q=Math.max(p,prev+42);prev=q
+  line(x+26,p,width*.54,p,D,1,[3,4]);line(width*.54,p,width*.6,q,D)
+  label(names[i],width*.77,q-7,[Y,C,R][i],14,600)
+  label('x = '+fmt(v)+' m',width*.77,q+12,D,12)
+ })
+ const top=Math.max(base,y)+21
+ coil(x,top,x,455);support(x,456,53);line(x-24,top,x+24,top,C,3)
+ ball(x,y,'m',W)
+ arrow(x-34,y,0,49,B,'G',-12,0)
+ if(s.f>.01)arrow(x+32,y,0,-33-s.f*.6,C,'F',12,0)
+ if(Math.abs(s.a)>.01)arrow(x-69,y,0,Math.sign(s.a)*(25+Math.abs(s.a)),R,'a',0,Math.sign(s.a)*12)
+ label('h = '+h+' m',width*.77,30,D)
+}
+function curves(){
+ surface('#chart',226)
+ const X=v=>48+(width-71)*(v-drop.start)/(drop.end-drop.start)
+ for(const [i,key,c] of [[0,'a',R],[1,'v',C]]){
+  const top=29+106*i,low=i?0:drop.at(drop.end).a,high=i?drop.at(drop.eq).v:10
+  const Y=v=>top+66*(high-v)/(high-low)
+  label(i?'v / m·s⁻¹':'a / m·s⁻²',40,top-16,c,12)
+  for(const v of new Set([low,0,high])){
+   line(48,Y(v),width-20,Y(v),v?'#263342':'#52657a')
+   if(v!==0||i||Y(0)-top>14)label(fmt(v),24,Y(v),D,11)
+  }
+  for(const [j,v] of [0,drop.eq,drop.end].entries()){
+   const pos=j===0?Math.min(X(v),X(drop.eq)-22):X(v)
+   line(X(v),top,X(v),top+66,D,1,[2,4])
+   line(pos,top-5,X(v),top,D)
+   label('①②③'[j],pos,top-13,[Y,C,R][j])
+  }
+  ctx.beginPath()
+  for(let j=0;j<=300;j++){
+   const v=drop.start+j*(drop.end-drop.start)/300
+   ctx.lineTo(X(v),Y(drop.at(v)[key]))
+  }
+  ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke()
+  line(X(t),top,X(t),top+66,W);dot(X(t),Y(drop.at(t)[key]),4,W)
+ }
+ for(const v of [drop.start,0,drop.end])label(fmt(v),X(v),215,D,11)
+}
+function render(){
+ const solve=(v,p)=>mode===0?pair(v,p):mode===1?tilt(v,p,m,deg,rail):drop.at(v)
+ const a=solve(0,true),b=solve(0,false),s=solve(t,pre)
+ const stamp=pre?'0⁻':t===0?'0⁺':t.toFixed(3)
+ $('time').textContent='t = '+stamp+' s'
+ $('#clock').textContent=$('time').textContent+'　'+speed+'×'
+ $('#phase').textContent=mode===2?t===end?'③ 最低点':pre?'① 接触前':t<0?'自由下落':t===0?'① 刚接触':t===drop.eq?'② 平衡位置':t<drop.eq?'加速压缩':'减速压缩':pre?'剪断前 · 静止平衡':t===0?'剪断瞬间':t===end?'慢放结束':'剪断后 · 运动中'
+ $('#play').textContent=running?'Ⅱ 暂停':t===end?'↻ 重播':pre||mode===2&&t===drop.start?['✂️ 剪断上方轻绳','✂️ 剪断斜轻绳','▶ 释放小球'][mode]:'▶ 播放'
+ $('#before').setAttribute('aria-pressed',pre)
+ $('#after').setAttribute('aria-pressed',!pre&&t===0)
+ surface('#scene',490)
+ for(let x=12;x<width;x+=24)for(let y=12;y<490;y+=24)dot(x,y,.8,'#233541')
+ ;[series,inclined,falling][mode](s)
+ if(mode===2)curves()
+ const rows=mode===0?[
+ ['两组 · 上方轻绳','g'],['张力 T₁','top'],
+ ['A　轻弹簧串联','c'],['弹力 F','f'],['m₁ 加速度','a',vert],['m₂ 加速度','b',vert],
+ ['B　全轻绳串联','g'],['张力 T₂','u'],['m₁ 加速度','r',vert],['m₂ 加速度','r',vert]
+ ]:mode===1?[['斜绳张力 T','T'],['弹力 F','f'],...(rail?[['支持力 N','N']]:[]),['水平 aₓ','ax',n=>vert(n).replace('↓','←').replace('↑','→')],['竖直 aᵧ','ay',vert],['合加速度','a']]:
+ [['弹力 F / N','f'],['加速度 / m·s⁻²','a',vert],['速度 / m·s⁻¹','v'],['压缩量 / m','x',n=>fmt(Math.max(0,n))]]
+ $('tbody').innerHTML=rows.map(([name,key,f=fmt])=>key==='c'||key==='g'?'<tr class="band"><td colspan="4" style="color:var(--'+key+')">'+name+'</td></tr>':
+ '<tr><td>'+name+'</td><td>'+f(a[key])+'</td><td class="'+(Math.abs(a[key]-b[key])>1e-9?'r':'')+'">'+f(b[key])+'</td><td>'+f(s[key])+'</td></tr>').join('')
+}
+function seek(v,p=false,run=false){
+ t=v;pre=p;running=run;last=performance.now();render()
+}
+function reset(){
+ drop=fall(h,k);end=[.37,.22,drop.end][mode];speed=mode===2?.25:.05
+ $('#units').textContent=mode===2?'首次接触为零时刻':'力 / N　加速度 / m·s⁻²'
+ $('#hint').innerHTML=mode===2?'接触瞬间弹簧尚未压缩，弹力为零。速度和加速度均连续。':'<span class="r">珊瑚红</span> 标出突变项。弹力取拉伸为正、压缩为负。'
+ const ax=g/Math.tan(deg*rad)
+ $('#note').innerHTML=[
+ '<strong class="c">弹力连续，绳张力可以突变</strong><p>剪断前，上绳承担总重 30 N，中间元件承担 20 N。剪断瞬间，弹簧仍向下拉 m₁，故 a₁ = (10 + 20) / 1 = 30 m/s²。m₂ 仍受 20 N 向上弹力，瞬时加速度为零。</p><p>全轻绳组两球同步自由下落，两段绳张力同时归零。左组弹簧 k = 100 N/m，随后先缩短，再受压。</p>',
+ '<strong class="c">'+(rail?'导轨支持力抵消重力':'重力仍在，合力指向左下方')+'</strong><p>θ 从水平线向上量。平衡时 T sin θ = mg，F = T cos θ = mg cot θ。剪断瞬间，水平加速度 g cot θ = '+fmt(ax)+' m/s²，方向向左。</p><p>'+(rail?'此时 N = mg，合加速度严格水平向左。':'竖直加速度仍为 g，故合加速度 g / sin θ = '+fmt(g/Math.sin(deg*rad))+' m/s²，向左下偏 '+deg+'°。勾选水平导轨可观察纯水平运动。')+'</p><p>弹簧原长 1 m，k = 100 N/m。下图分解斜绳张力并对比剪断前后的受力。</p>',
+ '<strong class="c">经过平衡位置时速度最大</strong><p>① 接触时 a = g，速度继续增大。② 压缩至 mg/k 时合力为零，速度达到 '+fmt(drop.at(drop.eq).v)+' m/s。③ 最低点满足 kx²/2 = mg(h + x)，速度为零，向上加速度达到 '+fmt(-drop.at(drop.end).a)+' m/s²，大于 g。</p>'
+ ][mode]
+ seek(mode===2?drop.start:0,mode!==2)
+}
+function setup(i){
+ mode=i
+ document.querySelectorAll('#tabs button').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
+ $('#plots').hidden=i!==2
+ const box=$('#params');box.innerHTML=''
+ function slider(name,value,min,max,step,unit,set){
+  const div=document.createElement('div')
+  div.innerHTML='<label>'+name+'<output>'+value+unit+'</output></label><input type="range" aria-label="'+name+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'">'
+  div.querySelector('input').oninput=e=>{set(+e.target.value);div.querySelector('output').textContent=e.target.value+unit;reset()}
+  box.append(div)
+ }
+ if(i===1){
+  slider('倾角 θ',deg,25,65,1,'°',v=>deg=v)
+  slider('质量 m',m,1,5,.5,' kg',v=>m=v)
+  const el=document.createElement('label')
+  el.innerHTML='<input type="checkbox"> 添加光滑水平导轨（剪断后提供支持力 N）'
+  el.firstChild.checked=rail;el.firstChild.onchange=e=>{rail=e.target.checked;reset()};box.append(el)
+ }else if(i===2){
+  slider('高度 h',h,.3,1.5,.1,' m',v=>h=v)
+  slider('劲度 k',k,30,100,5,' N/m',v=>k=v)
+  const group=document.createElement('div');group.className='tools';group.style.gridColumn='1/-1'
+  ;['① 接触','② 平衡','③ 最低点'].forEach((s,j)=>{
+   const btn=document.createElement('button');btn.textContent=s;btn.onclick=()=>seek([0,drop.eq,end][j]);group.append(btn)
+  });box.append(group)
+ }
+ reset()
+}
+document.querySelectorAll('#tabs button').forEach((el,i)=>el.onclick=()=>setup(i))
+$('#before').onclick=()=>seek(0,true)
+$('#after').onclick=()=>seek(0)
+$('#reset').onclick=reset
+$('#play').onclick=()=>{
+ if(running)return seek(t)
+ if(t===end)reset()
+ seek(t,false,true)
+}
+function frame(now){
+ if(running){
+  t=Math.min(end,t+Math.max(0,Math.min(60,now-last))*speed/1000)
+  last=now;if(t===end)running=false
+  render()
+ }
+ requestAnimationFrame(frame)
+}
+setup(0);window.addEventListener('resize',render);requestAnimationFrame(frame)
+</script>
+</html>
