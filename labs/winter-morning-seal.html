@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冬天早上赖床，真不是你懒 · 双曲线生理锁模拟器</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--edge:#1e2d40;--soft:#8da2b8;--purple:#9d86f5;--orange:#f4975c;--gold:#f6c95e;--jade:#54e0cd}
+body{margin:0;background:#090e16;color:#edf3f9;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:100svh;display:grid;place-items:center}
+main{width:min(900px,94vw);padding:24px 0}
+header,.legend,.row,.name{display:flex;align-items:center}
+header{gap:15px;margin-bottom:20px}
+svg{flex:none}
+h1{font-size:26px;letter-spacing:.04em;margin:0 0 4px}
+p,footer,.legend,.marks,.name{color:var(--soft)}
+p{margin:0}
+section{background:#101824;border:1px solid var(--edge);border-radius:18px;overflow:hidden}
+.legend{padding:15px 22px;gap:24px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:17px;height:3px;border-radius:2px;background:var(--purple)}
+.legend span+span i{background:var(--orange)}
+.legend small{margin-left:auto;letter-spacing:.08em}
+canvas{display:block;width:100%;height:clamp(245px,35svh,370px);touch-action:pan-y;cursor:ew-resize}
+#hint{text-align:center;padding:10px 0;color:#d3c9ff;background:#9d86f50d;font-size:13px;border-block:1px solid var(--edge)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0}
+.stats>div{padding:0 12%;position:relative}
+.stats>div+div{border-left:1px solid var(--edge)}
+.name{font-size:13px}
+b,output{font-family:ui-monospace,monospace}
+.stats b{font-size:30px;font-weight:550;display:block;margin-top:3px}
+.stats small{font-size:16px}
+#meter{display:block;height:4px;margin-top:5px;background:repeating-linear-gradient(90deg,transparent 0 5%,#101824 5% 6.25%),linear-gradient(90deg,currentColor var(--level),#26374a var(--level))}
+.controls{margin-top:14px;padding:20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px}
+.row,.marks{justify-content:space-between}
+output{font-size:18px;color:var(--accent);font-weight:600}
+input{display:block;appearance:none;background:transparent;width:100%;height:36px;cursor:pointer;margin:0}
+input::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--accent) var(--pos),#29394d var(--pos));border-radius:6px}
+input::-webkit-slider-thumb{appearance:none;background:var(--accent);width:19px;height:19px;border-radius:50%;margin-top:-7px;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 13%,transparent)}
+input::-moz-range-thumb{width:18px;height:18px;background:var(--accent);border:none}
+input::-moz-range-track{height:5px;background:#29394d}
+input::-moz-range-progress{height:5px;background:var(--accent)}
+.marks{display:flex;font-size:11px}
+.seasons{position:relative;height:16px;margin:0 10px}
+.seasons span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.seasons span:first-child{transform:none}
+.seasons span:last-child{transform:translateX(-100%)}
+.buttons{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:10px}
+button{border:1px solid #304157;background:#162233;color:inherit;border-radius:10px;font:inherit;cursor:pointer;min-height:46px;padding:0 2px}
+button:hover{background:#1d2c40}
+button[aria-pressed=true]{border-color:var(--jade);color:var(--jade);background:#54e0cd10}
+#lamp{color:var(--gold)}
+#lamp[aria-pressed=true]{background:#f6c95e1c;border-color:var(--gold)}
+footer{text-align:center;margin-top:15px;font-size:11px}
+@media(max-width:650px){
+main{width:94vw;padding:12px 0}
+header{gap:9px;margin-bottom:13px}
+header svg{width:36px}
+h1{font-size:5vw;letter-spacing:0}
+p{font-size:3.05vw}
+.legend{padding:12px;gap:14px;font-size:11px}
+.legend small{letter-spacing:0}
+canvas{height:clamp(190px,32svh,305px)}
+.stats{padding:14px 0}
+.stats>div{padding:0;text-align:center}
+.name{justify-content:center;font-size:2.88vw}
+.stats b{font-size:5.6vw}
+.stats small{font-size:13px}
+#meter{margin:4px 14% 0}
+.controls{grid-template-columns:1fr;padding:14px;gap:12px;margin-top:10px}
+input{height:40px}
+.buttons{gap:6px;grid-template-columns:1fr 1fr 1.15fr}
+button{font-size:3.12vw}
+button small{display:block}
+footer{font-size:2.32vw;margin-top:12px}
+#hint{font-size:3.25vw}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg width="52" height="48" viewBox="0 0 52 48" fill="none" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+<path stroke="#f6c95e" d="M12 28a14 14 0 0 1 28 0M26 3v5M8 10l4 4m32-4-4 4M2 23l4 1m44-1-4 1"/>
+<path stroke="#54e0cd" d="M3 30h46M10 36h32M19 42h14"/>
+</svg>
+<div><h1>冬天赖床 · 双曲线生理锁</h1><p>拖一下月份和闹钟，看 07:00 的冬至和夏至差在哪</p></div>
+</header>
+<section>
+<div class="legend"><span><i></i>褪黑素（催眠开关）</span><span><i></i>核心体温节律</span><small>35° N</small></div>
+<canvas aria-label="午夜到中午的相对节律曲线，可拖动设置闹钟"></canvas>
+<div id="hint" aria-live="polite"></div>
+<div class="stats">
+<div style="color:var(--gold)"><span class="name">当地日出</span><b id="rise"></b></div>
+<div style="color:var(--purple)"><span class="name">褪黑素残留</span><b><span id="left"></span><small>%</small></b></div>
+<div style="color:var(--orange)"><span class="name">被窝温差</span><b><span id="gap"></span><small>°C</small></b></div>
+<div id="scoreBox"><span class="name">赖床封印指数</span><b id="score"></b><i id="meter"></i></div>
+</div>
+</section>
+<section class="controls">
+<div style="--accent:var(--purple)">
+<label class="row" for="month">月份<output id="date"></output></label>
+<input type="range" id="month" min="1" max="12" value="12">
+<div class="marks seasons"><span style="left:0">1月</span><span style="left:18.18%">春分</span><span style="left:45.45%">夏至</span><span style="left:72.73%">秋分</span><span style="left:100%">冬至</span></div>
+</div>
+<div style="--accent:var(--jade)">
+<label class="row" for="alarm">闹钟时间<output id="time"></output></label>
+<input type="range" id="alarm" min="330" max="540" step="5" value="420">
+<div class="marks"><span>05:30</span><span>09:00</span></div>
+</div>
+<div class="buttons">
+<button data-month="12">冬至 07:00</button><button data-month="6">夏至 07:00</button>
+<button id="lamp" aria-pressed="false"><span>开暖光灯</span><small>（提前20分）</small></button>
+</div>
+</section>
+<footer>硅基对照：Mac mini 冬天室温越低跑得越欢，风扇都懒得转。 · 科普示意模型</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), month=el('month'), alarm=el('alarm'), lamp=el('lamp');
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const purple='#9d86f5', orange='#f4975c', gold='#f6c95e', jade='#54e0cd';
+const clock=t=>[Math.floor(t/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');
+let lit=false;
+function render(){
+  const m=+month.value,a=+alarm.value;
+  // 以每月约21日为代表，按35°纬度和太阳赤纬计算半昼长，再校准至题设钟表时刻。
+  const rad=Math.PI/180, season=Math.cos((m-12)*Math.PI/6);
+  const angle=s=>Math.asin(Math.tan(35*rad)*Math.tan(23.44*rad*s));
+  const sun=360+Math.round(angle(season)/angle(1)*(season>0?88:68));
+  const gap=Math.round(18.5+8.5*season), low=300+30*season;
+  const mel=t=>(1+99/(1+Math.exp((t-sun-10)/12))*(1-.27*Math.exp(-t/75)))*
+    (lit?1-.70*(1-Math.exp(-Math.max(0,t-a+20)/9)):1);
+  const temp=t=>(1-Math.cos((t-low)*Math.PI/480))/2;
+  const score=Math.min(100,Math.round(.6*mel(a)+.64*gap+4.32+11*(1-temp(a))**2));
+  for(const slider of [month,alarm]) slider.style.setProperty('--pos',100*(slider.value-slider.min)/(slider.max-slider.min)+'%');
+  el('date').value=m+' 月';
+  el('time').value=clock(a);
+  alarm.setAttribute('aria-valuetext',clock(a));
+  el('rise').textContent=clock(sun);
+  el('left').textContent=Math.round(mel(a));
+  el('gap').textContent=gap;
+  el('score').textContent=score;
+  el('scoreBox').style.color=score>=75?purple:score>=40?gold:jade;
+  el('meter').style.setProperty('--level',score+'%');
+  el('hint').textContent=a<sun&&mel(a)>65?'等效体感：像夏天的 '+clock(Math.round((255+a-sun+28)/5)*5)+' 被拽起来':
+    (lit?'暖光 '+clock(a-20)+' 开启':'被窝 33°C · 室温 '+(33-gap)+'°C')+' ｜ '+(score<30?'轻盈起身':score<60?'封印松动':'被窝仍有引力');
+  lamp.setAttribute('aria-pressed',lit);
+  lamp.firstElementChild.textContent=lit?'关暖光灯':'开暖光灯';
+  document.querySelectorAll('[data-month]').forEach(b=>b.setAttribute('aria-pressed',m===+b.dataset.month&&a===420));
+  draw(a,sun,mel,temp);
+}
+function draw(a,sun,mel,temp){
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio||1;
+  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.scale(d,d);
+  const x=t=>18+(w-36)*t/720, bottom=h-32, sx=x(sun), ax=x(a);
+  const y=v=>bottom-12-v*(bottom-60);
+  const sky=ctx.createLinearGradient(0,0,w,0);
+  for(const [offset,color] of [[-140,'#0a1122'],[-65,'#19243d'],[-24,'#44354a'],[0,'#805145'],[55,'#494052'],[170,'#22384e'],[280,'#1b3248']])
+    sky.addColorStop(x(sun+offset)/w,color);
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  for(let i=1;i<56;i++){
+    ctx.fillStyle=i%4?'#cfe3ff55':'#ffffffaa';
+    ctx.fillRect((i*0.618%1)*(sx-40),8+(i*i*17%103)/103*(bottom-25),i%4?1:1.6,1.4);
+  }
+  const glow=ctx.createRadialGradient(sx,bottom,0,sx,bottom,h*.63);
+  glow.addColorStop(0,'#ffcf72bc');glow.addColorStop(1,'#ff975000');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  function dot(px,py,r,color){
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill();
+  }
+  dot(sx,bottom,14,gold);
+  for(let k=0;k<2;k++){
+    ctx.beginPath();ctx.moveTo(0,h);
+    for(let i=0;i<=w;i++){
+      const z=i/w*26+4*k;
+      ctx.lineTo(i,bottom-(1-k*.6)*(10+6*Math.sin(z)+3*Math.sin(2.6*z)+2*Math.cos(5*z))*Math.min(1,Math.abs(i-sx)/36));
+    }
+    ctx.lineTo(w,h);ctx.fillStyle=k?'#101824':'#111c30aa';ctx.fill();
+  }
+  function line(l,t,r,b,color,width=1){
+    ctx.beginPath();ctx.moveTo(l,t);ctx.lineTo(r,b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  ctx.textAlign='center';ctx.font='11px monospace';
+  for(let i=0;i<=720;i+=120){
+    line(x(i),38,x(i),bottom,'#d6eaff16');
+    ctx.fillStyle='#acbfd3';ctx.fillText(clock(i),x(i),h-11);
+  }
+  for(let i=0;i<5;i++)line(0,y(i/4),w,y(i/4),'#ffffff12');
+  ctx.setLineDash([4,4]);line(sx,34,sx,bottom,gold);ctx.setLineDash([]);
+  ctx.fillStyle=gold;ctx.font='12px system-ui';ctx.fillText('日出 '+clock(sun),sx+(sx>=ax?67:-67),24);
+  const curves=[[t=>y(mel(t)/100),purple],[t=>y(temp(t)),orange]];
+  for(const [f,color] of curves){
+    ctx.beginPath();
+    for(let t=0;t<=720;t++)ctx.lineTo(x(t),f(t));
+    ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.lineJoin='round';ctx.stroke();
+    if(color===purple){
+      ctx.lineTo(x(720),bottom);ctx.lineTo(18,bottom);
+      const fill=ctx.createLinearGradient(0,40,0,bottom);
+      fill.addColorStop(0,'#9d86f54a');fill.addColorStop(1,'#9d86f505');
+      ctx.fillStyle=fill;ctx.fill();
+    }
+  }
+  line(ax,31,ax,bottom,jade,1.8);
+  for(const [f,c] of curves){dot(ax,f(a),6,'#101824');dot(ax,f(a),4,c)}
+  ctx.fillStyle=jade;ctx.beginPath();ctx.roundRect(ax-31,7,62,25,7);ctx.fill();
+  ctx.fillStyle='#09202a';ctx.font='bold 15px monospace';ctx.fillText(clock(a),ax,25);
+}
+for(const input of [month,alarm])input.oninput=render;
+for(const b of document.querySelectorAll('[data-month]'))b.onclick=()=>{
+  month.value=b.dataset.month;alarm.value=420;lit=false;render();
+};
+lamp.onclick=()=>{lit=!lit;render()};
+function drag(e){
+  const rect=canvas.getBoundingClientRect();
+  alarm.value=5*Math.round((e.clientX-rect.left-18)*144/(rect.width-36));render();
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag(e)};
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))drag(e)};
+window.addEventListener('resize',render);
+render();
+</script>
+</body>
+</html>
