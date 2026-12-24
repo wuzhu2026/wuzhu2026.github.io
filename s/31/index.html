@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>为什么隔壁车道总比你快？ · 无住 #31</title>
+<style>
+*{box-sizing:border-box}
+:root{--yellow:#f4ff46;--mint:#55f5cc;--red:#ff7254}
+body{margin:0;background:#080f18;color:#f6fbff;font:14px system-ui,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{margin:auto;width:min(100%,500px);height:100vh;height:100dvh;display:flex;flex-direction:column;padding:max(2.6vh,env(safe-area-inset-top)) 14px max(1.7vh,env(safe-area-inset-bottom));gap:1.6vh;text-align:center}
+h1{margin:0;font-size:clamp(21px,6.9vw,32px);letter-spacing:.02em}
+em{color:var(--yellow);font-style:normal}
+p{margin:5px 0 0;color:#afbfcd;font-size:clamp(11px,3.5vw,15px)}
+nav,section{display:grid;grid-template-columns:1fr 1fr 1.34fr;gap:4px}
+button,canvas{touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{border:0;color:inherit;background:none;font:inherit;font-weight:600;padding:0;white-space:nowrap;border-radius:9px}
+button:active{transform:scale(.96)}
+nav{background:#152230;padding:4px;border-radius:12px;color:#bdcbd7;font-size:clamp(11px,3.35vw,15px)}
+nav button{height:35px}
+nav [aria-pressed=true]{color:var(--mint);background:#193c3e;box-shadow:inset 0 0 0 1px #55f5cc77}
+article{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:17px;border:1px solid #354655;background:#16232e}
+canvas{width:100%;height:100%;display:block}
+aside{pointer-events:none;position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px 28px;background:linear-gradient(#06101bf7,#06101bbd 55%,transparent);font-size:12px}
+strong{font:italic 800 34px system-ui;color:var(--yellow);letter-spacing:-1px}
+aside b{display:inline-block;min-width:36px;text-align:right;font-size:14px}
+aside div+div{line-height:1.55}
+.red{color:var(--red)}.green{color:var(--mint)}
+section{grid-template-columns:repeat(3,1fr);gap:9px}
+section button{height:clamp(46px,7vh,64px);font-size:19px;font-weight:800;background:#203145;border:1px solid #3b5064;box-shadow:0 3px #111f30}
+section [aria-pressed=true]{background:var(--yellow);color:#101923;border-color:var(--yellow);box-shadow:0 3px #a2ac19}
+summary{display:flex;justify-content:space-between;align-items:center;color:#acbecd;font-size:clamp(11px,3.18vw,15px)}
+summary b{font-size:1.15em;color:white}
+summary span+span,summary button{border-left:1px solid #31404d;padding-left:2.5%;border-radius:0}
+summary button{color:#d5e1ea;height:27px}
+footer{color:#8296a8;font-size:11px;letter-spacing:2px}
+@media(max-height:690px){main{gap:7px;padding-block:9px}h1{font-size:21px}nav button{height:30px}aside{padding-top:3px}}
+</style>
+<main>
+<header><h1>为什么<em>隔壁车道</em>总比你快？</h1><p>点一下切道，看自己怎么把新道踩慢、原道腾快</p></header>
+<nav aria-label="路况"><button>纯大流量</button><button>新手占左道</button><button>服务区/应急插队</button></nav>
+<article>
+<canvas aria-label="点击左、中、右车道变道"></canvas>
+<aside><div><strong id="speed">42</strong> km/h</div><div>慢行被超 <b class="red">0s</b><br>顺行超车 <b class="green">0s</b></div></aside>
+</article>
+<section aria-label="变道"><button>← 左道</button><button>中道</button><button>右道 →</button></section>
+<summary><span>已变道 <b id="count">0</b> 次</span><span>累计被超 <b class="red">0s</b></span><span>累计超车 <b class="green">0s</b></span><button id="reset">↻ 重置</button></summary>
+<footer>无住 · 交互实验 #31</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), all=s=>document.querySelectorAll(s);
+const canvas=$('canvas'), c=canvas.getContext('2d'), scenes=all('nav button'), lanes=all('section button');
+const green='#55f5cc',red='#ff7254',yellow='#f4ff46',white='#f6fbff',violet='#ce89ff';
+const clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>clamp(x)**2*(3-2*clamp(x));
+let H,road,scene,lane,from,pos,start,elapsed,age,flow,cars,velocity,changes,slow,fast,scrollYpx,cut;
+const X=i=>road*(i+.5)+18, Y=()=>H*.56;
+function resize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio;
+ canvas.width=w*d;canvas.height=h*d;H=360*h/w;
+ c.setTransform(canvas.width/360,0,0,canvas.height/H,0,0);
+}
+new ResizeObserver(resize).observe(canvas);resize();
+function mark(list,n){list.forEach((b,i)=>b.setAttribute('aria-pressed',i===n))}
+function setup(n,reset=false){
+ scene=n;road=n===2?94:108;elapsed=0;age=99;cut=0;
+ if(reset){changes=slow=fast=scrollYpx=0;lane=1}
+ start=pos=from=lane;
+ flow=[0,1,2].map(base);velocity=flow[lane];
+ cars=flow.map((v,i)=>{
+   const gap=v<30?65:96;
+   return Array.from({length:33},(_,k)=>(k-16)*gap+[-30,0,27][i])
+     .filter(y=>i!==lane||Math.abs(y)>50);
+ });
+ mark(scenes,n);mark(lanes,lane);stats();
+}
+function base(i){
+ if(scene===1)return [19,45,73][i]+4*Math.sin(elapsed+i);
+ if(scene===2)return [63,49,14][i]+5*Math.sin(elapsed+i);
+ return 46+16*Math.cos(elapsed*.56+[0,Math.PI,1.55][i]);
+}
+function change(i){
+ if(i===lane)return;
+ from=lane;start=pos;lane=i;age=0;changes++;
+ mark(lanes,i);stats();
+}
+scenes.forEach((b,i)=>b.onclick=()=>setup(i));
+lanes.forEach((b,i)=>b.onclick=()=>change(i));
+canvas.onclick=e=>change(Math.max(0,Math.min(2,Math.floor((e.offsetX*360/canvas.clientWidth-18)/road))));
+$('#reset').onclick=()=>setup(0,true);
+const timers=[all('.red'),all('.green')];
+function stats(){
+ $('#speed').textContent=Math.round(velocity);$('#count').textContent=changes;
+ [slow,fast].forEach((v,i)=>timers[i].forEach(el=>el.textContent=Math.floor(v)+'s'));
+}
+setup(0,true);
+// Relative distances are in canvas units. Open a slot around the merging car,
+// then let following cars close up as the shock travels upstream.
+function update(dt){
+ elapsed+=dt;age+=dt;cut=(cut+dt)%7;
+ pos=start+(lane-start)*smooth(age/.74);
+ const effect=1-smooth((age-2)/2);
+ flow=flow.map((v,i)=>{
+   const target=base(i)*(1+(i===lane?-.52:i===from?.52:0)*effect);
+   return v+(target-v)*(1-Math.exp(-dt*3));
+ });
+ velocity+=(flow[lane]-velocity)*(1-Math.exp(-dt*4));
+ scrollYpx+=dt*velocity*1.6;
+ const other=flow.filter((_,i)=>Math.abs(i-lane)===1);
+ const diff=other.reduce((a,b)=>a+b)/other.length-velocity;
+ if(diff>2)slow+=dt;
+ if(diff< -2)fast+=dt;
+ cars.forEach((row,i)=>{
+   const gap=flow[i]<30?63:90;
+   const merge=scene===2&&i===2&&cut>1.6&&cut<6.8;
+   const slot=-144-Math.max(0,cut-4)*130;
+   for(let k=0;k<row.length;k++){
+     let y=row[k], wave=age-(y-70)/175;
+     let speed=flow[i];
+     if(i===lane&&y>0&&wave>=0&&wave<1.1)speed*=.42;
+     y+=(velocity-speed)*dt*1.6;
+     if(i===from&&age<3&&y>0)y-=dt*26;
+     if(i===lane||Math.abs(pos-i)<.52){
+       const space=i===lane?76:58;
+       if(Math.abs(y)<space)y+=(Math.sign(y||1)*space-y)*(1-Math.exp(-dt*12));
+     }
+     if(merge&&Math.abs(y-slot)<57){
+       const side=y>slot?1:-1;
+       y+=(slot+side*57-y)*(1-Math.exp(-dt*16));
+     }
+     row[k]=y;
+   }
+   // Enforce headway on both sides of the player.
+   for(let k=row.length-2;k>=0;k--)if(row[k]<0){
+     row[k]=Math.min(row[k],row[k+1]-56);
+     if(merge&&cut>2.3&&row[k]>slot-56&&row[k]<slot+55)row[k]=slot-56;
+   }
+   for(let k=1;k<row.length;k++)row[k]=Math.max(row[k],row[k-1]+56);
+   if(row.at(-1)<760){row.shift();row.push(row.at(-1)+gap)}
+   if(row[0]>-760){row.pop();row.unshift(row[0]-gap)}
+ });
+}
+function box(x,y,w,h,r,color,border,width=1){
+ c.beginPath();c.roundRect(x,y,w,h,r);
+ if(color){c.fillStyle=color;c.fill()}
+ if(border){c.strokeStyle=border;c.lineWidth=width;c.stroke()}
+}
+function fade(x,y,u,v,...colors){
+ const g=c.createLinearGradient(x,y,u,v);colors.forEach((f,i)=>g.addColorStop(i/(colors.length-1),f));return g;
+}
+function label(s,x,y,size,f){
+ c.font='bold '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=f;c.fillText(s,x,y);
+}
+function tag(s,x,y,f,size=12){
+ const w=[...s].length*size+15;
+ x=Math.min(355-w/2,Math.max(5+w/2,x));
+ box(x-w/2,y-13,w,26,8,'#06101bf5',f);label(s,x,y,size,f);
+}
+function car(x,y,f,brake=false,hero=false,turn=0,angle=0){
+ if(y<-80||y>H+45)return;
+ c.save();c.translate(x,y);c.rotate(angle);
+ if(hero){c.scale(1.17,1.17);c.shadowColor=yellow;c.shadowBlur=10;box(-18,-31,36,62,10,'#efff4422',yellow,2);c.shadowBlur=0}
+ box(-12,21,24,brake?48:35,0,fade(0,22,0,brake?69:56,brake?'#ff1616b0':f+'47',f+'00'));
+ box(-14,-24,29,54,8,'#030911a0');
+ for(const j of [-1,1])box(j*14-2,-12,4,4,1,f);
+ box(-13,-26,26,52,7,fade(-13,0,13,0,f,'#ffffff',f,f),f);
+ box(-12,-24,24,48,6,f);
+ box(-11,-16,22,34,5,'#0a1b29');
+ box(-9,-15,18,9,3,fade(0,-15,0,-6,'#59788c','#172a38'));
+ box(-9,-6,18,18,3,f);box(-8,-5,16,15,2,'#ffffff35');
+ box(-8,13,16,4,2,'#30455a');
+ for(const j of [-1,1]){
+   c.shadowColor=turn===j?'orange':white;c.shadowBlur=5;
+   box(j*7-3,-25,6,2.5,1,turn===j?'#ffae00':white);
+   c.shadowBlur=0;
+   if(brake||turn===j){
+     c.shadowColor=turn===j?'orange':'red';c.shadowBlur=10;
+     box(j*8-6,20,12,6,2,turn===j?'#ffb000':'#ff0011');c.shadowBlur=0;
+   }
+   box(j*7-4,21,8,3,1,turn===j?'#fff43a':brake?'#fff0d8':'#aa2631');
+ }
+ if(hero){box(-11,-10,22,23,3,white);label('你',0,1,18,'#0b1723')}
+ c.restore();
+}
+function draw(){
+ const cy=Y(),end=18+road*3;
+ box(0,0,360,H,0,'#122331');
+ box(12,0,336,H,0,fade(12,0,348,0,'#202e3a','#354552','#2e3e4b','#22313e'));
+ for(let i=0;i<3;i++){
+   const x=X(i);
+   box(x-road/2+3,0,road-6,H,0,(flow[i]<39?red:green)+'09');
+   for(let k=-1;k<=1;k++)box(x+k*19,0,1,H,0,'#ffffff05');
+ }
+ for(let x of [5,355]){
+   box(x-3,0,6,H,0,'#536573');
+   box(x-1,0,2,H,0,'#9bafbb');
+   for(let y=scrollYpx%48-48;y<H;y+=48)box(x-3,y,6,13,1,'#172435');
+   for(let y=scrollYpx%144-144;y<H;y+=144)box(x-2,y,4,9,1,'#ffd476');
+ }
+ for(const x of [18,end])box(x-1,0,2,H,0,'#c6d2d9');
+ for(let i=1;i<3;i++)for(let y=scrollYpx%54-54;y<H;y+=54)box(17+road*i,y,3,27,1,'#eaf5ffab');
+ if(scene===2)for(let y=scrollYpx%25-25;y<H;y+=25){
+   c.fillStyle='#c5d3df35';c.beginPath();c.moveTo(306,y);c.lineTo(345,y+17);c.lineTo(345,y+21);c.lineTo(306,y+4);c.fill();
+ }
+ if(age<2.6){
+   c.setLineDash([6,4]);box(X(from)-20,cy-34,40,68,9,'#55f5cc28',green,2);c.setLineDash([]);
+   const y=cy+65+age*155;
+   box(X(lane)-41,y-54,82,60,0,fade(0,y-54,0,y,'#ff141400','#ff141477'));
+   box(X(lane)-38,y,76,2,1,'#ff4141');
+ }
+ cars.forEach((row,i)=>row.forEach(y=>{
+   const wave=age-(y-70)/175;
+   const stop=i===from&&age<3?false:i===lane&&age<2.6?y>0&&wave>-.18&&wave<1.25:flow[i]<39;
+   car(X(i),cy+y,stop?red:'#46d7c1',stop);
+ }));
+ if(scene===1){
+   const lead=cars[0].find(y=>cy+y>101&&y<-60);
+   if(lead!==undefined){
+     box(X(0)-16,cy+lead-28,32,56,9,null,yellow,1.5);
+     tag('新手',X(0),cy+lead-39,yellow,11);
+   }
+ }
+ if(scene===2){
+   const p=smooth((cut-1.8)/1.15);
+   car(326+(X(2)-326)*p,cy-144+Math.max(0,1.8-cut)*100-Math.max(0,cut-4)*130,violet,false,false,cut<3&&cut%.5<.3?-1:0,-.32*Math.sin(Math.PI*p));
+   tag('前方服务区/出口 500m',258,75,green);
+ }
+ car(X(pos),cy,white,false,true,age<1&&age%.4<.25?Math.sign(lane-start):0,.25*Math.sin(Math.PI*smooth(age/.74))*Math.sign(lane-start));
+ if(age<2.65){
+   tag('腾出空位 → 原道变快',X(from),cy-54,green);
+   tag('刹车波 → 新道变慢',X(lane),cy+57,red);
+ }
+ box(0,H-28,360,28,0,fade(0,H-28,0,H,'#09121c00','#09121c99'));
+}
+let last=performance.now();
+function frame(now){
+ let dt=Math.min(.25,(now-last)/1000);last=now;
+ while(dt>.04){update(.04);dt-=.04}
+ update(dt);stats();draw();requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
