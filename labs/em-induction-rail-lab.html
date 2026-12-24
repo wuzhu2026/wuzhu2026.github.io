@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>电磁感应 · 单双杆导轨实时联动实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--c:#5de4c7;--g:#f4c95d;--r:#f07178;--line:#24303e;--dim:#99abbe}
+body{margin:0;background:#0b0f14;color:#e5edf5;font:14px/1.5 system-ui,sans-serif}
+main{width:min(1232px,94%);margin:26px auto}
+header,nav,.row,.tools,.group,label,h2,.legend{display:flex;align-items:center;gap:10px}
+header,nav,.row,h2,label{justify-content:space-between}
+header{margin-bottom:22px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(20px,2vw,28px);letter-spacing:.04em}
+small,.muted,p{color:var(--dim);font-size:12px}
+small,b,output,.mono{font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+small{letter-spacing:2px;color:var(--c);font-size:11px}
+.logo{width:48px;height:48px;margin-right:5px}
+.clock{font-size:20px;color:var(--c)}
+nav{flex-wrap:wrap;margin-bottom:16px;gap:14px}
+.group{background:#101720;border:1px solid var(--line);border-radius:10px;padding:4px;gap:3px}
+button{font:inherit;font-weight:550;white-space:nowrap;background:transparent;color:var(--dim);border:1px solid transparent;border-radius:7px;height:36px;padding:0 14px;cursor:pointer}
+button:hover{background:#202c37;color:white}
+button[aria-pressed=true]{color:var(--c);background:#16332f;border-color:#27584f}
+button i{font:12px monospace;margin-right:8px;opacity:.8}
+.tools{gap:8px}
+#play{background:var(--c);color:#07221d;min-width:90px;height:42px}
+#reset{border-color:var(--line);height:42px;color:#d2deea}
+.speed button{padding:0 10px;font:13px monospace}
+.switch{cursor:pointer;margin-left:8px;font-size:13px}
+.switch input{appearance:none;width:32px;height:18px;border-radius:15px;background:#394557;cursor:pointer;margin:0}
+.switch input:checked{background:var(--c)}
+.switch input:before{content:"";display:block;width:12px;height:12px;background:#101822;border-radius:50%;margin:3px}
+.switch input:checked:before{transform:translateX(14px)}
+.grid{display:grid;grid-template-columns:1.28fr 1fr;gap:16px}
+section{background:#101720;border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+h2{font-size:15px;letter-spacing:.04em;padding:15px 19px;border-bottom:1px solid var(--line)}
+h2 span:first-child:before{content:"";display:inline-block;width:3px;height:13px;margin-right:9px;background:var(--c);border-radius:3px;vertical-align:-1px}
+h2 .muted{font-weight:400;letter-spacing:0}
+canvas{display:block;width:100%}
+#rail{height:326px;background:radial-gradient(ellipse at center,#11232c,#0b121b 78%)}
+.left{display:flex;flex-direction:column}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);gap:13px 0;padding:15px 0;flex:1;align-items:center}
+.metrics div{padding-left:18px;border-left:1px solid var(--line)}
+.metrics div:nth-child(3n+1){border:0}
+.metrics b{display:block;font-size:19px;font-weight:500}
+em{font:11px system-ui;color:var(--dim);margin-left:4px}
+.formula{padding:12px 18px;background:#141e29;color:#cbd8e6;font-size:13px;line-height:1.8}
+#plot{height:306px}
+.energy{border-top:1px solid var(--line);padding:16px 19px}
+.bar{display:flex;height:12px;border-radius:4px;overflow:hidden;background:#1c2633;gap:0;margin:14px 0 10px}
+.legend{justify-content:space-between;flex-wrap:wrap;font-size:13px;gap:5px}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:currentColor;margin-right:6px}
+.energy p{margin-top:15px;border-top:1px dashed #2a3949;padding-top:12px}
+.params{margin-top:16px}
+#ranges{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));padding:18px 20px;gap:19px}
+#ranges label{display:block;min-width:0;font-size:13px;color:#c5d1df}
+output{color:var(--c)}
+input[type=range]{appearance:none;width:100%;margin:18px 0 6px;height:4px;border-radius:5px;cursor:pointer;background:linear-gradient(to right,var(--c) var(--fill),#2b3948 var(--fill))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;background:#101720;border:3px solid var(--c);border-radius:50%}
+footer{margin:13px 3px;color:var(--dim);font-size:12px}
+@media(max-width:990px){nav{justify-content:center}.grid{grid-template-columns:1fr}#rail{height:300px}}
+@media(max-width:600px){
+main{margin:15px auto;width:95%}header{flex-wrap:wrap;margin-bottom:12px}.logo{width:35px;margin:0}small{font-size:9px}h1{font-size:clamp(15px,4.55vw,21px)}header>.row{width:100%}.clock{font-size:16px}
+nav,.grid{gap:10px}.tools,.group.modes{width:100%;justify-content:space-between}.tools{gap:3px;flex-wrap:wrap}.tools .group{gap:0;padding:2px}
+button{padding:0 6px;font-size:12px}.modes button{flex:1;padding:0 1px;font-size:clamp(10px,3.1vw,14px)}button i{display:none}
+#play{min-width:58px}.speed button{padding:0 5px;font-size:12px}.switch{margin:0;gap:4px;font-size:12px}
+h2,.energy,.formula{padding:12px}#rail{height:265px}.metrics div{padding-left:9px}.metrics b{font-size:15px}em{font-size:10px;margin-left:2px}.legend{font-size:12px}
+#ranges{grid-template-columns:1fr 1fr;padding:14px;gap:17px}.muted{font-size:11px}
+}
+</style>
+<main>
+<header>
+<div class="row"><svg class="logo" viewBox="0 0 48 48" fill="none" stroke="#5de4c7" stroke-width="2"><rect x="1" y="1" width="46" height="46" rx="12" fill="#112d2b" stroke="#245049"/><path d="M8 15H40M8 33H40M15 20l8 8m0-8-8 8"/><path d="M32 9L27 39" stroke-width="4"/></svg>
+<div><small>PHYSICS LAB / EM–01</small><h1>电磁感应 · 单双杆导轨实时联动实验室</h1></div></div>
+<div class="row"><span class="muted" id="status"></span><b class="clock" id="clock"></b></div>
+</header>
+<nav>
+<div class="group modes" id="modes"><button><i>01</i>单杆 · 恒力拖动</button><button><i>02</i>单杆 · 初速刹车</button><button><i>03</i>双杆 · 共速</button></div>
+<div class="tools"><button id="play"></button><button id="reset">↺ 重置</button>
+<div class="group speed" id="speed"><button>0.5×</button><button>1×</button><button>2×</button></div>
+<label class="switch"><input type="checkbox" id="notes" checked>教学标注</label></div>
+</nav>
+<div class="grid">
+<section class="left">
+<h2><span>导轨俯视图</span><span class="muted" id="field"></span></h2>
+<canvas id="rail" aria-label="导轨与感应电流方向"></canvas>
+<div class="metrics" id="metrics"></div>
+<div class="formula" id="formula"></div>
+</section>
+<section>
+<h2><span>实时曲线</span><span class="muted">实线 已发生　┄ 理论预测</span></h2>
+<canvas id="plot" aria-label="速度与电流随时间变化"></canvas>
+<div class="energy">
+<div class="row"><strong>能量分配</strong><span class="mono" id="total"></span></div>
+<div class="bar" id="bar"></div><div class="legend" id="legend"></div><p id="balance"></p>
+</div>
+</section>
+</div>
+<section class="params"><h2><span>实验参数</span><span class="muted">调整参数后从 0 s 重新计算</span></h2><div id="ranges"></div></section>
+<footer>光滑水平导轨 · 忽略导轨电阻、自感与空气阻力 · 水平位置随行程自动缩放，杆长示意 · 光点表示正电荷流向</footer>
+</main>
+<script>
+'use strict';
+// Exact ODE solution. u is the velocity relative to the left branch.
+// d,u-integrals are evaluated from t=0, independent of display frame rate.
+function solve(mode,p,t){
+ const {B,L,R,r,m,F,v0,m2}=p, pair=mode===2, pull=mode===0;
+ const k=B*L,S=R+r,mu=pair?m*m2/(m+m2):m,tau=mu*S/(k*k);
+ const z=t/tau,h=-Math.expm1(-z),e=Math.exp(-z),limit=pull?F*S/(k*k):pair?m*v0/(m+m2):0;
+ const u=pull?limit*h:v0*e,v2=pair?limit*h:0,v=u+v2;
+ // Integral of (1-exp(-z)) and its square, with cancellation-free small-z series.
+ const A=z<.001?z*z*(.5+z*(-1/6+z*(1/24-z/120))):z-h;
+ const D=z<.01?z**3*(1/3+z*(-1/4+z*(7/60+z*(-1/24+z*31/2520)))):A-h*h/2;
+ const x2=pair?limit*tau*A:0,dx=tau*(pull?limit*A:v0*h),x=x2+dx;
+ const I=k*u/S,f=k*I,a=((pull?F:0)-f)/m;
+ const Q=k*k/S*tau*(pull?limit**2*D:v0**2*(-Math.expm1(-2*z))/2);
+ const K=(m*v*v+m2*v2*v2)/2,W=pull?F*x:0,E=pull?W:m*v0*v0/2;
+ return {tau,limit,v,v2,I,f,a,x,x2,q:k*dx/S,xmax:v0*tau,Q,Q1:Q*r/S,Q2:Q*R/S,K,W,E,P:m*v+m2*v2};
+}
+const $=id=>document.getElementById(id),C='#5de4c7',G='#f4c95d',H='#f07178',M='#99abbe',blue='#80bfff';
+const p={B:1,L:1,R:2,r:1,m:1,m2:2,F:2,v0:6};
+let mode=0,t=3,rate=1,running=false,last=0,phase=0;
+const calc=time=>solve(mode,p,time);
+function fmt(n,d=2){
+ if(!n)return '0';
+ if(Math.abs(n)<.001||Math.abs(n)>=10000)return n.toExponential(1);
+ return String(+n.toFixed(Math.abs(n)<.1?Math.max(3,d):d));
+}
+function select(id,index){
+ [...$(id).children].forEach((el,i)=>el.setAttribute('aria-pressed',i===index));
+}
+function sliders(){
+ const pair=mode===2;
+ const list=[['B','磁场 B','T',.5,3,.5],['L','杆长 L','m',.5,3,.5],
+ ['m',pair?'质量 m₁':'质量 m','kg',1,5,1],...(pair?[['m2','质量 m₂','kg',1,5,1]]:[]),
+ ['r',pair?'电阻 R₁':'内阻 r','Ω',1,5,1],['R',pair?'电阻 R₂':'负载 R','Ω',1,5,1],
+ mode?['v0','初速 v₀','m/s',1,10,1]:['F','拉力 F','N',1,8,1]];
+ $('ranges').replaceChildren();
+ for(const [key,title,unit,min,max,step] of list){
+  const label=document.createElement('label');
+  label.innerHTML='<span class="row">'+title+'<output></output></span><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+p[key]+'">';
+  const input=label.lastChild;
+  function update(){label.querySelector('output').textContent=p[key]+' '+unit;input.style.setProperty('--fill',100*(p[key]-min)/(max-min)+'%')}
+  input.oninput=()=>{p[key]=+input.value;update();t=0;phase=0;last=performance.now();render()};
+  update();$('ranges').append(label);
+ }
+}
+function surface(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,dpr=window.devicePixelRatio||1;
+ if(el.width!==Math.round(w*dpr)||el.height!==Math.round(h*dpr)){el.width=Math.round(w*dpr);el.height=Math.round(h*dpr)}
+ const c=el.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+ function line(x,y,X,Y,color,width=1,dash=[]){c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([])}
+ function txt(str,x,y,color=M,size=12,align='left'){c.font='500 '+size+'px system-ui';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y)}
+ function dot(x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
+ return {c,w,h,line,txt,dot};
+}
+function stage(s){
+ const {c,w,h,line,txt,dot}=surface('rail'),pair=mode===2,show=$('notes').checked;
+ const y=77,b=h-62,mid=(y+b)/2,small=w<460;
+ // Preserve the separation of the two rods even during long coasting.
+ const origin=pair?138:97;
+ const scale=(w-origin-66)/(Math.max(.01,s.tau*(mode?p.v0:s.limit)*.48)+s.x);
+ const l=pair?48+s.x2*scale:36,right=origin+s.x*scale;
+ for(let i=19;i<w;i+=31)for(let j=y+19;j<b-6;j+=29){
+  line(i-3,j-3,i+3,j+3,'#304555');line(i+3,j-3,i-3,j+3,'#304555')
+ }
+ for(const Y of [y,b]){
+  line(l,Y,w-16,Y,'#384959',8);line(l,Y-2,w-16,Y-2,'#96aaba',2);line(l,Y+1,w-16,Y+1,'#586d82',2);
+  line(l,Y,right,Y,'#5de4c759',3)
+ }
+ if(!pair){
+  line(l,y,l,b,'#a9bac8',3);c.fillStyle='#162432';c.fillRect(l-7,mid-20,14,40);c.strokeStyle='#b5c8d9';c.lineWidth=2;c.strokeRect(l-7,mid-20,14,40);
+  txt('R',l-13,mid,'#dae4ef',13,'right')
+ }
+ function arrow(x,Y,len,color,label){
+  const X=x+len,dir=Math.sign(len);
+  line(x,Y,X,Y,color,2);line(X,Y,X-dir*7,Y-4,color,2);line(X,Y,X-dir*7,Y+4,color,2);
+  txt(label,(x+X)/2,Y-14,color,small?11:13,'center')
+ }
+ function rod(x,color,v,name){
+  const grad=c.createLinearGradient(x-8,0,x+8,0);
+  [color+'80',color,'#efffff',color,color+'80'].forEach((col,i)=>grad.addColorStop(i/4,col));
+  c.shadowBlur=14;c.shadowColor=color+'66';c.fillStyle=grad;c.beginPath();c.roundRect(x-8,y-13,16,b-y+26,5);c.fill();c.shadowBlur=0;
+  for(const Y of [y,b]){dot(x,Y,5,'#142331');dot(x,Y,2.5,color)}
+  txt(name+' '+fmt(v)+' m/s',x,19,color,small?11:14,'center');
+  if(v>1e-6)arrow(x,51,Math.min(52,w-x-10),color,'')
+ }
+ if(pair)rod(l,G,s.v2,'v₂');
+ rod(right,C,s.v,pair?'v₁':'v');
+ if(show){
+  if(!mode)arrow(right+10,mid+12,Math.min(78,w-right-18),G,'F →');
+  if(s.f>1e-6){
+   const len=Math.min(85,(right-l-22)*(pair?.48:.94));
+   arrow(right-10,mid-7,-len,H,'← F安');
+   if(pair)arrow(l+10,mid+24,len,H,'F安 →')
+  }
+ }
+ // Up the moving right branch, left across the top rail.
+ const a=right-l,d=b-y,per=2*(a+d);
+ if(s.I>1e-8){
+  c.shadowBlur=8;c.shadowColor=C;c.globalAlpha=Math.min(1,s.I*5);
+  for(let i=0;i<16;i++){
+   let j=((i/16+phase)%1)*per;
+   const [X,Y]=j<d?[right,b-j]:j<d+a?[right-(j-d),y]:j<2*d+a?[l,y+j-d-a]:[l+j-2*d-a,b];
+   dot(X,Y,2.7,C);dot(X,Y,1.3,'white')
+  }
+  c.globalAlpha=1;c.shadowBlur=0
+ }
+ for(let i=18;i<w-14;i+=9)line(i,b+20,i,b+((i-18)%45?24:29),'#41546a');
+ txt('I = '+fmt(s.I)+' A'+(show&&s.I>1e-8?'  ↺ 逆时针':''),16,h-15,C,small?11:13);
+ txt('Δx'+(pair?'₁':'')+' = '+fmt(s.x)+' m',w-16,h-15,M,small?11:13,'right')
+}
+function charts(s){
+ const {c,w,line,txt,dot}=surface('plot'),pair=mode===2;
+ const end=Math.max(5*s.tau,t*1.08),x=48,X=w-23,now=x+(X-x)*t/end;
+ const values=Array.from({length:181},(_,i)=>calc(end*i/180));
+ for(const current of [false,true]){
+  const y=current?191:40,b=y+89,max=(mode?p.v0:s.limit)*(current?p.B*p.L/(p.R+p.r):1);
+  const Y=n=>b-89*n/max;
+  txt(current?'电流 I / A':'速度 v / (m·s⁻¹)',17,y-21,'#cbd8e6',12);
+  if(!current&&mode!==1)txt((pair?'v₁   ':'v   ')+'┄ '+(pair?'共速 ':'收尾 ')+fmt(s.limit),X,y-21,C,12,'right');
+  if(pair&&!current)txt('v₂',X-110,y-21,G);
+  if(current)txt(fmt(s.I)+' A',X,y-21,C,13,'right');
+  for(let i=0;i<=4;i++){
+   const xx=x+(X-x)*i/4;
+   line(xx,y,xx,b,'#1c2633');txt(fmt(end*i/4,2),xx,b+14,M,10,'center');
+   if(i%2===0){const yy=Y(max*i/4);line(x,yy,X,yy,'#273442');txt(fmt(max*i/4),x-6,yy,M,10,'right')}
+  }
+  txt('t / s',16,b+14,M,10);
+  if(!current&&mode!==1)line(x,Y(s.limit),X,Y(s.limit),'#94a6bb',1,[6,5]);
+  line(now,y,now,b,'#758aa2',1,[3,3]);
+  for(const key of current?['I']:pair?['v','v2']:['v']){
+   const color=key==='v2'?G:C;
+   c.beginPath();values.forEach((v,i)=>c.lineTo(x+(X-x)*i/180,Y(v[key])));
+   c.strokeStyle=color+'80';c.lineWidth=1.5;c.setLineDash([3,4]);c.stroke();c.setLineDash([]);
+   c.beginPath();values.forEach((v,i)=>{if(i*end/180<t)c.lineTo(x+(X-x)*i/180,Y(v[key]))});
+   const yy=Y(s[key]);c.lineTo(now,yy);c.strokeStyle=color;c.lineWidth=2.3;c.stroke();
+   c.lineTo(now,b);c.lineTo(x,b);c.closePath();
+   const grad=c.createLinearGradient(0,y,0,b);grad.addColorStop(0,color+'30');grad.addColorStop(1,color+'03');c.fillStyle=grad;c.fill();
+   dot(now,yy,6,color+'35');dot(now,yy,3.4,color)
+  }
+ }
+}
+function render(){
+ const s=calc(t),pair=mode===2;
+ $('clock').textContent='t = '+t.toFixed(2)+' s';
+ $('status').textContent=(running?'● 运行中':t?'Ⅱ 已暂停':'○ 就绪')+'　τ = '+fmt(s.tau,3)+' s';
+ $('play').textContent=running?'Ⅱ 暂停':'▶ 播放';
+ $('field').textContent='× 磁场垂直向里　B = '+p.B+' T';
+ stage(s);charts(s);
+ const data=pair?[
+ ['杆 1 速度 v₁',s.v,'m/s',C],['杆 2 速度 v₂',s.v2,'m/s',G],['共同速度',s.limit,'m/s'],
+ ['总动量 p',s.P,'kg·m/s',C],['初动量 p₀',p.m*p.v0,'kg·m/s'],['回路电流 I',s.I,'A',C]
+ ]:[
+ ['速度 v',s.v,'m/s',C],['加速度 a',s.a,'m/s²'],['安培力 F安',s.f,'N',H],
+ mode?['累计电荷 q',s.q,'C',G]:['外力功 W_F',s.W,'J',G],
+ mode?['极限位移',s.xmax,'m']:['收尾速度',s.limit,'m/s',C],['回路电流 I',s.I,'A',C]
+ ];
+ $('metrics').innerHTML=data.map(([name,n,unit,color])=>'<div><p>'+name+'</p><b style="color:'+(color||'inherit')+'">'+fmt(n,3)+'<em>'+unit+'</em></b></div>').join('');
+ $('formula').innerHTML=[
+ 'vₘ = F(R + r) / (B²L²)　 ·　 a = (F − BIL) / m<br>I = BLv / (R + r)　 ·　 拉力与安培力平衡时速度趋于稳定',
+ 'xₘₐₓ = mv₀(R + r) / (B²L²)　 ·　 q = BLΔx / (R + r)<br>v = v₀ e<sup>−t/τ</sup>　 ·　 安培力冲量大小 BLq = m(v₀ − v)',
+ 'v_eq = m₁v₀ / (m₁ + m₂)　 ·　 I = BL(v₁ − v₂) / (R₁ + R₂)<br>Q₁ ∶ Q₂ = R₁ ∶ R₂ = '+p.r+' ∶ '+p.R+'　 ·　 共速时电流趋于零'
+ ][mode];
+ const parts=[['动能',s.K,G],...(pair?[['Q₁',s.Q1,H],['Q₂',s.Q2,blue]]:[['焦耳热',s.Q,H]])];
+ $('bar').innerHTML=parts.map(([,n,color])=>'<span style="background:'+color+';width:'+(s.E?100*n/s.E:0)+'%"></span>').join('');
+ $('legend').innerHTML=parts.map(([label,n,color])=>'<span style="color:'+color+'">'+label+' '+fmt(n,3)+' J</span>').join('');
+ $('total').textContent=(mode?'初动能':'外力功')+' '+fmt(s.E,3)+' J';
+ $('balance').textContent=(mode?'Eₖ₀':'W_F')+' = Eₖ + '+(pair?'Q₁ + Q₂':'Q')+'　守恒误差 '+(s.E?100*Math.abs(s.E-s.K-s.Q)/s.E:0).toFixed(4)+'%';
+}
+function frame(now){
+ if(!running)return;
+ const dt=Math.max(0,now-last)*rate/1000;
+ t+=dt;last=now;
+ // Bound visual speed to prevent apparent reversal between frames.
+ phase=(phase+Math.min(.024,dt*.32*Math.tanh(calc(t).I)))%1;render();handle=requestAnimationFrame(frame)
+}
+function stop(){running=false;cancelAnimationFrame(handle)}
+let handle;
+$('play').onclick=()=>{
+ if(running)stop();else{running=true;last=performance.now();handle=requestAnimationFrame(frame)}
+ render()
+};
+$('reset').onclick=()=>{stop();t=0;phase=0;render()};
+[...$('modes').children].forEach((el,i)=>el.onclick=()=>{
+ if(i===mode)return;
+ mode=i;select('modes',i);sliders();t=0;phase=0;last=performance.now();render()
+});
+[...$('speed').children].forEach((el,i)=>el.onclick=()=>{rate=[.5,1,2][i];select('speed',i)});
+$('notes').onchange=render;
+window.addEventListener('resize',render);
+document.addEventListener('visibilitychange',()=>{last=performance.now()});
+select('modes',0);select('speed',1);sliders();render();
+</script>
+</html>
