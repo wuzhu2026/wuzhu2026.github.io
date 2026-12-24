@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二进制显形显微镜：拖一根滑块，把乱码调成图案</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#5de4c7;--gold:#f4c95d;--line:#29353f;--dim:#99acbb;--mono:ui-monospace,Menlo,Consolas,monospace}
+body{margin:0;background:#0b0f14;color:#edf4f7;font:14px/1.5 system-ui,sans-serif}
+main{width:min(1140px,94%);margin:32px auto}
+header,section,.row,nav,.steps,.switch,.stats,.key,.inspect,button{display:flex;align-items:center}
+header,.row,section,.stats,.inspect{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,32px);letter-spacing:.04em}h2{font-size:15px}
+p,small,.inspect,.key,footer{color:var(--dim)}
+header .row{gap:16px}svg{width:48px;color:var(--mint)}
+code,b,output,.inspect,small{font-family:var(--mono);font-variant-numeric:tabular-nums}
+code{color:var(--mint);font-size:12px;letter-spacing:.12em}
+section{gap:12px;margin:24px 0 16px}
+button{font:inherit;color:#b9c8d2;background:#151e27;border:1px solid var(--line);border-radius:6px;padding:10px 14px;justify-content:center;gap:9px;cursor:pointer}
+button:hover{border-color:#718696;color:white}button:active{transform:translateY(1px)}
+button[aria-pressed=true]{color:var(--mint);background:#102e2a;border-color:#38796d}
+nav{gap:8px}nav b{font-size:11px;opacity:.76}
+.file{display:flex;align-items:center;gap:12px}.file small{font-size:11px}
+.grid{display:grid;grid-template-columns:1.42fr 1fr;gap:16px}
+article,aside>div{background:#10171f;border:1px solid var(--line);border-radius:10px;min-width:0}
+article,aside{display:flex;flex-direction:column;min-width:0}
+aside{gap:14px}aside>div{padding:18px 22px}
+article>.row,.inspect{padding:14px 18px;gap:8px}
+#name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#name:before{content:"";display:inline-block;width:7px;height:7px;background:var(--mint);margin-right:9px}
+.switch{background:#080e13;border-radius:6px;padding:3px;flex:none}
+.switch button{padding:5px 10px;font-size:12px;background:transparent;border-color:transparent}
+.switch button[aria-pressed=true]{background:#23333c}
+.scope{flex:1;min-height:375px;position:relative;overflow:auto;border-block:1px solid var(--line);background:linear-gradient(#1b273145 1px,transparent 1px),linear-gradient(90deg,#1b273145 1px,transparent 1px),#080d12;background-size:24px 24px;scrollbar-width:thin}
+#stage{overflow:auto;position:absolute;inset:0;display:flex;justify-content:center;align-items:safe center;padding:20px}
+#screen{image-rendering:pixelated;cursor:crosshair;outline:1px solid #364451;outline-offset:5px}
+.scope:before,.scope:after{content:"";position:absolute;inset:0 12px auto;height:7px;background:repeating-linear-gradient(90deg,#435360 0 1px,transparent 1px 10px)}
+.scope:after{top:auto;bottom:0}
+.inspect{font-size:12px;flex-wrap:wrap}.inspect b{color:var(--mint)}
+output{color:var(--gold);font-size:48px;line-height:1.15;font-weight:600}
+.steps{gap:8px}.steps button{font:17px var(--mono);width:48px;height:41px;padding:0}
+input{width:100%;margin:10px 0 0;appearance:none;background:transparent;height:30px;cursor:pointer;--track:linear-gradient(90deg,var(--gold) var(--pct),#35424d var(--pct))}
+input::-webkit-slider-runnable-track{height:5px;background:var(--track);border-radius:3px}
+input::-webkit-slider-thumb{appearance:none;width:16px;height:26px;margin-top:-11px;border-radius:3px;background:var(--gold);border:2px solid #ffe69f}
+input::-moz-range-track{height:5px;background:var(--track)}
+input::-moz-range-thumb{width:16px;height:26px;background:var(--gold);border:none;border-radius:3px}
+.ticks{background:repeating-linear-gradient(90deg,#465461 0 1px,transparent 1px calc(100% / 46)) top left/100% 6px no-repeat;padding-top:9px;margin:0 7px;position:relative;height:25px}
+.ticks small{position:absolute;transform:translateX(-50%)}
+#auto{color:#091612;background:var(--mint);font-weight:650;padding:7px 13px;font-size:13px}
+#plot{width:100%;height:112px;display:block;margin:8px 0;cursor:crosshair}
+#peak{color:var(--mint)}.chart p{font-size:12px}
+.stats{gap:10px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}
+.stats b{font-size:19px;display:block;margin-top:4px}.stats small{font-size:12px}
+#bar{display:flex;height:7px;gap:1px;margin:12px 0}
+.key{flex-wrap:wrap;gap:6px 14px;font-size:12px}.key i{display:inline-block;width:9px;height:9px;margin-right:5px;border:1px solid #ffffff35}
+footer{text-align:center;margin:22px 0;letter-spacing:.08em;font-size:13px}
+@media(max-width:1060px){.file{flex-direction:column;gap:3px}nav button{padding:10px 8px}.grid{grid-template-columns:1.2fr 1fr}}
+@media(max-width:880px){
+main{width:min(600px,94%);margin:16px auto}header code{display:none}header .row{gap:10px}svg{width:38px}header p{font-size:13px}
+section{display:block;margin:14px 0 10px}nav{display:grid;grid-template-columns:1fr 1fr;gap:5px}nav button{font-size:13px;padding:8px 2px;gap:5px}
+.file{flex-direction:row;gap:12px;margin-top:7px}.file button{font-size:12px;padding:6px 10px}
+.grid{display:flex;flex-direction:column;gap:10px}aside{gap:10px}aside>div{padding:13px 15px}
+.scope{min-height:0;flex:none;height:clamp(240px,36svh,400px)}
+article>.row,.inspect{padding:8px 10px;font-size:12px}.inspect{font-size:11px;gap:4px}.switch button{padding:4px 6px}
+output{font-size:38px}footer{font-size:12px;letter-spacing:0}
+}
+</style>
+<main>
+<header><div class="row">
+<svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+<path d="M1 1h2v1h2v1h6V2h2V1h2v9h-2v2h-2v2H5v-2H3v-2H1z"/>
+<path fill="#0b0f14" d="M2 5h5v5H2zm7 0h5v5H9z"/><path fill="#f4c95d" d="M4 6h2v2H4zm6 0h2v2h-2zm-3 4h2v2H7zM4 14h3v2H4zm5 0h3v2H9z"/>
+</svg>
+<div><h1>二进制显形显微镜</h1><p>拖一根滑块，把乱码调成图案</p></div></div>
+<code>BINARY / STRIDE &nbsp; 01</code></header>
+<section>
+<nav aria-label="内置样本">
+<button><b>01</b>猫头鹰位图</button><button><b>02</b>周期方波/纹理</button>
+<button><b>03</b>文本+重复协议帧</button><button><b>04</b>加密/随机噪声</button>
+</nav>
+<div class="file"><button id="open">＋ 打开本地文件…</button><input hidden type="file" id="file"><small>纯本地读取，绝不上传</small></div>
+</section>
+<div class="grid">
+<article>
+<div class="row"><span id="name"></span><div class="switch"><button>灰度亮度</button><button>字节分类色</button></div></div>
+<div class="scope"><div id="stage"><canvas id="screen" aria-label="字节像素图，悬停或点击检查字节"></canvas></div></div>
+<div class="inspect" id="inspect"></div>
+</article>
+<aside>
+<div>
+<div class="row"><div><h2>行宽 <small>STRIDE / W</small></h2><output for="width"></output> <small>字节 / 行</small></div>
+<div class="steps"><button id="minus">−1</button><button id="plus">+1</button></div></div>
+<input type="range" min="4" max="96" value="37" id="width" aria-label="行宽（字节）">
+<div class="ticks"></div>
+</div>
+<div class="chart">
+<div class="row"><h2>行间自相关曲线</h2><button id="auto">⌖ 自动对齐</button></div>
+<canvas id="plot" aria-label="横轴为候选行宽，点击选择行宽"></canvas>
+<div class="row"><p id="peak"></p><p id="hint"></p></div>
+</div>
+<div>
+<div class="stats"><div><small>样本大小</small><b id="size"></b></div><div><small>香农熵 H · bits/byte</small><b id="entropy"></b></div></div>
+<h2>字节分布比例</h2><div id="bar"></div><div class="key"></div>
+</div>
+</aside></div>
+<footer>乱码往往不是没有规律，只是你折行折错了。</footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const owl=()=>{
+  const bytes=new Uint8Array(48*44);
+  for(let y=0;y<44;y++)for(let col=0;col<48;col++){
+    const x=Math.abs(col-23.5)-.5;
+    let v=12+(x*17%23);
+    if(y===39 && x<21 || y===40 && x<18)v=111;
+    if((x/16)**2+((y-25)/14)**2<1)v=93;
+    if((x/12)**2+((y-26)/12)**2<1)v=216;
+    if(y>=24 && y<=34 && x<10 && (y+Math.abs(x%6-3))%5===0)v=105;
+    if(x>=12 && x<=18 && y>=19 && y<=35 && x<=15+(y-19)/2 && x>=12+(y-19)/4)v=66;
+    if(y>=4 && y<=20 && x<=16 && (y>=8 || x>=20-y*1.5))v=132;
+    if(y>=8 && y<=23 && x<=15 && x+y<37)v=132;
+    const r=(x-7)**2+(y-15)**2;
+    if(r<=66)v=52;
+    if(r<=46)v=237;
+    if(r<=22)v=255;
+    if(r<=12)v=0;
+    if((x===7||x===8)&&(y===13||y===14))v=255;
+    if(y>=18 && y<=22 && x<=(22-y)/2)v=255;
+    if(y>=37 && y<=39 && [4,6,8].includes(x))v=255;
+    bytes[y*48+col]=v;
+  }
+  return bytes;
+};
+function protocol(){
+  const data=[],encoder=new TextEncoder();
+  // Each frame starts with a fixed 24-byte header. All 24-byte blocks share sync bytes.
+  function block(text){
+    data.push(255,0,255,255,0,0,255,0,...encoder.encode(text.padEnd(14)+'\r\n'));
+  }
+  for(let i=0;i<24;i++){
+    block('PKT V1 LEN=048');
+    block('ID='+String(i).padStart(2,'0')+' STATE=OK');
+    block('TEMP='+(20+i%7)+'C AUTO');
+  }
+  return Uint8Array.from(data);
+}
+const samples=[owl,()=>Uint8Array.from({length:32*48},(_,i)=>i%32<16?235:20),
+  protocol,()=>crypto.getRandomValues(new Uint8Array(8192))];
+const colors=['#5de4c7','#030608','#f4c95d','#df70bb','#798fb4'];
+const labels=['可打印 ASCII','0x00','0xFF','控制字节','其他'];
+const kind=v=>v===0?1:v===255?2:v<32||v===127?3:v<127?0:4;
+function analyze(a){
+  const hist=new Uint32Array(256),counts=[0,0,0,0,0],n=a.length;
+  let mean=0,H=0;
+  for(const v of a){hist[v]++;counts[kind(v)]++;mean+=v}
+  mean/=n||1;
+  for(const f of hist)if(f)H-=f/n*Math.log2(f/n);
+  const d=Float64Array.from(a,v=>v-mean);
+  const energy=d.reduce((sum,x)=>sum+x*x,0);
+  // Normalizing by total energy slightly favors the fundamental over multiples.
+  const corr=[];
+  let best=4;
+  for(let k=4;k<=96;k++){
+    let c=0;
+    for(let i=k;i<n;i++)c+=d[i]*d[i-k];
+    corr[k]=energy?c/energy:0;
+    if(corr[k]>corr[best])best=k;
+  }
+  return {H,counts,corr,best};
+}
+const slider=$('#width'),screenCanvas=$('#screen'),plot=$('#plot'),stage=$('#stage');
+const buttons=[...document.querySelectorAll('nav button')],modes=[...document.querySelectorAll('.switch button')];
+let bytes,info,w=37,mode=0,animation,version=0,index=0;
+const hex=(n,len=2)=>'0x'+n.toString(16).toUpperCase().padStart(len,'0');
+function inspect(i){
+  index=i;
+  const v=bytes[i];
+  const ch=kind(v)===0?" ('"+String.fromCharCode(v)+"')":'';
+  $('#inspect').innerHTML='<span>偏移 <b>'+hex(i,4)+'</b></span><span>值 <b>'+hex(v)+
+    ch.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</b></span><span>行 / 列 <b>'+ (Math.floor(i/w)+1)+' / '+(i%w+1)+'</b></span>';
+}
+function paint(){
+  const rows=Math.ceil(bytes.length/w);
+  screenCanvas.width=w;screenCanvas.height=rows;
+  const ctx=screenCanvas.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  const scale=Math.min((stage.clientWidth-42)/w,Math.max(2,(stage.clientHeight-42)/rows),32);
+  screenCanvas.style.width=w*scale+'px';screenCanvas.style.height=rows*scale+'px';
+  bytes.forEach((v,i)=>{
+    ctx.fillStyle=mode?colors[kind(v)]:'rgb('+v+','+v+','+v+')';
+    ctx.fillRect(i%w,Math.floor(i/w),1,1);
+  });
+  inspect(index);
+}
+function chart(){
+  const cw=plot.clientWidth,r=devicePixelRatio||1;
+  plot.width=cw*r;plot.height=112*r;
+  const c=plot.getContext('2d');c.scale(r,r);
+  const {corr,best}=info;
+  const x=k=>12+(k-4)*(cw-24)/92,y=k=>48-42*corr[k];
+  function line(a,b,d,e,color){
+    c.strokeStyle=color;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
+  }
+  c.font='11px monospace';c.textAlign='center';c.fillStyle='#99acbb';
+  for(const k of [4,16,32,48,64,80,96]){
+    line(x(k),5,x(k),91,'#26323c');c.fillText(k,x(k),107);
+  }
+  line(12,48,cw-12,48,'#506070');
+  c.beginPath();
+  for(let k=4;k<=96;k++)c.lineTo(x(k),y(k));
+  c.strokeStyle=colors[0];c.lineWidth=1.6;c.stroke();
+  c.lineTo(x(96),48);c.lineTo(x(4),48);c.fillStyle='#5de4c71a';c.fill();
+  line(x(w),4,x(w),92,colors[2]);
+  for(const k of [best,w]){
+    c.beginPath();c.arc(x(k),y(k),3.5,0,Math.PI*2);c.fillStyle=k===w?colors[2]:colors[0];c.fill();
+  }
+}
+function update(value){
+  w=Math.min(96,Math.max(4,value));slider.value=w;
+  slider.style.setProperty('--pct',(w-4)/92*100+'%');
+  $('output').value=w;
+  $('#hint').textContent=info.corr[info.best]<.15?'弱峰 · 周期不明显':w===info.best?'已对齐最高峰':'点击曲线选择行宽';
+  paint();chart();
+}
+function setWidth(value){cancelAnimationFrame(animation);update(value)}
+function load(data,title,id=-1){
+  bytes=data;info=analyze(bytes);index=0;stage.scrollTop=0;
+  $('#name').textContent=title;
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===id));
+  $('#entropy').textContent=info.H.toFixed(3);
+  $('#size').textContent=bytes.length.toLocaleString()+' B';
+  $('#peak').textContent='峰值 '+info.best+' B · r = '+info.corr[info.best].toFixed(3);
+  $('#bar').innerHTML=info.counts.map((n,i)=>n?'<div style="flex:'+n+';background:'+colors[i]+'"></div>':'').join('');
+  $('.key').innerHTML=labels.map((label,i)=>'<span><i style="background:'+colors[i]+'"></i>'+label+' '+(100*info.counts[i]/bytes.length).toFixed(1)+'%</span>').join('');
+  setWidth(37);
+}
+buttons.forEach((b,i)=>b.onclick=()=>{version++;load(samples[i](),b.lastChild.textContent,i)});
+modes.forEach((b,i)=>b.onclick=()=>{
+  mode=i;modes.forEach((el,j)=>el.setAttribute('aria-pressed',j===i));paint();
+});
+$('#open').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  e.target.value='';
+  const ticket=++version;
+  try{
+    const a=new Uint8Array(await f.slice(0,65536).arrayBuffer());
+    if(ticket!==version)return;
+    if(!a.length)return alert('文件为空，请选择其他文件。');
+    load(a,(f.size>a.length?'前 65,536 B · ':'')+f.name);
+  }catch{if(ticket===version)alert('读取失败，请重新选择文件。')}
+};
+$('.ticks').innerHTML=[4,16,32,48,64,80,96].map(k=>'<small style="left:'+(k-4)/92*100+'%">'+k+'</small>').join('');
+slider.oninput=()=>setWidth(+slider.value);
+$('#minus').onclick=()=>setWidth(w-1);
+$('#plus').onclick=()=>setWidth(w+1);
+plot.onclick=e=>setWidth(Math.round(4+92*(e.offsetX-12)/(plot.clientWidth-24)));
+$('#auto').onclick=()=>{
+  cancelAnimationFrame(animation);
+  const from=w,start=performance.now(),target=info.best;
+  function step(now){
+    const t=Math.max(0,Math.min(1,(now-start)/480));
+    const next=Math.round(from+(target-from)*(1-(1-t)**3));
+    if(next!==w)update(next);
+    if(t<1)animation=requestAnimationFrame(step);
+  }
+  animation=requestAnimationFrame(step);
+};
+screenCanvas.onpointermove=screenCanvas.onpointerdown=e=>{
+  const rect=screenCanvas.getBoundingClientRect();
+  const x=Math.floor((e.clientX-rect.left)*w/rect.width),y=Math.floor((e.clientY-rect.top)*screenCanvas.height/rect.height);
+  if(x>=0&&x<w&&y>=0&&y*w+x<bytes.length)inspect(y*w+x);
+};
+buttons[0].click();modes[0].click();
+new ResizeObserver(()=>{paint();chart()}).observe(stage);
+</script>
+</html>
