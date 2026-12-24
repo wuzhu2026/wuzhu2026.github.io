@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>48 字节的圣诞歌 · UM66T 音乐芯片 ROM</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#f5b942;--mint:#4be0a5;--red:#ff6b6b;--line:#30453e;--dim:#9cb4aa;color-scheme:dark}
+body{margin:0;background:#0c1412 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='180' fill='none' stroke='%23ac905619'%3E%3Cpath d='M0 50h48l32 32h64l32-32h64M0 58h44l32 32h52v32l24 24h44M20 0v24l88 88v68M200 0v16h-48l-30 30'/%3E%3Ccircle cx='196' cy='146' r='4'/%3E%3Ccircle cx='120' cy='48' r='4'/%3E%3C/svg%3E");color:#edf3e8;font:14px system-ui,sans-serif}
+main{width:min(1050px,96%);margin:auto;padding:32px 0}
+header{text-align:center}
+small,code,output,.mono,svg text,.bank,button,b{font-family:ui-monospace,Menlo,Consolas,monospace}
+small{letter-spacing:3px;color:var(--mint)}
+h1{font-size:clamp(29px,5vw,50px);margin:5px 0 4px;letter-spacing:.04em}
+em{color:var(--gold);font-style:normal}
+header p{margin:0 0 22px;letter-spacing:2px;color:var(--dim)}
+section{border:1px solid var(--line);border-radius:16px;background:#111e1bec;box-shadow:inset 0 1px #ffffff08,0 12px 30px #0002;overflow:hidden;margin:14px 0}
+.rig{overflow:hidden;position:relative;background:radial-gradient(ellipse at center,#263a32aa,transparent 70%),radial-gradient(#42605355 1px,transparent 1px) 0 0/14px 14px,#101c19}
+svg{display:block;width:100%}
+svg text{fill:#adc3b9;font-size:13px;text-anchor:middle;letter-spacing:1px}
+canvas{position:absolute;left:68%;top:23%;width:24%;height:47%;background:linear-gradient(#4be0a517 1px,transparent 1px),linear-gradient(90deg,#4be0a517 1px,transparent 1px),#071512;background-size:10% 20%;border-radius:5px}
+.sounding #disc{animation:buzz .075s infinite alternate}
+.sounding #wires{stroke:var(--mint);filter:drop-shadow(0 0 4px #4be0a5);animation:pulse .35s infinite alternate}
+@keyframes buzz{to{transform:translateY(1.4px)}}
+@keyframes pulse{to{opacity:.58}}
+.controls,.status,.top,.speed{display:flex;align-items:center;gap:10px}
+.controls{padding:14px;flex-wrap:wrap}
+button{font-size:14px;font-weight:600;cursor:pointer;color:inherit;background:#20312b;border:1px solid #3b5148;border-radius:9px;min-height:46px;padding:0 17px;touch-action:manipulation}
+button:hover{border-color:var(--mint);background:#2a4037}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:2px solid white;outline-offset:-2px}
+#play{background:var(--gold);color:#231a08;min-width:125px;border-color:#ffd370;font-size:16px}
+#five{color:#ff9995}
+.speed{margin-left:auto;color:var(--dim);font-size:13px}
+input{width:110px;accent-color:var(--mint);cursor:pointer}
+output,.green{color:var(--mint)}
+.status{background:#091410;border-block:1px solid var(--line);padding:13px 19px;justify-content:space-between;flex-wrap:wrap}
+code{color:var(--mint);white-space:pre;font-weight:bold;font-size:16px}
+#hint{color:var(--dim);font-size:13px}
+.top{padding:16px 19px;justify-content:space-between;flex-wrap:wrap}
+h2{font-size:17px;margin:0}
+.legend{font-size:13px;display:flex;gap:15px}
+.red,#hint.red{color:var(--red)}
+#rom{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:0 14px 15px}
+.bank{background:#0a1412;border-radius:9px;border:1px solid #283e36;padding:5px}
+.row,.labels{display:grid;grid-template-columns:1.4fr repeat(6,1fr);align-items:center;text-align:center}
+.labels{font-size:11px;color:var(--dim);height:25px}
+.labels em{grid-column:2/6}
+.labels span{grid-column:6/8}
+.row{border-radius:5px;position:relative}
+.row:nth-child(even){background:#15211d}
+.row:hover{background:#253a32}
+.row.active{background:#46371c;box-shadow:inset 3px 0 var(--gold)}
+.row button{border:none;background:none;min-height:30px;padding:0;font-size:13px;color:#a2b9ae;display:grid;place-items:center;border-radius:4px}
+.active button:first-child{color:var(--gold)}
+.row button:nth-child(6){border-left:1px solid #34453e;border-radius:0}
+.row button:hover{background:#ffffff18}
+.bit:after{content:"";width:13px;height:13px;border-radius:50%;background:#1b2b26;box-shadow:inset 0 2px 3px #0008;outline:1px solid #34463f}
+.bit{--led:var(--gold)}
+.bit:nth-child(n+6){--led:var(--mint)}
+.bit[aria-pressed=true]:after{background:var(--led);box-shadow:0 0 9px color-mix(in srgb,var(--led) 42%,transparent),inset 0 2px 2px #fff5;outline:none}
+.bit.changed:after{outline:2px solid var(--red);outline-offset:1px;box-shadow:0 0 12px #ff6b6baa}
+.flash{animation:flash .45s 3}
+@keyframes flash{50%{background:#ff6b6b77}}
+#dump{display:grid;grid-template-columns:repeat(16,1fr);text-align:center;gap:5px;padding:14px;background:#091410;color:#bfd4ca;font:16px/1.8 monospace}
+#dump .red{background:#ff6b6b20;border-radius:4px}
+details,footer,.note{color:var(--dim);line-height:1.9;font-size:13px}
+details{padding:12px 18px}
+summary{cursor:pointer;color:#e2eae4}
+footer{text-align:center}
+@media(max-width:870px){
+.controls button{flex:1;padding:0 6px}
+.speed{width:100%}input{flex:1}
+#rom{gap:5px;padding:0 6px 8px}.bank{padding:2px}
+}
+@media(max-width:700px){
+html,body{overflow-x:hidden}
+main{width:100%;padding:16px 8px}
+.rig svg{width:100%;margin-left:0}canvas{left:68%;width:24%}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}.controls button{min-width:0;font-size:13px;padding:0 6px;min-height:42px}.speed{grid-column:1/-1;min-width:0}
+#rom{grid-template-columns:1fr 1fr;gap:6px;padding:0 6px 8px}
+.bank{min-width:0;padding:3px}
+.row,.labels{grid-template-columns:22px repeat(6,minmax(0,1fr))}
+.row button{min-width:0;min-height:24px;font-size:11px}.bit:after{width:10px;height:10px}
+.top,.status{padding:10px;gap:6px}code{font-size:12px;white-space:normal;word-break:break-all}#hint{font-size:12px}
+#dump{grid-template-columns:repeat(8,minmax(0,1fr));font-size:12px;gap:3px;padding:10px 6px}
+.legend{gap:8px;font-size:11px;flex-wrap:wrap}small{font-size:10px;letter-spacing:1.5px}
+header p{margin:0 0 14px;font-size:12px}
+}
+</style>
+<main>
+<header><small>✳　JINGLE BELLS　/　ROM LAB　✳</small>
+<h1><em>48 字节</em>的圣诞歌</h1><p>UM66T 音乐芯片 ROM</p></header>
+<section>
+<div class="rig">
+<svg viewBox="0 0 1000 224" role="img" aria-label="UM66T 三脚音乐芯片连接压电蜂鸣片和示波器">
+<defs>
+<linearGradient id="metal"><stop stop-color="#616c69"/><stop offset=".32" stop-color="#f4f6ee"/><stop offset=".65" stop-color="#9da9a8"/><stop offset="1" stop-color="#535c59"/></linearGradient>
+<linearGradient id="plastic" x2=".25" y2="1"><stop stop-color="#555956"/><stop offset=".28" stop-color="#2c302f"/><stop offset="1" stop-color="#111313"/></linearGradient>
+<radialGradient id="brass" cx=".32" cy=".2" r=".85"><stop stop-color="#ffedb3"/><stop offset=".54" stop-color="#dbab50"/><stop offset=".85" stop-color="#9d6626"/><stop offset="1" stop-color="#f4c56e"/></radialGradient>
+<linearGradient id="ceramic" x2=".6" y2="1"><stop stop-color="#fbfaf0"/><stop offset="1" stop-color="#aaaea3"/></linearGradient>
+<g id="bolt"><circle r="6" fill="#34483f" stroke="#53675d"/><path d="M-3 3L3 -3" stroke="#0b1311" stroke-width="2"/></g>
+</defs>
+<use href="#bolt" x="18" y="18"/><use href="#bolt" x="982" y="18"/><use href="#bolt" x="18" y="206"/><use href="#bolt" x="982" y="206"/>
+<g fill="none" stroke="#977c49" stroke-width="3" stroke-linejoin="round" id="wires">
+<path d="M455 181H386L361 156H337M500 181V197H314L224 107M500 197H615L664 148H705M545 181H590L650 91H700M545 181V216H295L194 115"/>
+<path stroke="url(#metal)" stroke-width="10" d="M468 110V140L455 153V181M500 110V181M532 110V140L545 153V181"/>
+<g fill="#18251e"><circle cx="455" cy="181" r="6"/><circle cx="500" cy="181" r="6"/><circle cx="545" cy="181" r="6"/><circle cx="337" cy="156" r="5"/></g>
+</g>
+<text x="335" y="141">+3V</text>
+<g id="disc">
+<circle cx="196" cy="103" r="72" fill="#0006"/>
+<circle cx="196" cy="99" r="71" fill="url(#brass)" stroke="#ffe2a1"/>
+<circle cx="196" cy="99" r="52" fill="url(#ceramic)" stroke="#f6efd3" stroke-width="3"/>
+<circle cx="196" cy="99" r="46" fill="none" stroke="#888d80" stroke-dasharray="1 3"/>
+<path d="M196 98Q230 94 259 142L286 169" stroke="#393b37" fill="none" stroke-width="5"/>
+<path d="M249 128L280 163" stroke="#b64438" stroke-width="5"/>
+<g fill="url(#metal)" stroke="#666"><circle cx="196" cy="98" r="7"/><circle cx="249" cy="128" r="6"/></g>
+</g>
+<text x="173" y="197">PIEZO</text>
+<path d="M429 116V48Q431 18 500 18T571 48V116L563 125H437Z" fill="#060908" stroke="#707871"/>
+<path d="M430 48Q500 -9 570 48" fill="#383c3a" stroke="#676c66"/>
+<rect x="432" y="43" width="136" height="77" rx="7" fill="url(#plastic)" stroke="#515452"/>
+<circle cx="443" cy="108" r="4" fill="#080a09"/>
+<text x="500" y="76" style="font-size:19px;fill:#edece1">UM66T-19L</text>
+<text x="500" y="99">64×6 = 48B</text>
+<text x="422" y="169">VDD</text><text x="500" y="152" style="fill:#f5b942;stroke:#111;stroke-width:4;paint-order:stroke">OUT</text><text x="578" y="169">GND</text>
+<rect x="666" y="30" width="268" height="153" rx="10" fill="#1b2b26" stroke="#486055"/>
+<text x="800" y="46" style="font-size:11px">OSC　/　20 ms</text>
+<text id="hz" x="800" y="175" style="fill:#4be0a5">— Hz</text>
+</svg>
+<canvas width="720" height="315" aria-hidden="true"></canvas>
+</div>
+<div class="controls">
+<button id="play">▶　播放</button><button id="one">翻转 1 位</button><button id="five">翻 5 位（变鬼畜）</button><button id="reset">↺ 复原原版 ROM</button>
+<label class="speed">倍速<input id="speed" type="range" min=".6" max="2" step=".1" value="1"><output id="rate">1.0×</output></label>
+</div>
+<div class="status"><code id="decode"></code><span id="hint" role="status">点地址试听 · 点灯翻转一位</span></div>
+<div class="top"><h2>ROM 点阵　<em class="mono">64 × 6</em></h2><div class="legend"><em>● 音高 4 位</em><span class="green">● 时长 2 位</span><span class="red">◉ 已翻转 <b id="count">0</b></span></div></div>
+<div id="rom"></div>
+</section>
+<section>
+<div class="top"><h2>384 bits ÷ 8 = 48 字节<span class="note">（一张表情包零头的零头）</span></h2><small>HEX DUMP</small></div>
+<div id="dump"></div>
+<details><summary>如何读这 6 位？查看音高表与编码</summary>
+<p>这是面向教学与听感还原的简化 UM66T 音高表。《铃儿响叮当》副歌按听感重新编排，未逐字逆向原始掩膜 ROM。00 行从 E5 开始，32 行进入第二句，63 行结束后回到 00。行号用十进制，ADDR 用十六进制。</p>
+<div class="mono" id="table"></div>
+<p>低两位　00 = 1 拍（短）　01 = 2 拍（中）　10 = 3 拍（附点）　11 = 4 拍（长）。这里 1 拍是一个八分音符。按地址从小到大、高位在前拼接，每 4 个词刚好打包成 3 字节。</p>
+</details></section>
+<footer>致敬 Ken Shirriff 对 1980 年代 UM66T 音乐芯片的逆向剖析</footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names='休止符 C5 D5 E5 F5 G5 A5 B5 C6 D6 E6 F6 G6 A6 B6 C7'.split(' ');
+const freq=[0,...[72,74,76,77,79,81,83,84,86,88,89,91,93,95,96].map(m=>440*2**((m-69)/12))];
+const binary=(n,width)=>n.toString(2).padStart(width,'0');
+const hex=n=>n.toString(16).padStart(2,'0').toUpperCase();
+const addr=n=>String(n).padStart(2,'0');
+// Each bar spans eight units. R is a timed rest.
+const refrain='E2 E2 E3 R1 | E2 E2 E3 R1 | E2 G1 R1 C2 D2 | E4 R4';
+const bars=[refrain,'F2 F2 F2 F2 | F2 E2 E2 E1 R1 | E2 D2 D2 E2 | D3 R1 G3 R1',
+            refrain,'F2 F2 F2 F2 | F2 E2 E2 E1 E1 | G1 R1 G2 F1 R1 D2 | C4 R4'].join('|').split('|');
+const factory=bars.flatMap(bar=>bar.trim().split(/\s+/).map(([note,len])=>
+  ('RCDEFGAB'.indexOf(note)<<2) | (Number(len)-1)));
+const pack=words=>words.map(w=>binary(w,6)).join('').match(/.{8}/g).map(s=>parseInt(s,2));
+const original=pack(factory);
+let rom=factory.slice(),current=0;
+const rows=[],bits=[];
+$('table').textContent=names.map((n,i)=>binary(i,4)+' '+n).join('　 ');
+function button(title,text,action){
+  const el=document.createElement('button');
+  el.title=title;el.setAttribute('aria-label',title);el.textContent=text;el.onclick=action;
+  return el;
+}
+for(let i=0;i<64;i++){
+  if(i%16===0){
+    const bank=document.createElement('div');
+    bank.className='bank';
+    bank.innerHTML='<div class="labels">ADR<em>PITCH</em><span class="green">DUR</span></div>';
+    $('rom').append(bank);
+  }
+  const row=document.createElement('div');
+  row.className='row';
+  row.append(button('试听第 '+addr(i)+' 行',addr(i),()=>preview(i)));
+  row.onclick=e=>{if(e.target===row)preview(i)};
+  for(let j=0;j<6;j++){
+    const k=i*6+j;
+    const bit=button(describe(k),'',()=>flip([k]));
+    bit.className='bit';bits.push(bit);row.append(bit);
+  }
+  rows.push(row);$('rom').lastElementChild.append(row);
+}
+function describe(k){return '第 '+addr(Math.floor(k/6))+' 行'+(k%6<4?'音高':'时长')+'位 b'+(5-k%6)}
+function select(i){
+  rows[current].classList.remove('active');current=i;rows[i].classList.add('active');
+  const w=rom[i],p=w>>2,d=w&3;
+  $('decode').textContent='ADDR 0x'+hex(i)+' | '+binary(p,4)+' '+binary(d,2)+' | '+names[p]+' · '+(d+1)+'拍';
+}
+function render(){
+  let count=0;
+  bits.forEach((el,k)=>{
+    const i=Math.floor(k/6),mask=32>>(k%6),changed=!!((rom[i]^factory[i])&mask);
+    el.setAttribute('aria-pressed',!!(rom[i]&mask));
+    el.classList.toggle('changed',changed);count+=Number(changed);
+  });
+  $('count').textContent=count;
+  $('dump').innerHTML=pack(rom).map((v,i)=>'<span class="'+(v===original[i]?'':'red')+'">'+hex(v)+'</span>').join('');
+  select(current);
+}
+function message(text,red=false){
+  $('hint').textContent=text;$('hint').classList.toggle('red',red);
+}
+function flip(keys){
+  for(const k of keys){
+    rom[Math.floor(k/6)]^=32>>(k%6);
+    const el=bits[k];el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+  }
+  render();
+  message(keys.length===1?'翻了'+describe(keys[0])+'！':'翻了 5 位 · 行号 '+keys.map(k=>addr(Math.floor(k/6))).join(' / '),true);
+  if(!playing)preview(Math.floor(keys[0]/6));
+}
+$('one').onclick=()=>flip([Math.floor(Math.random()*384)]);
+$('five').onclick=()=>{
+  const keys=new Set();
+  while(keys.size<5)keys.add(Math.floor(Math.random()*384));
+  flip([...keys]);
+};
+$('reset').onclick=()=>{
+  stop();rom=factory.slice();select(0);render();
+  bits.forEach(el=>el.classList.remove('flash'));message('已复原 · 从第 00 行开始');
+};
+let ctx,scope,samples,voice,timer,playing=false,deadline=0;
+function enable(){
+  if(!ctx){
+    ctx=new AudioContext();
+    scope=ctx.createAnalyser();scope.fftSize=4096;
+    samples=new Float32Array(scope.fftSize);
+    scope.connect(ctx.destination);
+  }
+  if(ctx.state!=='running')ctx.resume().catch(()=>{stop();message('请再次点击播放以开启声音',true)});
+}
+const rig=document.querySelector('.rig');
+function silence(){
+  if(voice){
+    const t=ctx.currentTime;
+    voice.gain.gain.cancelAndHoldAtTime(t);
+    voice.gain.gain.setTargetAtTime(0,t,.002);
+    voice.osc.stop(t+.014);voice=null;tail=t+.08;
+  }
+  rig.classList.remove('sounding');$('hz').textContent='— Hz';
+}
+function sound(i,start){
+  select(i);
+  const w=rom[i],f=freq[w>>2],duration=((w&3)+1)*.21875/Number($('speed').value);
+  deadline=start+duration;
+  if(!f){silence();return}
+  const osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type='square';osc.frequency.value=f;
+  const end=deadline-Math.min(.036,duration*.15);
+  gain.gain.setValueAtTime(0,start);
+  gain.gain.linearRampToValueAtTime(.075,start+.006);
+  gain.gain.exponentialRampToValueAtTime(.046,end-.016);
+  gain.gain.linearRampToValueAtTime(0,end);
+  osc.connect(gain).connect(scope);
+  voice={osc,gain};
+  osc.onended=()=>{if(voice?.osc===osc){voice=null;rig.classList.remove('sounding');$('hz').textContent='— Hz'}};
+  osc.start(start);osc.stop(end);
+  tail=end+.08;if(!frame)frame=requestAnimationFrame(trace);
+  $('hz').textContent=f.toFixed(1)+' Hz';rig.classList.add('sounding');
+}
+function advance(){
+  const left=deadline-ctx.currentTime;
+  if(left>.003){timer=setTimeout(advance,left*1000);return}
+  if(!playing){silence();return}
+  sound((current+1)%64,Math.max(deadline,ctx.currentTime-.015));
+  timer=setTimeout(advance,(deadline-ctx.currentTime)*1000);
+}
+function stop(){
+  clearTimeout(timer);playing=false;silence();$('play').textContent='▶　播放';
+}
+function start(i){
+  enable();sound(i,ctx.currentTime);
+  timer=setTimeout(advance,(deadline-ctx.currentTime)*1000);
+}
+function preview(i){stop();start(i)}
+$('play').onclick=()=>{
+  if(playing){stop();return}
+  stop();playing=true;$('play').textContent='Ⅱ　暂停';start(current);
+};
+$('speed').oninput=e=>$('rate').textContent=Number(e.target.value).toFixed(1)+'×';
+const canvas=document.querySelector('canvas'),pen=canvas.getContext('2d');
+let frame=0,tail=0;
+function trace(){
+  pen.clearRect(0,0,720,315);
+  pen.beginPath();pen.strokeStyle='#4be0a5';pen.lineWidth=4;pen.shadowBlur=9;pen.shadowColor='#4be0a5';
+  if(scope){
+    scope.getFloatTimeDomainData(samples);
+    const n=Math.min(samples.length,Math.round(ctx.sampleRate*.02));
+    for(let j=0;j<n;j++)pen.lineTo(j*720/(n-1),157-samples[samples.length-n+j]*1280);
+  }else{pen.moveTo(0,157);pen.lineTo(720,157)}
+  pen.stroke();
+  if(voice || playing || (ctx && ctx.currentTime < tail)) frame=requestAnimationFrame(trace);else frame=0;
+}
+render();trace();
+</script>
+</html>
