@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#05070e" />
+  <link rel="icon" href="data:," />
+  <title>电子根本不是绕圈转的小球 · 真 3D 概率云</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #05070e;
+      color: #f5f8ff;
+      font:
+        15px system-ui,
+        "PingFang SC",
+        sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    canvas,
+    header,
+    footer {
+      position: fixed;
+      left: 0;
+      width: 100%;
+      text-align: center;
+    }
+    canvas {
+      inset: 0;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+      background: radial-gradient(ellipse 53% 51% at 50% 48%, #0a1424, transparent);
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    header,
+    footer {
+      pointer-events: none;
+    }
+    header {
+      top: max(calc(env(safe-area-inset-top) + 10px), 3dvh);
+    }
+    h1 {
+      margin: 0;
+      font-size: min(7.1vw, 4.4dvh, 39px);
+      letter-spacing: 0.05em;
+      font-weight: 650;
+    }
+    p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: #9daac1;
+    }
+    footer {
+      bottom: max(calc(env(safe-area-inset-bottom) + 10px), 1.8dvh);
+    }
+    nav {
+      display: flex;
+      margin: auto;
+      padding: 4px;
+      width: min(85%, 342px);
+      border: 1px solid #ffffff21;
+      border-radius: 32px;
+      background: #131a29ac;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      pointer-events: auto;
+      box-shadow: 0 6px 28px #01030a40;
+    }
+    nav + nav {
+      margin-top: 7px;
+    }
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 1;
+      cursor: pointer;
+      background: none;
+      color: #abb7cc;
+      font: 500 14px system-ui;
+      border: none;
+      border-radius: 28px;
+      height: 38px;
+      padding: 0;
+      transition:
+        background 0.22s,
+        color 0.22s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    nav:first-child button {
+      font:
+        500 17px ui-monospace,
+        Menlo,
+        monospace;
+    }
+    button[aria-pressed="true"] {
+      color: #08111e;
+      background: #eaf4ff;
+    }
+    nav + nav button[aria-pressed="true"] {
+      background: #4be1ff18;
+      color: #79eaff;
+      box-shadow: inset 0 0 0 1px #4be1ff30;
+    }
+    button:active {
+      opacity: 0.7;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+    @media (max-height: 620px) {
+      header {
+        top: 2dvh;
+      }
+      p {
+        margin-top: 3px;
+      }
+      footer {
+        bottom: max(2dvh, env(safe-area-inset-bottom));
+      }
+      button {
+        height: 32px;
+      }
+      nav + nav {
+        margin-top: 5px;
+      }
+    }
+  </style>
+  <canvas aria-label="氢原子电子概率分布，拖拽旋转，滚轮缩放"></canvas>
+  <header>
+    <h1>电子不是绕圈转的小球</h1>
+    <p>拖拽旋转 · 切换轨道</p>
+  </header>
+  <footer>
+    <nav aria-label="氢原子轨道">
+      <button>1s</button><button>2p</button><button>3p</button><button>3d</button>
+    </nav>
+    <nav aria-label="模型">
+      <button>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="10" cy="10" r="2" />
+          <circle cx="5" cy="6" r="1.5" />
+          <circle cx="11" cy="3" r="1.3" />
+          <circle cx="16" cy="7" r="1.6" />
+          <circle cx="15" cy="14" r="1.4" />
+          <circle cx="8" cy="17" r="1.3" />
+          <circle cx="3" cy="12" r="1.3" /></svg
+        >真实概率云
+      </button>
+      <button>
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <ellipse
+            cx="10"
+            cy="10"
+            rx="10"
+            ry="5"
+            transform="rotate(-35 10 10)"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          />
+          <circle cx="10" cy="10" r="2" />
+          <circle cx="15" cy="3" r="2" /></svg
+        >课本行星轨道
+      </button>
+    </nav>
+  </footer>
+  <script>
+    "use strict"
+    const canvas = document.querySelector("canvas"),
+      ctx = canvas.getContext("2d")
+    const header = document.querySelector("header"),
+      footer = document.querySelector("footer")
+    const groups = [...document.querySelectorAll("nav")]
+    const { sin, cos, PI, sqrt, random, log, min, max } = Math
+    const tau = 2 * PI,
+      cyan = "#4be1ff",
+      amber = "#ff9f43"
+    const levels = ["1s", "2p", "3p", "3d"]
+    const timings = {}
+    let oldLevel = 3,
+      level = 3,
+      planet = false,
+      cloud = [],
+      lastCloud = [],
+      blend = 1,
+      mix = 0
+
+    // x = 2r/(n a₀), u = cos θ. Including the r² Jacobian, the density
+    // in dx du dφ is proportional to exp(-x) times, respectively,
+    // x², x⁴u², x⁴(4-x)²u², x⁶(3u²-1)². φ is uniform.
+    // Integer Gamma proposals cover the full radial tail without a box cutoff.
+    function gamma(k) {
+      let product = 1
+      while (k--) product *= 1 - random()
+      return -log(product)
+    }
+    function sample(id) {
+      const start = performance.now(),
+        points = []
+      const n = [1, 2, 3, 3][id]
+      while (points.length < 2800) {
+        let x, u, a
+        if (id === 0) {
+          // A slower exponential envelope gives acceptance exp(-0.2x).
+          do {
+            x = gamma(3) / 0.8
+          } while (random() > Math.exp(-0.2 * x))
+        } else if (id === 2) {
+          // Envelope x⁴(16+x²)e^-x has mixture weights 16·4! and 6!.
+          do {
+            x = gamma(random() < 16 / 46 ? 5 : 7)
+          } while (random() * (16 + x * x) > (4 - x) ** 2)
+        } else x = gamma([3, 5, 0, 7][id])
+        do {
+          u = 2 * random() - 1
+          a = id === 0 ? 1 : id === 3 ? (3 * u * u - 1) / 2 : u
+        } while (random() > a * a)
+        if (id === 2) a *= 4 - x
+        const r = (n * x) / 2,
+          rho = r * sqrt(1 - u * u),
+          phi = tau * random()
+        points.push({ x: rho * cos(phi), y: -r * u, z: rho * sin(phi), sign: a < 0 ? 1 : 0 })
+      }
+      timings[levels[id]] = performance.now() - start
+      return points
+    }
+
+    // Pre-render a white-hot core and a broad, low-intensity halo.
+    function sprite(color) {
+      const tile = document.createElement("canvas")
+      tile.width = tile.height = 96
+      const c = tile.getContext("2d"),
+        g = c.createRadialGradient(48, 48, 0, 48, 48, 48)
+      g.addColorStop(0, "#ffffff")
+      g.addColorStop(0.07, color + "ff")
+      g.addColorStop(0.135, color + "b0")
+      g.addColorStop(0.2, color + "38")
+      g.addColorStop(0.39, color + "10")
+      g.addColorStop(1, color + "00")
+      c.fillStyle = g
+      c.fillRect(0, 0, 96, 96)
+      return tile
+    }
+    const lights = [sprite(cyan), sprite(amber)]
+    let w,
+      h,
+      cx,
+      cy,
+      space,
+      zoom = 1
+    function resize() {
+      w = canvas.clientWidth
+      h = canvas.clientHeight
+      const dpr = devicePixelRatio || 1
+      canvas.width = Math.round(w * dpr)
+      canvas.height = Math.round(h * dpr)
+      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
+      ctx.globalCompositeOperation = "lighter"
+      const top = header.getBoundingClientRect().bottom,
+        bottom = footer.getBoundingClientRect().top
+      cx = w / 2
+      cy = (top + bottom) / 2
+      space = max(20, (bottom - top) / 2)
+    }
+    window.addEventListener("resize", resize)
+    resize()
+
+    // Orthonormal camera basis, composed in screen coordinates on each drag.
+    let basis = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ]
+    function rotate(i, j, angle) {
+      const c = cos(angle),
+        s = sin(angle)
+      for (let k = 0; k < 3; k++) {
+        const a = basis[i][k],
+          b = basis[j][k]
+        basis[i][k] = c * a - s * b
+        basis[j][k] = s * a + c * b
+      }
+    }
+    rotate(1, 2, 0.31)
+    rotate(0, 1, 0.26)
+    let drag = null,
+      speed = 1
+    canvas.onpointerdown = (e) => {
+      if (drag || e.button !== 0) return
+      canvas.setPointerCapture(e.pointerId)
+      drag = e
+      speed = 0
+    }
+    canvas.onpointermove = (e) => {
+      if (e.pointerId !== drag?.pointerId) return
+      rotate(2, 0, (e.clientX - drag.clientX) * 0.009)
+      rotate(2, 1, (e.clientY - drag.clientY) * 0.009)
+      drag = e
+    }
+    canvas.onlostpointercapture = () => (drag = null)
+    canvas.onwheel = (e) => {
+      e.preventDefault()
+      zoom = max(0.7, min(1.35, zoom * Math.exp(-0.001 * e.deltaY)))
+    }
+    function mark() {
+      groups.forEach((group, row) =>
+        [...group.children].forEach((button, i) => {
+          button.setAttribute("aria-pressed", i === (row ? Number(planet) : level))
+        }),
+      )
+    }
+    function select(i) {
+      planet = false
+      oldLevel = level
+      lastCloud = cloud
+      cloud = sample(i)
+      blend = lastCloud.length ? 0 : 1
+      level = i
+      mark()
+    }
+    groups.forEach((group, row) =>
+      [...group.children].forEach((button, i) => {
+        button.onclick = () => {
+          if (!row) select(i)
+          else {
+            planet = Boolean(i)
+            mark()
+          }
+        }
+      }),
+    )
+    select(3)
+
+    const projected = Array.from({ length: 2800 }, () => ({}))
+    const depthOrder = (a, b) => a.z - b.z
+    function glow(x, y, size, tint, alpha) {
+      ctx.globalAlpha = alpha
+      ctx.drawImage(lights[tint], x - size / 2, y - size / 2, size, size)
+    }
+    function drawCloud(points, alpha, id) {
+      if (alpha <= 0) return
+      const [a, b, c] = basis
+      // Each orbital is framed independently, preserving all three aspect ratios.
+      const scale = (zoom * min(space, w * (id === 0 ? 0.52 : 0.82))) / [4.5, 11, 24, 21][id]
+      const eye = 4.8 * max(space, w * 0.46)
+      for (let i = 0; i < points.length; i++) {
+        const { x, y, z, sign } = points[i],
+          p = projected[i]
+        p.z = (c[0] * x + c[1] * y + c[2] * z) * scale
+        p.k = eye / (eye - p.z)
+        p.x = cx + (a[0] * x + a[1] * y + a[2] * z) * scale * p.k
+        p.y = cy + (b[0] * x + b[1] * y + b[2] * z) * scale * p.k
+        p.sign = sign
+      }
+      projected.sort(depthOrder)
+      const size = min(26, max(16, space * 0.066))
+      for (const p of projected) {
+        const edge = max(
+          0,
+          min(1, (space - Math.abs(p.y - cy)) / 34, p.x / 18, (w - p.x) / 18),
+        )
+        if (edge <= 0 || p.k <= 0 || p.x < -20 || p.x > w + 20) continue
+        glow(p.x, p.y, size * p.k, p.sign, alpha * edge * min(0.97, 0.62 + (p.k - 1) * 2.4))
+      }
+    }
+
+    let phase = 0.64
+    function orbit(alpha) {
+      if (!alpha) return
+      const radius = min(w * 0.426, space * 0.84) * zoom
+      const [a, b, c] = basis
+      function position(t) {
+        const x = cos(t),
+          y = 0.78 * sin(t),
+          z = sqrt(1 - 0.78 ** 2) * sin(t)
+        const k = 5 / (5 - c[0] * x - c[1] * y - c[2] * z)
+        return [
+          cx + radius * k * (a[0] * x + a[1] * y + a[2] * z),
+          cy + radius * k * (b[0] * x + b[1] * y + b[2] * z),
+        ]
+      }
+      ctx.save()
+      ctx.globalAlpha = alpha
+      ctx.setLineDash([6, 6])
+      ctx.strokeStyle = "#abdaffe0"
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      for (let i = 0; i <= 240; i++) ctx.lineTo(...position((tau * i) / 240))
+      ctx.stroke()
+      ctx.restore()
+      const [x, y] = position(phase)
+      glow(x, y, 148, 0, alpha)
+      glow(x, y, 92, 0, alpha)
+      glow(cx, cy, 190, 1, alpha)
+      glow(cx, cy, 124, 1, alpha)
+    }
+    let previous = performance.now()
+    function frame(now) {
+      const dt = max(0, min(0.05, (now - previous) / 1000))
+      previous = now
+      if (!drag) {
+        speed = min(1, speed + dt * 0.7)
+        rotate(2, 0, dt * speed * 0.22)
+      }
+      phase += dt * 1.45
+      mix = max(0, min(1, mix + (planet ? 1 : -1) * dt * 3.3))
+      blend = min(1, blend + dt * 2.6)
+      ctx.clearRect(0, 0, w, h)
+      const k = blend * blend * (3 - 2 * blend)
+      if (k < 1) {
+        drawCloud(lastCloud, (1 - k) * (1 - mix), oldLevel)
+      }
+      drawCloud(cloud, k * (1 - mix), level)
+      glow(cx, cy, 54, 1, 1 - mix)
+      orbit(mix)
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+  </script>
+</html>
