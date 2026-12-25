@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070e">
+<link rel="icon" href="data:,">
+<title>三体 · 差 0.000001 的蝴蝶效应</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#05070e;color:#f5f8ff;font:15px system-ui,"PingFang SC",sans-serif;overflow:hidden;user-select:none}
+canvas,header,footer{position:fixed;left:0;width:100%;text-align:center}
+canvas{inset:0;height:100%;touch-action:none;cursor:crosshair}
+header,footer{pointer-events:none}
+header{top:max(env(safe-area-inset-top),6dvh)}
+h1{margin:0;font-size:clamp(27px,4dvh,40px);letter-spacing:.06em;font-weight:650}
+p{margin:9px 0 0;color:#aab4ca;letter-spacing:.06em}
+strong,output,section,nav button{font-family:ui-monospace,Menlo,monospace;font-weight:500}
+strong{color:#fff}
+section,aside,nav,div,button{display:flex;align-items:center;justify-content:center}
+section{margin:3.6dvh auto 0;font-size:20px}
+section span{display:flex;gap:10px;align-items:baseline;justify-content:center;width:154px}
+section span+span{border-left:1px solid #ffffff29}
+small{font-size:15px;color:#8996af}
+footer{bottom:max(calc(env(safe-area-inset-bottom) + 12px),4dvh)}
+aside{gap:20px;color:#99a5bc;font-size:13px;margin-bottom:22px}
+i{font-style:normal;color:#38bdf8}
+i:last-child{color:#fbbf24}
+i:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor;vertical-align:2px;margin-right:7px}
+nav{margin:auto;width:min(94%,410px);padding:5px;border:1px solid #ffffff24;border-radius:40px;background:#101521ed;pointer-events:auto}
+div{flex:1;gap:2px}
+button{gap:6px;background:none;color:#adb8cf;border:0;border-radius:25px;height:44px;font-size:14px;cursor:pointer;flex:1;padding:0;white-space:nowrap}
+button[aria-pressed=true]{color:#101521;background:#edf3ff}
+nav>button{flex:0 0 22%;font-family:inherit;color:#eef3ff}
+nav>button:first-of-type{margin-left:2%;position:relative}
+#pause:before{content:"";position:absolute;left:0;width:1px;height:18px;background:#ffffff24}
+button:active{opacity:.6}
+svg{width:16px;height:16px;fill:currentColor}
+@media(max-height:600px){header{top:3dvh}section{margin-top:10px}aside{margin-bottom:8px}footer{bottom:2dvh}}
+</style>
+<canvas aria-label="双宇宙三体引力模拟"></canvas>
+<header>
+<h1>三体 · 差一点点</h1>
+<p>两个宇宙只差 <strong></strong></p>
+<section><span><small>T</small><output id="time"></output></span><span><small>Δ</small><output id="delta"></output></span></section>
+</header>
+<footer>
+<aside><i>宇宙 A</i>拖动，推一把<i>宇宙 B</i></aside>
+<nav>
+<div><button>1e-6</button><button>1e-4</button><button>1e-2</button></div>
+<button id="pause"><svg viewBox="0 0 16 16"><path/></svg><span></span></button>
+<button id="reset"><svg viewBox="0 0 16 16" fill="none"><path d="M2 7a6 6 0 1 1 1 4M2 2v5h5" stroke="currentColor" fill="none" stroke-width="1.6"/></svg>重来</button>
+</nav>
+</footer>
+<script>
+const h=1/2400,vec=()=>new Float64Array(12),a=vec(),b=vec(),c=vec(),d=vec(),q=vec()
+function rate(p,f){
+ for(let i=0;i<6;i++){f[i]=p[i+6];f[i+6]=0}
+ for(let i=0;i<4;i+=2)for(let j=i+2;j<6;j+=2){
+  let x=p[j]-p[i],y=p[j+1]-p[i+1],r=x*x+y*y+.04**2,k=1/(r*Math.sqrt(r))
+  f[i+6]+=x*k;f[i+7]+=y*k;f[j+6]-=x*k;f[j+7]-=y*k
+ }
+}
+function step(p){
+ rate(p,a)
+ for(let i=0;i<12;i++)q[i]=p[i]+h*a[i]/2
+ rate(q,b)
+ for(let i=0;i<12;i++)q[i]=p[i]+h*b[i]/2
+ rate(q,c)
+ for(let i=0;i<12;i++)q[i]=p[i]+h*c[i]
+ rate(q,d)
+ for(let i=0;i<12;i++)p[i]+=h*(a[i]+2*b[i]+2*c[i]+d[i])/6
+}
+function gap(A,B,i){return Math.hypot(A[i]-B[i],A[i+1]-B[i+1])}
+function distance(A,B){return Math.max(gap(A,B,0),gap(A,B,2),gap(A,B,4))}
+// Equal masses, G = 1. Only the first body's x differs.
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const $=s=>document.querySelector(s),colors=['#38bdf8','#fbbf24']
+let A,B,ticks,dx,trails,running,last,carry,zoom,drag,W,H,Y,R
+function play(on){
+ running=on;last=performance.now()
+ $('#pause path').setAttribute('d',on?'M3 2h3v12H3zM10 2h3v12h-3z':'M3 1v14l11-7z')
+ $('#pause span').textContent=on?'暂停':'继续'
+}
+function start(e){
+ dx=e;A=new Float64Array([0,.55,-.55,-.35,.55,-.2,-.32,.38,-.31,-.18,.63,-.2])
+ B=A.slice();B[0]+=dx
+ ticks=carry=0;zoom=1;drag=null;trails=[]
+ $('strong').textContent=String(dx)
+ document.querySelectorAll('div button').forEach(el=>el.setAttribute('aria-pressed',+el.textContent===dx))
+ play(true);draw()
+}
+function advance(n){
+ for(let j=0;j<n;j++){
+  step(A);step(B)
+  if(++ticks%10===0){
+   trails.push([A.slice(0,6),B.slice(0,6)])
+   if(trails.length>360)trails.shift()
+   let extent=1
+   for(let p of [A,B])for(let i=0;i<6;i+=2)
+    extent=Math.max(extent,Math.abs(p[i]),Math.abs(p[i+1])*R/H)
+   zoom+=(1/extent-zoom)*(zoom>1/extent?.14:.009)
+  }
+ }
+}
+function resize(){
+ const ratio=Math.min(devicePixelRatio,3)
+ W=canvas.clientWidth
+ canvas.width=W*ratio;canvas.height=canvas.clientHeight*ratio
+ ctx.setTransform(ratio,0,0,ratio,0,0)
+ let top=$('header').getBoundingClientRect().bottom,end=$('aside').getBoundingClientRect().top
+ Y=(top+end)/2;H=(end-top)*.46;R=Math.min(W*.45,H*1.25)
+}
+function glow(x,y,r,color){
+ let g=ctx.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,color+'bb');g.addColorStop(.22,color+'42');g.addColorStop(1,color+'00')
+ ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r)
+}
+function line(x,y,u,v){
+ ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
+}
+function draw(){
+ let s=R*zoom,diff=distance(A,B)
+ $('#time').value=(ticks*h).toFixed(2)
+ $('#delta').value=diff.toExponential(2)
+ ctx.clearRect(0,0,W,canvas.clientHeight)
+ ctx.save()
+ let seed=33,random=()=> (seed=seed*16807%2147483647)/2147483647
+ ctx.fillStyle='#b2caff'
+ for(let j=0;j<W*canvas.clientHeight/1350;j++){
+  ctx.globalAlpha=.08+random()**3*.51
+  let size=.5+random()
+  ctx.fillRect(random()*W,random()*canvas.clientHeight,size,size)
+ }
+ ctx.translate(W/2,Y)
+ ctx.globalAlpha=.16;glow(0,0,Math.min(W,H*1.6),'#1c397b')
+ ctx.globalAlpha=1
+ ctx.beginPath();ctx.rect(-W/2,-H*1.07,W,H*2.14);ctx.clip()
+ ctx.lineCap='butt';ctx.lineJoin='round'
+ if(diff>.075){
+  let i=[0,2,4].find(i=>gap(A,B,i)===diff)
+  ctx.strokeStyle='#ffffff70';ctx.setLineDash([3,6])
+  line(A[i]*s,A[i+1]*s,B[i]*s,B[i+1]*s)
+  ctx.setLineDash([])
+ }
+ ctx.globalCompositeOperation='lighter'
+ for(let k=0;k<2;k++){
+  ctx.strokeStyle=colors[k]
+  for(let i=0;i<6;i+=2){
+   for(let j=1;j<trails.length;j+=8){
+    let w=1-(trails.length-j)/360
+    ctx.beginPath()
+    for(let m=j-1;m<Math.min(j+8,trails.length);m++){
+     let p=trails[m][k];ctx.lineTo(p[i]*s,p[i+1]*s)
+    }
+    ctx.globalAlpha=.095*w*w;ctx.lineWidth=7*w;ctx.stroke()
+    ctx.globalAlpha=.87*w**1.5;ctx.lineWidth=.5+1.65*w;ctx.stroke()
+   }
+  }
+ }
+ ctx.globalAlpha=1
+ for(let k=0;k<2;k++)for(let i=0;i<6;i+=2){
+  let p=k?B:A,x=p[i]*s,y=p[i+1]*s
+  glow(x,y,31,colors[k]);glow(x,y,13,colors[k])
+  ctx.fillStyle=colors[k];ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill()
+ }
+ ctx.restore()
+ if(drag){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;line(drag.x,drag.y,drag.u,drag.v)}
+}
+function frame(now){
+ if(running){
+  carry+=Math.max(0,Math.min(.1,(now-last)/1000))/h
+  let n=Math.floor(carry);carry-=n;advance(n);draw()
+ }
+ last=now;requestAnimationFrame(frame)
+}
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId)
+ let x=e.clientX,y=e.clientY,i=0,min=Infinity
+ for(let p of [A,B])for(let j=0;j<6;j+=2){
+  let r=Math.hypot(x-W/2-p[j]*R*zoom,y-Y-p[j+1]*R*zoom)
+  if(r<min){i=j;min=r}
+ }
+ drag={x,y,u:x,v:y,i}
+}
+canvas.onpointermove=e=>{if(drag){drag.u=e.clientX;drag.v=e.clientY;draw()}}
+canvas.onpointerup=e=>{
+ if(!drag)return
+ let {x,y,i}=drag,u=e.clientX-x,v=e.clientY-y
+ if(Math.hypot(u,v)<3){let angle=Math.atan2(y-Y,x-W/2);u=25*Math.cos(angle);v=25*Math.sin(angle)}
+ let f=.22/Math.max(100,Math.hypot(u,v))
+ for(let p of [A,B])for(let j=0;j<6;j+=2){
+  let weight=j===i?1:-.5
+  p[j+6]+=weight*u*f;p[j+7]+=weight*v*f
+ }
+ drag=null;draw()
+}
+canvas.onpointercancel=()=>{drag=null;draw()}
+document.querySelectorAll('div button').forEach(el=>el.onclick=()=>start(+el.textContent))
+$('#reset').onclick=()=>start(dx)
+$('#pause').onclick=()=>play(!running)
+onresize=()=>{resize();draw()}
+resize();start(.0001);requestAnimationFrame(frame)
+</script>
+</html>
