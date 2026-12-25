@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050a12">
+<link rel="icon" href="data:,">
+<title>陀螺为什么不会倒？ · 3D 进动矢量实验室</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#10243a 0,#081321 39%,#050a12 73%);color:#f2f7ff;font:14px system-ui,"PingFang SC",sans-serif;user-select:none;-webkit-user-select:none;--c:#7ef9ff}
+header{text-align:center;padding-top:max(4dvh,env(safe-area-inset-top))}
+small{color:var(--c);letter-spacing:.24em;font-size:11px}
+h1{margin:9px 0 6px;font-size:min(7.3vw,4.8dvh,38px);letter-spacing:.045em}
+#caption{color:#b5c6da;letter-spacing:.06em}
+main{position:relative;width:100%;flex:1;min-height:0}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{position:absolute;bottom:3%;width:100%;text-align:center;color:#8399af;font-size:12px;letter-spacing:.12em;pointer-events:none}
+footer{width:min(90%,434px);padding-bottom:max(1.8dvh,env(safe-area-inset-bottom))}
+nav,section,label{display:flex;align-items:center}
+nav{background:#0e1928;border:1px solid #bbddff26;border-radius:30px;padding:4px}
+button,a{background:none;color:#abbcd1;font:inherit;cursor:pointer;text-decoration:none;border:0;padding:0;height:40px;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+nav button{flex:1;border-radius:24px;font-weight:550}
+nav [aria-pressed=true]{background:var(--c);color:#06212d;box-shadow:0 0 18px #62f8ff30}
+label{justify-content:space-between;margin:2.1dvh 6px 0}
+output{color:var(--c);font:16px ui-monospace,monospace}
+input{width:calc(100% - 14px);margin:0 7px;appearance:none;background:transparent;height:36px;cursor:pointer;touch-action:none}
+input::-webkit-slider-runnable-track{height:4px;border-radius:5px;background:linear-gradient(90deg,var(--c) var(--p),#27374a var(--p))}
+input::-webkit-slider-thumb{appearance:none;margin-top:-7px;width:18px;height:18px;border-radius:50%;background:#edffff;box-shadow:0 0 13px #7ef9ff99}
+input::-moz-range-track{height:4px;background:#27374a}
+input::-moz-range-progress{background:var(--c)}
+section{justify-content:space-between;border-top:1px solid #b4dafa1a;margin-top:1dvh;padding:6px 5px 0;font-size:13px}
+section button{min-width:44px}
+#vectors{display:flex;gap:6px;color:#698096}
+#vectors:before{content:'';width:22px;height:12px;border-radius:8px;background:radial-gradient(circle at 6px,#aac 4px,#314155 5px)}
+#vectors[aria-pressed=true]:before{background:radial-gradient(circle at 16px,#082931 4px,var(--c) 5px)}
+#vectors[aria-pressed=true] i{color:var(--c)}
+#vectors[aria-pressed=true] i+i{color:#ffbe55}
+#vectors[aria-pressed=true] i:last-child{color:#ff7a9e}
+i{font:bold italic 15px Georgia,serif}
+@media(max-height:620px){header{padding-top:6px}small,aside{display:none}h1{margin:0}label,section{margin-top:2px}section{padding-top:0}footer{padding-bottom:0}button,a{height:34px}}
+</style>
+<header><small>3D · 进动矢量实验室</small><h1>陀螺为什么不会倒？</h1><div id="caption"></div></header>
+<main><canvas aria-label="拖动旋转陀螺视角"></canvas><aside>↔　拖动旋转视角</aside></main>
+<footer>
+<nav><button>停转必倒</button><button>慢转点头</button><button>快转稳悬</button></nav>
+<label for="speed">自转转速 ω <output></output></label>
+<input type="range" id="speed" value="100" min="0" max="100">
+<section><button id="vectors" aria-pressed="true"><i>L</i> / <i>τ</i> / <i>ΔL</i></button><button id="reset">重置</button><button id="pause">暂停</button><a href="../../index.html#labs">← 实验馆</a></section>
+</footer>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'),
+speed=$('#speed'),buttons=document.querySelectorAll('nav button'),
+cyan='#7ef9ff',gold='#ffbe55',pink='#ff7a9e',
+{sin,cos,hypot,PI}=Math,T=2*PI,O=[0,0,0],Y=[0,1,0],
+mul=(a,k)=>a.map(x=>x*k),add=(a,b,k=1)=>a.map((x,i)=>x+k*b[i]),
+dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),
+cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u],
+unit=a=>mul(a,1/Math.max(1e-10,hypot(...a)))
+let n,v,e,w,target,time,trail,paused=false,show=true,yaw=0,pitch=.52,W,H,S
+// y up. J/I = n × v + s n, s = Is ω/I. mgr/I = 6.
+// Axial drive changes s only. e is a material radius in the wheel.
+function derivative(q){
+ const a=q.slice(0,3),b=q.slice(3,6),r=q.slice(6),s=.4*w
+ const damping=1.685/(1+s*s)*Math.max(0,1-s/12)
+ let acc=add(add(add(mul(a,6*a[1]-dot(b,b)),Y,-6),cross(a,b),s),b,-damping)
+ return [...b,...acc,...add(mul(a,-dot(b,r)),cross(a,r),w)]
+}
+function step(h){
+ w=target+(w-target)*Math.exp(-14*h)
+ if(Math.abs(w-target)<.0001)w=target
+ const q=[...n,...v,...e],a=derivative(q),b=derivative(add(q,a,h/2)),
+ d=derivative(add(q,b,h/2)),f=derivative(add(q,d,h))
+ const next=q.map((x,i)=>x+h*(a[i]+2*b[i]+2*d[i]+f[i])/6)
+ n=unit(next.slice(0,3));v=next.slice(3,6);v=add(v,n,-dot(n,v))
+ e=next.slice(6);e=unit(add(e,n,-dot(n,e)))
+ time+=h
+ if(!trail.length||time-trail.at(-1).t>.03)trail.push({p:mul(n,1.49),t:time})
+ while(time-trail[0].t>4.6)trail.shift()
+}
+function update(){
+ let p=+speed.value,k=p===0?0:p<65?1:2
+ target=.30*p
+ speed.style.setProperty('--p',p+'%')
+ $('output').value=p+'%'
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===k))
+ $('#caption').textContent=['没了自转，飞轮就向下摆落','一边绕着支点转，一边上下点头','快转时，重力矩横着推 L 的尖端'][k]
+}
+function play(p){paused=p;$('#pause').textContent=p?'继续':'暂停'}
+function start(p){
+ speed.value=p;update();w=target;time=0;trail=[];play(false)
+ n=[cos(1.30),0,sin(1.30)];e=Y
+ v=w>=19.5?mul(cross(Y,n),6/(.4*w)):O
+}
+buttons.forEach((b,i)=>b.onclick=()=>start([0,31,100][i]))
+speed.oninput=update
+$('#pause').onclick=()=>play(!paused)
+$('#reset').onclick=()=>{yaw=0;pitch=.52;start(speed.value)}
+$('#vectors').onclick=()=>$('#vectors').setAttribute('aria-pressed',show=!show)
+let drag
+canvas.onpointerdown=a=>{canvas.setPointerCapture(a.pointerId);drag=[a.clientX,a.clientY,yaw,pitch]}
+canvas.onpointermove=a=>{
+ if(!drag)return
+ yaw=drag[2]+(a.clientX-drag[0])*.012
+ pitch=Math.min(1.53,Math.max(-1.53,drag[3]+(a.clientY-drag[1])*.01))
+}
+canvas.onlostpointercapture=()=>drag=null
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight;S=Math.min(W/3.68,H/3.66)
+ let d=Math.min(3,devicePixelRatio)
+ canvas.width=W*d;canvas.height=H*d;c.setTransform(d,0,0,d,0,0)
+ c.lineCap=c.lineJoin='round'
+}
+function project([x,y,z]){
+ let X=x*cos(yaw)+z*sin(yaw),Z=z*cos(yaw)-x*sin(yaw),D=Z*cos(pitch)+y*sin(pitch),k=S/(1-D/6)
+ return [W/2+k*X,H*.46-k*(y*cos(pitch)-Z*sin(pitch)),D]
+}
+function stroke(points,color,width=1,blur=0){
+ c.beginPath()
+ for(let [x,y] of points)c.lineTo(x,y)
+ c.strokeStyle=c.shadowColor=color;c.shadowBlur=blur;c.lineWidth=width;c.stroke();c.shadowBlur=0
+}
+function line(a,b,...args){stroke([project(a),project(b)],...args)}
+function circle(center,r,u,b,color,width,blur){
+ stroke(Array.from({length:97},(_,i)=>project(add(add(center,u,r*cos(i*T/96)),b,r*sin(i*T/96)))),color,width,blur)
+}
+function bead(a,r,color,blur=0){
+ let [x,y]=project(a)
+ c.fillStyle=c.shadowColor=color;c.shadowBlur=blur;c.beginPath();c.arc(x,y,r,0,T);c.fill();c.shadowBlur=0
+}
+const X=[1,0,0],Z=[0,0,1]
+function base(){
+ let foot=[0,-.17,0]
+ for(let r of [.34,.67,1,1.32,1.64,2])circle(foot,r,X,Z,'#83c5ff1c',.8)
+ for(let i=0;i<24;i++)line(foot,add(foot,[cos(i*T/24),0,sin(i*T/24)],1.95),'#83c5ff12',.8)
+ circle(foot,.19,X,Z,'#799ec2',2,6)
+ line(foot,O,'#47627e',7);line(foot,O,'#cee5ff',2)
+ bead(O,7,'#6997c6',10);bead(O,4,'white')
+}
+function wheel(){
+ const b=cross(n,e),R=.54,front=project(n)[2]>1/6?1:-1
+ function rim(side){
+  let center=mul(n,1+side*.049)
+  circle(center,R,e,b,'#244c77',S*.047)
+  circle(center,R,e,b,'#80baff',2.3,9)
+  circle(center,R-.044,e,b,'#b8e7ff',1)
+ }
+ rim(-front)
+ for(let i=0;i<48;i++){
+  let t=i*T/48,r=add(mul(e,cos(t)),b,sin(t)),p=add(n,r,R)
+  line(add(p,n,-.048),add(p,n,.048),'#87caff66',1)
+  if(i%12===0)line(n,add(n,r,R-.025),i?'#9bcfff':'#fff',i?2:3,5)
+ }
+ circle(n,.15,e,b,'#a8dcff',2,6)
+ bead(n,S*.083,'#507eb0');bead(n,S*.048,'#eefaff',8)
+ rim(front)
+ bead(add(mul(n,1+.05*front),e,R),4,'#fff',12)
+}
+function arrow(a,b,color,name,width){
+ let A=project(a),B=project(b),dx=B[0]-A[0],dy=B[1]-A[1],l=hypot(dx,dy)||1,
+ u=dx/l,v=dy/l,h=Math.min(l*.48,width*3.7),x=B[0]-h*u,y=B[1]-h*v
+ stroke([A,[x,y]],color,width,10)
+ c.beginPath();c.moveTo(B[0],B[1]);c.lineTo(x-v*h*.43,y+u*h*.43);c.lineTo(x+v*h*.43,y-u*h*.43)
+ c.fillStyle=color;c.fill()
+ c.font='italic bold '+Math.min(25,18+S*.025)+'px Georgia'
+ c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='#06111e'
+ let tx=Math.max(23,Math.min(W-23,B[0]+u*17)),ty=B[1]+v*17
+ c.strokeText(name,tx,ty);c.fillText(name,tx,ty)
+}
+function draw(){
+ c.clearRect(0,0,W,H)
+ base()
+ for(let i=1;i<trail.length;i++){
+  c.globalAlpha=.84*(1-(time-trail[i].t)/4.6)
+  line(trail[i-1].p,trail[i].p,cyan,2,5)
+ }
+ c.globalAlpha=1
+ const tip=mul(n,1.49),torque=cross(Y,n)
+ line(O,mul(n,1.19),'#33516c',8);line(O,mul(n,1.19),'#e4f3ff',2)
+ wheel()
+ if(show){
+  if(w>.02)arrow(O,tip,cyan,'L',4)
+  if(hypot(...torque)>.12){
+   arrow(O,mul(torque,1.23),gold,'τ',3.4)
+   if(w>.02)arrow(tip,add(tip,torque,.45),pink,'ΔL',2.8)
+  }
+ }
+ bead(O,4,'white',9)
+}
+let last
+function frame(t){
+ let dt=Math.min(.08,(t-(last??t))/1000);last=t
+ if(!paused)while(dt>0){let h=Math.min(1/240,dt);step(h);dt-=h}
+ draw();requestAnimationFrame(frame)
+}
+start(100);resize();window.onresize=resize;requestAnimationFrame(frame)
+</script>
+</html>
