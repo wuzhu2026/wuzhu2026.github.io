@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>磁场的最小面积 · 包络极值实验室</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#22d3ee;--gold:#f59e0b;--line:#203047}
+body{margin:0;background:#050a14;color:#edf6ff;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(100%,540px);margin:auto;padding:0 18px}
+header,.row,.legend,.compare,button{display:flex;align-items:center}
+header{height:76px;gap:9px;padding-top:6px}
+h1{font-size:22px;letter-spacing:1px;margin:0 0 4px}
+small{font-size:12px;color:#93a8c1;letter-spacing:.4px}
+button{justify-content:center;background:#0d1727;color:#a6bad3;border:1px solid var(--line);font:inherit;border-radius:30px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+.icon{width:38px;height:38px;color:#d0e3fa}
+.icon svg{width:19px;height:19px}
+#replay{margin-left:auto}
+#pause{color:var(--cyan);background:#092330;border-color:#125067}
+section{position:relative;margin:0 -18px;height:max(58svh,365px)}
+canvas{display:block;width:100%;height:100%}
+.legend,.compare,#warning{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+.legend{top:12px;gap:22px;color:#b8c7dc;font-size:12px}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend span:before{content:"";width:18px;height:2px;border-radius:2px;background:var(--cyan);box-shadow:0 0 7px #22d3ee88}
+.legend span+span:before{background:var(--gold);box-shadow:0 0 7px #f59e0b88}
+.compare{bottom:9px;background:transparent;border:0;gap:9px;height:36px;font-size:13px}
+.compare i{width:32px;height:18px;border-radius:18px;background:#2a3950;padding:3px}
+.compare i:before{display:block;content:"";background:white;border-radius:50%;width:12px;height:12px;transition:.18s}
+.compare[aria-pressed=true] i{background:#0895ae}
+.compare[aria-pressed=true] i:before{transform:translateX(14px)}
+#warning{bottom:49px;color:#fb7185;font-size:13px;font-weight:600}
+nav,.cards{display:grid;grid-template-columns:1fr 1fr}
+nav{padding:4px;border:1px solid var(--line);background:#0c1422;border-radius:28px}
+nav button{height:36px;gap:8px;border-color:transparent;background:none;font-weight:600}
+nav button:before{content:"";width:14px;height:14px;border:1.6px solid;border-radius:50%}
+nav button+button:before{border-radius:2px;height:11px;width:16px}
+button[aria-pressed=true]:where(nav button,.row button){color:#62eeff;background:#0b3040;border-color:#166078}
+.row{margin-top:13px;gap:6px}
+.row button{font-size:13px;height:30px;padding:0 10px;font-variant-numeric:tabular-nums}
+output{margin-right:auto;color:var(--cyan);font-size:22px;font-weight:600;white-space:nowrap}
+output em{font:italic 21px Georgia;margin-right:7px}
+input{appearance:none;background:transparent;width:100%;margin:0;height:34px;cursor:pointer;display:block;touch-action:pan-y}
+input::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--cyan) var(--pct),#233249 var(--pct));border-radius:8px}
+input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6.5px;background:#ccfcff;border:4px solid var(--cyan);box-shadow:0 0 13px #22d3ee99}
+input::-moz-range-progress{background:var(--cyan)}
+.cards{gap:10px;margin-top:6px}
+article{background:#0d1523;border:1px solid #1b2a40;border-radius:16px;padding:10px 14px;color:#a8bad2;font-size:12px}
+strong{font-size:25px;color:#ffb433;display:block;margin:3px 0;font-variant-numeric:tabular-nums}
+article+article strong{color:#47e4f6}
+article span{font-size:12px;color:#94a8c1}
+footer{text-align:center;color:#73859e;font-size:11px;padding:13px 0 calc(10px + env(safe-area-inset-bottom))}
+@media(max-width:360px){.row button{padding:0 6px}h1{font-size:19px}small{letter-spacing:0}article{padding:9px}}
+@media(min-width:760px){main{width:540px}section{margin:0 -80px}}
+</style>
+<main>
+<header><div><h1>磁场的最小面积</h1><small>固定出射弧段，看磁场能缩多小</small></div>
+<button class="icon" id="replay" aria-label="重放" title="重放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button class="icon" id="pause" aria-label="暂停" title="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></header>
+<section>
+<canvas aria-label="粒子从 P 沿圆弧运动到 Q，O 为轨迹圆心"></canvas>
+<div class="legend"><span>粒子轨迹</span><span>最小磁场</span></div>
+<div id="warning" hidden>&gt;180° 优弧反例：弦圆包不住！</div>
+<button class="compare" aria-pressed="false"><i></i>对比普通画法</button>
+</section>
+<nav><button aria-pressed="true">圆形磁场</button><button aria-pressed="false">矩形磁场</button></nav>
+<div class="row"><output for="angle"></output><button>90°</button><button>120°</button><button>180°</button><button>210°</button></div>
+<input id="angle" aria-label="偏转角" type="range" min="30" max="240" value="120">
+<div class="cards">
+<article>最小面积 S<sub>min</sub><strong></strong><span></span></article>
+<article>比轨迹整圆省<strong></strong><span></span></article>
+</div>
+<footer>断网双击即用 · wuzhu2026.github.io/p/11/</footer>
+</main>
+<script>
+'use strict'
+function geometry(deg,rect){
+ const R=1, theta=deg*Math.PI/180, a=theta/2
+ const L=2*R*Math.sin(a), h=R*(1-Math.cos(a)), major=deg>180
+ const r=major?R:L/2, width=major?2*R:L
+ const area=rect?width*h:Math.PI*r*r
+ return {R,a,L,h,r,width,major,area,saving:100*(1-area/(Math.PI*R*R))}
+}
+const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
+const canvas=$('canvas'), c=canvas.getContext('2d'), slider=$('input')
+const cyan='#22d3ee', gold='#f59e0b', red='#fb7185', pi=Math.PI
+let rect=false,compare=false,playing=true,phase=.35,last=0,W,H,g
+function update(){
+ const deg=+slider.value
+ g=geometry(deg,rect)
+ $('output').innerHTML='<em>θ</em>'+deg+'°'
+ slider.style.setProperty('--pct',(deg-30)/2.1+'%')
+ all('.row button').forEach(b=>b.setAttribute('aria-pressed',parseInt(b.textContent)===deg))
+ all('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',!!i===rect))
+ $('#warning').hidden=rect||!g.major
+ const [s,t]=all('strong'),[f,k]=all('article span')
+ s.textContent=g.area.toFixed(3)+' R²'
+ f.textContent=rect?(g.major?'2R × h':'L × h'):(g.major?'πR²':'π(L / 2)²')
+ t.textContent=+g.saving.toFixed(1)+'%'
+ k.textContent=!rect&&g.major?'需整圆包住':compare?'虚线整圆 · πR²':'整圆面积 πR²'
+ slider.setAttribute('aria-valuetext',deg+'°')
+ draw()
+}
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight
+ const d=devicePixelRatio||1
+ canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
+ c.setTransform(d,0,0,d,0,0);draw()
+}
+function stroke(path,color,w=1,blur=0,dash=[]){
+ c.save();c.beginPath();path();c.strokeStyle=color;c.lineWidth=w;c.shadowBlur=blur;c.shadowColor=color;c.setLineDash(dash);c.stroke();c.restore()
+}
+function dot(x,y,r,color){
+ c.beginPath();c.arc(x,y,r,0,2*pi);c.fillStyle=color;c.fill()
+}
+function label(str,x,y,color,size=18){
+ c.save();c.font='italic '+size+'px Georgia,serif';c.textAlign='center';c.textBaseline='middle'
+ c.lineWidth=4;c.strokeStyle='#050a14';c.strokeText(str,x,y);c.fillStyle=color;c.fillText(str,x,y);c.restore()
+}
+function draw(){
+ if(!W||!g)return
+ const {a,L,h,r,width,major}=g, warn=major&&!rect
+ c.clearRect(0,0,W,H)
+ const X=W/2, top=42,bottom=H-(warn?74:47)
+ for(let x=X%22;x<W;x+=22)for(let y=44;y<bottom;y+=22)dot(x,y,.8,'#20324988')
+ // Coordinates relative to the trajectory center, positive y down.
+ const d=h-1, upper=compare||rect||major?-1:Math.min(-1,d-r)
+ const lower=warn?Math.max(1,d+L/2):compare?1:Math.max(0,rect?d:d+r)
+ const scale=Math.min((W-108)/(compare?2:width),(bottom-top-60)/(lower-upper),W*.77)
+ const Y=(top+bottom-(upper+lower)*scale)/2
+ const b=L*scale/2, chord=d*scale, radius=r*scale
+ c.save();c.translate(X,Y);c.lineCap='round'
+ const circle=(y,r)=>()=>c.arc(0,y,r,0,2*pi)
+ const field=rect?()=>c.rect(-width*scale/2,-scale,width*scale,h*scale):circle(major?0:chord,radius)
+ c.save();c.beginPath();field();c.clip()
+ const glow=c.createLinearGradient(0,-scale,0,scale)
+ glow.addColorStop(0,'#f59e0b26');glow.addColorStop(1,'#f59e0b0d')
+ c.fillStyle=glow;c.fillRect(-W,-H,2*W,2*H)
+ stroke(()=>{for(let x=-124;x<W/2;x+=31)for(let y=-scale+16;y<scale;y+=31){
+ c.moveTo(x-2,y-2);c.lineTo(x+2,y+2);c.moveTo(x-2,y+2);c.lineTo(x+2,y-2)
+ }},'#fbbf2438',1)
+ c.restore()
+ stroke(field,gold,warn?6:2,11)
+ if(compare)stroke(circle(0,scale),'#b9c9e5ba',1.5,0,[5,6])
+ if(warn)stroke(circle(chord,b),'#fb7185bd',1.6,0,[5,6])
+ if(!rect)stroke(()=>{c.moveTo(-b,chord);c.lineTo(b,chord)},'#f9d99988',1,0,[4,5])
+ const point=u=>[scale*Math.sin(u),-scale*Math.cos(u)]
+ const arc=(u,v,rad=scale)=>()=>c.arc(0,0,rad,u-pi/2,v-pi/2)
+ stroke(()=>{c.moveTo(-b,chord);c.lineTo(0,0);c.lineTo(b,chord)},'#82e7faaf',1,5)
+ const ar=Math.min(29,scale*.27)
+ c.beginPath();c.moveTo(0,0);arc(-a,a,ar)();c.closePath();c.fillStyle='#22d3ee20';c.fill()
+ stroke(arc(-a,a,ar),cyan,1.3,5)
+ dot(0,0,3,'#e0faff');label('O',0,18,'#ecf6ff')
+ label('θ',0,-ar-(warn&&a>2.02?9:13),'#8bf3ff',17)
+ stroke(arc(-a,a),cyan,3,14)
+ if(warn)stroke(arc(-a,a),red,3.5,9,[8,6])
+ for(const sign of [-1,1]){
+ const x=sign*b,y=chord,dx=Math.cos(a),dy=sign*Math.sin(a)
+ const len=Math.min(38,scale*.35,(X-b-19)/Math.max(.01,dx))
+ c.save();c.translate(x,y);c.rotate(sign*a);if(sign<0)c.translate(-len-6,0)
+ stroke(()=>{c.moveTo(0,0);c.lineTo(len,0)},cyan,2,7)
+ c.beginPath();c.moveTo(len+2,0);c.lineTo(len-8,-4);c.lineTo(len-8,4);c.fillStyle=cyan;c.fill();c.restore()
+ label('v',x+sign*(dx*len+10),y+Math.sin(a)*len+11,'#67e8f9',17)
+ dot(x,y,5,cyan);dot(x,y,3,'white')
+ label(sign<0?'P':'Q',x+sign*17,y+(a<.85?-12:1),'#f4fbff',19)
+ }
+ const u=(phase*2-1)*a
+ for(let i=24;i>0;i--){
+ const end=u-(i-1)*.022
+ if(end<=-a)continue
+ c.globalAlpha=(1-i/25)**2
+ stroke(arc(Math.max(-a,end-.024),end),'#a5ffff',6,10)
+ }
+ c.globalAlpha=1
+ const [px,py]=point(u)
+ c.shadowColor=cyan;c.shadowBlur=18;dot(px,py,8,cyan);dot(px,py,5,'white')
+ c.restore()
+}
+function tick(now){
+ if(playing){phase=(phase+Math.min(50,now-last)/3500)%1;draw()}
+ last=now;requestAnimationFrame(tick)
+}
+function play(on){
+ playing=on
+ const btn=$('#pause')
+ btn.title=on?'暂停':'播放';btn.setAttribute('aria-label',btn.title)
+ $('#playIcon').setAttribute('d',on?'M6 4h4v16H6zM14 4h4v16h-4z':'M6 3L21 12 6 21Z')
+}
+$('#pause').onclick=()=>play(!playing)
+$('#replay').onclick=()=>{phase=0;play(true);draw()}
+$('.compare').onclick=e=>{compare=!compare;e.currentTarget.setAttribute('aria-pressed',compare);update()}
+all('nav button').forEach((btn,i)=>btn.onclick=()=>{rect=!!i;update()})
+all('.row button').forEach(btn=>btn.onclick=()=>{slider.value=parseInt(btn.textContent);update()})
+slider.oninput=update
+update();resize();new ResizeObserver(resize).observe(canvas);window.onresize=resize
+requestAnimationFrame(tick)
+</script>
+</html>
