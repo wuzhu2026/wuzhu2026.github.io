@@ -1,0 +1,191 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浮点数会撒谎 · IEEE 754 的数轴裂缝</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 35%,#112038,transparent 69%),#070b14;color:#eef5ff;font:14px -apple-system,"PingFang SC",sans-serif;display:grid;place-items:center;height:100svh}
+main{width:min(92vw,510px);--ice:#78d6ff;--gold:#ffc364}
+header,h1,section,nav,aside{display:flex;align-items:center;gap:9px}
+header{color:var(--ice);font:bold 11px monospace;letter-spacing:2px}
+header:after{content:"";flex:1;height:1px;background:#293951}
+h1{font-size:clamp(24px,3.7svh,33px);margin:8px 0 16px;justify-content:space-between}
+small{font:12px monospace;color:#a4b6cf}
+article{border-radius:20px;border:1px solid #314159;background:linear-gradient(#101e34,#080f1e 56%,#0e192b);box-shadow:0 16px 40px #0004;overflow:hidden;text-align:center}
+summary{padding:19px 0 0;color:var(--ice);font:12px monospace;letter-spacing:2px}
+strong{display:block;font:600 min(6.7vw,32px) monospace;letter-spacing:-1px;margin:6px 0}
+output{color:var(--gold);font:14px monospace}
+canvas{display:block;width:100%;height:clamp(132px,24svh,212px)}
+b{display:block;color:var(--gold);font:600 14px monospace;margin:0 0 17px}
+aside{border-top:1px solid #263449;padding:15px 5% 0;font:12px monospace;color:#b7c7df}
+aside span{margin-left:auto;color:var(--gold)}
+#bits{height:clamp(116px,19svh,170px)}
+section{margin:14px 0 11px;color:#bccbe0;font-size:13px}
+input{min-width:0;flex:1;appearance:none;background:linear-gradient(to right,var(--ice) var(--p),#2a3a51 var(--p)) center/100% 4px no-repeat;height:36px;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;width:17px;height:17px;background:#def7ff;box-shadow:0 0 14px #78d6ff99;border-radius:50%}
+#k{font:14px monospace;color:var(--ice);min-width:67px;text-align:right}
+button{flex:1;height:46px;border:1px solid #314058;background:#131f32;color:#deebff;border-radius:12px;font:600 16px monospace;cursor:pointer;padding:0}
+.on{background:#103349;border-color:#58bfee;color:var(--ice)}
+button:last-child{flex:1.65;background:var(--gold);color:#261a0a;border:0}
+button:active{filter:brightness(1.3)}
+p{margin:15px 0 0;color:#aabcda;font-size:min(3.1vw,14px);text-align:center}
+@media(max-height:740px){h1{margin:4px 0 8px}section,p{margin:6px 0}summary,aside{padding-top:8px}b{margin-bottom:8px}#axis{height:20svh}#bits{height:18svh}}
+</style>
+<main>
+<header><svg width="25" height="18" stroke="currentColor" fill="none"><path d="M0 9H9m7 0h9M3 5v8m5-11v14m9-14v14m5-11v8"/></svg>LAB S-38 · IEEE 754</header>
+<h1>浮点数会撒谎<small>IEEE 754 数轴裂缝</small></h1>
+<article>
+<summary>当前值 X</summary><strong></strong><output></output>
+<canvas id="axis"></canvas>
+<b aria-live="polite"></b>
+<aside>64 位内存 <small>FLOAT64</small><span></span></aside>
+<canvas id="bits"></canvas>
+</article>
+<section>指数<input type="range" aria-label="指数 k" min="-4" max="56" step=".01" value="53"><div id="k"></div></section>
+<nav><button>0.1</button><button>1</button><button>2⁵³</button><button>试跳 +1</button></nav>
+<p></p>
+</main>
+<script>
+const q=s=>document.querySelector(s),range=q('input'),buttons=document.querySelectorAll('button')
+const f=new Float64Array(1),u=new BigUint64Array(f.buffer)
+function raw(n){f[0]=n;return u[0]}
+function num(i){u[0]=i;return f[0]}
+const ice='#78d6ff',gold='#ffc364',white='#edf6ff'
+let x,ulp,frame
+function pad(id){
+ const el=q(id),w=el.clientWidth,h=el.clientHeight,d=devicePixelRatio
+ if(el.width!=Math.round(w*d)||el.height!=Math.round(h*d)){
+ el.width=Math.round(w*d);el.height=Math.round(h*d)}
+ const c=el.getContext('2d')
+ c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
+ c.textAlign='center';c.textBaseline='middle'
+ function label(t,a,b,color,size=12){
+ c.fillStyle=color;c.font=size+'px monospace';c.fillText(t,a,b)}
+ return {w,h,c,label}
+}
+function memory(){
+ const {w,h,c,label}=pad('#bits'),s=raw(x).toString(2).padStart(64,'0')
+ q('aside span').textContent='exp = '+(parseInt(s.slice(1,12),2)-1023)
+ q('#bits').ariaLabel=s
+ const dx=w*.9/13,dy=(h-34)/5
+ for(let i=0;i<64;i++){
+ const col=i<12?i+(i>0):(i-12)%13,row=i<12?0:1+Math.floor((i-12)/13)
+ const a=w*.05+(col+.5)*dx,b=10+(row+.5)*dy+(row?4:0)
+ const color=i?i<12?gold:ice:white,on=s[i]=='1'
+ c.shadowBlur=on?9:0;c.shadowColor=color
+ c.fillStyle=on?color:color+'14'
+ c.beginPath();c.roundRect(a-dx*.42,b-dy*.41,dx*.84,dy*.82,4);c.fill()
+ c.shadowBlur=0
+ label(s[i],a,b+1,on?'#081120':color+'99',Math.min(13,dy*.68))
+ }
+ label('符号 1',w*.13,h-12,white,11)
+ label('指数 11',w*.47,h-12,gold,11)
+ label('尾数 52',w*.84,h-12,ice,11)
+}
+function axis(t=0){
+ const {w,h,c,label}=pad('#axis'),y=h*.69
+ const steps=Number(raw(x+1)-raw(x)),far=steps>3
+ const land=far&&t>=.5,n=land?x+1:x,r=raw(n)
+ const ticks=Array.from({length:7},(_,i)=>num(r+BigInt(i-3))-n)
+ const scale=w*.84/(ticks[6]-ticks[0]),a=w*.08-ticks[0]*scale
+ const shift=far?(land?1-t:-t)*w:0
+ const small=ticks[4]<1
+ const unit=ticks[4]
+ for(let i=1;i<88;i++){
+ c.fillStyle='rgba(151,199,255,'+(.12+i%5*.075)+')'
+ c.fillRect(w*(i*137%89)/89,h*(i*53%97)/97,1,1)}
+ c.save();c.translate(shift,0)
+ const depth=c.createLinearGradient(0,y-8,0,h)
+ depth.addColorStop(0,'#02050d');depth.addColorStop(1,'#01041200')
+ c.fillStyle=depth;c.fillRect(-w,y,3*w,h-y)
+ ticks.forEach((v,i)=>{
+ const p=a+v*scale,color=i==3?gold:ice
+ const g=c.createLinearGradient(0,y-40,0,h)
+ g.addColorStop(0,color+'00');g.addColorStop(.5,color+'48');g.addColorStop(1,color+'00')
+ c.fillStyle=g;c.fillRect(p-5,y-40,10,h)
+ c.fillStyle=color;c.shadowColor=color;c.shadowBlur=10
+ c.fillRect(p-1,y-15,2,32);c.fillRect(p-7,y-1,14,2)
+ c.shadowBlur=0
+ label(i==3?'x':(v>0?'+':'')+(small?v/unit+'u':v),p,y+30,color,11)
+ })
+ c.restore()
+ // Beyond the seven ticks, pan from the source window to the destination.
+ const dist=far?w*.38:scale,peak=h*.42
+ if(small){
+ label('u = ULP',w*.14,h*.15,'#8baaca',11)
+ }
+ function arc(z){return y-10-peak*4*z*(1-z)}
+ if(!far||!t){
+ c.strokeStyle='#ffc364aa';c.setLineDash([3,4]);c.beginPath()
+ for(let i=0;i<=50;i++)c.lineTo(a+dist*i/50,arc(i/50))
+ c.stroke();c.setLineDash([])
+ label('+1',a+dist/2,arc(.5)-15,gold,14)
+ if(far){
+ label('//',a+dist*.93,arc(.93),gold,16)
+ }else if(!steps){
+ const goal=a+dist
+ c.strokeStyle='#ffc36488';c.beginPath()
+ c.moveTo(goal,y-10);c.lineTo(goal,y+17);c.stroke()
+ if(dist>24)label('+1',goal,y+30,gold,11)
+ }
+ }else{
+ // A moving trail makes the window change visible during long jumps.
+ for(let i=0;i<18;i++){
+ const p=Math.max(0,t-i*.009)
+ c.fillStyle='rgba(255,195,100,'+(.65-i*.035)+')'
+ c.beginPath();c.arc(ball(p)-i*2,arc(p),4-i*.18,0,7);c.fill()
+ }
+ }
+ function ball(p){
+ if(!far)return a+dist*p
+ if(!t)return a
+ const source=land?w*.5:a,target=land?a:w*.5
+ const mix=land?2*p-1:2*p
+ return source+(target-source)*mix+w*.14*Math.sin(Math.PI*p)
+ }
+ const z=steps?t:t<.67?t/.67:t<.77?1:Math.pow((1-t)/.23,3)
+ const px=ball(z)
+ if(!steps&&t>.63&&t<.84){
+ const pulse=(t-.63)/.21
+ c.strokeStyle='rgba(255,195,100,'+(1-pulse)+')'
+ c.beginPath();c.arc(a+dist,y-10,7+22*pulse,0,7);c.stroke()
+ }
+ c.fillStyle=gold;c.shadowColor=gold;c.shadowBlur=18
+ c.beginPath();c.arc(px,!steps&&t>.77?y-10-12*Math.sin(z*Math.PI):arc(z),7,0,7);c.fill();c.fill()
+ c.shadowBlur=0
+}
+function show(n,k=Math.log2(n)){
+ cancelAnimationFrame(frame);x=n;ulp=num(raw(x)+1n)-x
+ range.value=k;range.style.setProperty('--p',(k+4)/.6+'%')
+ q('#k').textContent=(+range.value===k?'k = ':'k ≈ ')+(+range.value)
+ q('strong').textContent=Number.isInteger(x)?BigInt(x).toLocaleString('en-US'):String(x)
+ q('output').textContent='ULP = '+ulp
+ buttons.forEach((e,i)=>e.classList.toggle('on',x==[.1,1,2**53][i]))
+ q('b').textContent=x+1===x?'x + 1 === x（被吞掉了）':'x + 1 = '+(x+1)
+ q('p').textContent=x===.1?'二进制近似 · 0.1 + 0.2 = '+(.1+.2):
+ x===2**53?'正好落在两点中间 · 舍入到偶数，回到原地':
+ x+1===x?'间距 '+ulp+' · +1 落入裂缝，舍入后回到原地':'指数每增加 1，向右的刻度间距就翻倍'
+ memory();axis()
+}
+function jump(){
+ cancelAnimationFrame(frame);
+ const start=performance.now(),n=x+1,count=raw(n)-raw(x)
+ q('b').textContent=count>3n?'跨越 '+count.toLocaleString('en-US')+' 步':'x + 1 …'
+ function tick(now){
+ const t=Math.min(1,Math.max(0,(now-start)/1050))
+ axis(t)
+ if(t<1)frame=requestAnimationFrame(tick)
+ else{
+ const delta=n-x
+ show(n)
+ if(count)q('b').textContent='实际 +'+delta+' · 向右 '+count.toLocaleString('en-US')+' 步'
+ }}
+ frame=requestAnimationFrame(tick)
+}
+range.oninput=()=>show(2**range.value,+range.value)
+buttons[0].onclick=()=>show(.1)
+buttons[1].onclick=()=>show(1)
+buttons[2].onclick=()=>{show(2**53);jump()}
+buttons[3].onclick=jump
+onresize=()=>{memory();axis()}
+show(2**53)
+</script></html>
