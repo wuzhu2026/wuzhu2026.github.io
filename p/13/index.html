@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>线圈进出有界磁场 · Φ–E–F安 联动</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#22d3ee;--gold:#f59e0b;--line:#203047}
+body{margin:0;background:#050a14;color:#edf6ff;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","STHeiti","Hiragino Sans GB",sans-serif}
+main{width:min(100%,540px);margin:auto;padding:0 18px}
+header,.row,.legend,.compare,button{display:flex;align-items:center}
+header{height:76px;gap:9px;padding-top:6px}
+h1{font-size:22px;letter-spacing:1px;margin:0 0 4px}
+small{font-size:12px;color:#93a8c1;letter-spacing:.4px}
+button{justify-content:center;background:#0d1727;color:#a6bad3;border:1px solid var(--line);font:inherit;border-radius:30px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+.icon{width:38px;height:38px;color:#d0e3fa}
+.icon svg{width:19px;height:19px}
+#replay{margin-left:auto}
+#pause{color:var(--cyan);background:#092330;border-color:#125067}
+nav,.cards{display:grid;grid-template-columns:1fr 1fr}
+nav{padding:4px;border:1px solid var(--line);background:#0c1422;border-radius:28px}
+nav button{height:36px;gap:8px;border-color:transparent;background:none;font-weight:600}
+button[aria-pressed=true]:where(nav button,.row button){color:#62eeff;background:#0b3040;border-color:#166078}
+.row{margin-top:13px;gap:6px}
+.row button{font-size:13px;height:30px;padding:0 10px;font-variant-numeric:tabular-nums}
+output{margin-right:auto;color:var(--cyan);font-size:22px;font-weight:600;white-space:nowrap}
+output em{font:italic 21px Georgia;margin-right:7px}
+input{appearance:none;background:transparent;width:100%;margin:0;height:34px;cursor:pointer;display:block;touch-action:pan-y}
+input::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--cyan) var(--pct),#233249 var(--pct));border-radius:8px}
+input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6.5px;background:#ccfcff;border:4px solid var(--cyan);box-shadow:0 0 13px #22d3ee99}
+input::-moz-range-progress{background:var(--cyan)}
+.cards{gap:10px;margin-top:6px}
+article{background:#0d1523;border:1px solid #1b2a40;border-radius:16px;padding:10px 14px;color:#a8bad2;font-size:12px}
+strong{font-size:25px;color:#ffb433;display:block;margin:3px 0;font-variant-numeric:tabular-nums}
+article+article strong{color:#47e4f6}
+article span{font-size:12px;color:#94a8c1}
+footer{text-align:center;color:#73859e;font-size:11px;padding:13px 0 calc(10px + env(safe-area-inset-bottom))}
+@media(max-width:360px){.row button{padding:0 6px}h1{font-size:19px}small{letter-spacing:0}article{padding:9px}}
+
+main{height:min(100svh,920px);display:flex;flex-direction:column}
+main>*{flex:none}
+section{flex:1;min-height:0;margin:0 -18px}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:ew-resize}
+article{border-color:var(--line)}
+@media(min-width:760px){section{margin:0 -46px}}
+@media(max-height:740px){header{height:62px}.row{margin-top:6px}article{padding-block:6px}footer{padding:6px}}
+@media(max-width:360px){output{font-size:18px}article span{font-size:10px}strong{font-size:21px}nav button{font-size:12px}}
+output{font-size:15px;font-variant-numeric:tabular-nums}
+.row button{padding:0 9px}
+@media(max-width:370px){.row{gap:4px}.row button{padding:0 5px}output{font-size:13px}}
+</style>
+<main>
+<header><div><h1>线圈进出磁场</h1><small>拖动线框 · Φ / E / F安 实时联动</small></div>
+<button class="icon" id="replay" aria-label="重放" title="重放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button class="icon" id="pause" aria-label="暂停" title="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></header>
+<section><canvas aria-label="拖动线框左边缘选择位置。向右匀速运动时，进入和穿出磁场的电流反向，安培力均向左。"></canvas></section>
+<nav><button aria-pressed="true">Φ + E 双曲线</button><button aria-pressed="false">E + F安 阻力</button></nav>
+<div class="row"><output for="position"></output><button>进入</button><button>场内</button><button>穿出</button><button>临界</button></div>
+<input id="position" aria-label="线框左边缘位置 x/L" type="range" min="-1.35" max="2.35" step="0.001" value="-0.4">
+<div class="cards">
+<article>感应电动势 E<strong></strong><span></span></article>
+<article><b style="font-weight:400"></b><strong></strong><span></span></article>
+</div>
+<footer>断网双击即用 · wuzhu2026.github.io/p/13/</footer>
+</main>
+<script>
+'use strict'
+const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
+const canvas=$('canvas'), c=canvas.getContext('2d'), slider=$('input')
+const cyan='#22d3ee', gold='#f59e0b', red='#fb7185', muted='#93a8c1', font=getComputedStyle(document.body).fontFamily
+const presets=all('.row button'), modes=all('nav button'), values=all('strong')
+let W,H,split,x=-.4,flow=0,playing=true,dual=true,last=0,drag=null
+function line(a,b,color,width=1,dash=[],blur=0){
+ c.save();c.beginPath();c.moveTo(...a);c.lineTo(...b)
+ c.strokeStyle=c.shadowColor=color;c.lineWidth=width;c.setLineDash(dash);c.shadowBlur=blur;c.stroke();c.restore()
+}
+function label(text,x,y,color=muted,face='12px '+font){
+ c.font=face;c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(text,x,y)
+}
+function head([x,y],dx,dy,color,size=7){
+ c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));c.fillStyle=color
+ c.beginPath();c.moveTo(0,0);c.lineTo(-size,size*.48);c.lineTo(-size,-size*.48);c.fill();c.restore()
+}
+function arrow(a,b,color){
+ line(a,b,color,2);head(b,b[0]-a[0],b[1]-a[1],color,8)
+}
+const stops=[-.4,.5,1.4,0], min=+slider.min, max=+slider.max
+const notes=all('article span'), output=$('output')
+// x 以左场界为原点，单位 L。向里磁通量取正，逆时针电动势取正。
+function model(x){
+ const phi=x>=0&&x<=1?1:Math.max(0,Math.min(x+1,2)-Math.max(x,0))
+ const e=x>-1&&x<0?1:x>1&&x<2?-1:0
+ const stage=e===1?'进入':e===-1?'穿出':phi===1?'场内':'场外'
+ return {phi,e,f:-Math.abs(e)||0,stage}
+}
+function scale(){return (W-40)/(max-min+1)}
+function scene({e,phi}){
+ const L=scale(), a=W/2-L, b=a+2*L, l=a+x*L, r=l+L
+ const mid=split*.51, h=Math.min(L,split-100), t=mid-h/2, u=mid+h/2
+ const top=32, bottom=split-29
+ label('B  垂直纸面向里',W/2,14,cyan,'600 13px '+font)
+ c.fillStyle='#082333';c.fillRect(a,top,b-a,bottom-top)
+ for(const X of [a,b])line([X,top],[X,bottom],cyan,1.6,[],5)
+ const cols=Math.round(2*L/23), rows=Math.max(2,Math.round((bottom-top)/23))
+ for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+  const X=a+(i+.5)*2*L/cols,Y=top+(j+.5)*(bottom-top)/rows
+  for(const d of [-3,3])line([X-3,Y-d],[X+3,Y+d],'#20617a',1.4)
+ }
+ c.fillStyle='#22d3ee1c';c.fillRect(Math.max(a,l),t,phi*L,h)
+ const wire=e?'#ffc053':'#8a9caf'
+ c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#060e19';c.strokeRect(l,t,L,h)
+ c.lineWidth=2.6;c.strokeStyle=wire;c.strokeRect(l,t,L,h)
+ if(e){
+  const cut=e>0?r:l
+  line([cut,t],[cut,u],gold,4,[],12)
+  const corners=[[l,t],[l,u],[r,u],[r,t]]
+  if(e<0)corners.reverse()
+  corners.forEach(([X,Y],i)=>{
+   const [p,q]=corners[(i+1)%4],dx=p-X,dy=q-Y
+   for(const k of [0,.5]){
+    const s=.13+k+flow*.36
+    head([X+s*dx,Y+s*dy],dx,dy,'#ffcc65',9)
+   }
+  })
+  const start=Math.max(77,cut)
+  arrow([start,mid],[start-53,mid],red)
+  label('F安 ←',start-27,mid-14,red,'600 13px '+font)
+ }
+ arrow([l,t-16],[r,t-16],'#e4f1ff')
+ label('v',l+L/2,t-27,'#e4f1ff','italic 16px Georgia')
+ line([l,u+4],[l,bottom+2],'#d9e9fe',1,[3,3])
+ head([l,bottom+2],0,1,'#d9e9fe',6)
+ label('0',a,bottom+14,cyan)
+ label('2L',b,bottom+14,cyan)
+ label('D = 2L',W/2,bottom+14)
+ label('x →',W-26,bottom+14)
+}
+const curves={
+ phi:[cyan,'Φ / Φm',[0,0,1,1,0,0]],
+ e:[gold,'E / Em',[0,1,0,-1,0]],
+ f:[red,'F安 / Fm',[0,-1,0,-1,0]]
+}
+function plots(state){
+ const X=z=>45+(W-75)*(z-min)/(max-min), cursor=X(x)
+ const ticks=[min,-1,0,1,2,max], height=(H-split-32)/2
+ line([20,split],[W-20,split],'#203047')
+ const keys=dual?['phi','e']:['e','f']
+ keys.forEach((key,i)=>{
+  const [color,name,data]=curves[key], top=split+i*height
+  const amp=(height-37)/(key==='e'?2:1)
+  const zero=top+25+(key==='f'?0:amp)
+  const Y=v=>zero-v*amp
+  label(name,76,top+11,color,'600 13px '+font)
+  label(key==='e'?'逆时针为正':key==='f'?'向左为负':'向里为正',W-70,top+11,muted,'11px '+font)
+  for(const v of key==='e'?[1,0,-1]:key==='f'?[0,-1]:[1,0]){
+   line([45,Y(v)],[W-30,Y(v)],v?'#1c2c43':'#465973')
+   label(v>0?'+1':String(v),28,Y(v))
+  }
+  for(const z of ticks.slice(1,-1)){
+   line([X(z),top+23],[X(z),top+height-9],'#30445d',1,[3,4])
+   if(i)label(String(z),X(z),H-18)
+  }
+  for(let j=0;j<5;j++){
+   const p=X(ticks[j]),q=X(ticks[j+1])
+   line([p,Y(data[j])],[q,Y(data[key==='phi'?j+1:j])],color,2.6,[],5)
+   if(key!=='phi'&&j<4)line([q,Y(data[j])],[q,Y(data[j+1])],color,1.5,[3,3])
+  }
+  line([cursor,top+20],[cursor,top+height-6],'#dfefffaa',1.2)
+  c.beginPath();c.arc(cursor,Y(state[key]),4.6,0,2*Math.PI)
+  c.fillStyle=color;c.fill();c.strokeStyle='#f1f9ff';c.lineWidth=1.7;c.stroke()
+ })
+ label('x/L',W-23,H-18)
+}
+function render(){
+ const state=model(x),{stage,phi,e,f}=state
+ c.clearRect(0,0,W,H);scene(state);plots(state)
+ slider.value=x;slider.style.setProperty('--pct',100*(x-min)/(max-min)+'%')
+ output.value=(x===0?'临界':stage)+' · x = '+Number(x.toFixed(3))+'L'
+ presets.forEach((el,i)=>el.setAttribute('aria-pressed',x===stops[i]))
+ modes.forEach((el,i)=>el.setAttribute('aria-pressed',i===Number(!dual)))
+ values[0].textContent=(e>0?'+1':e<0?'−1':'0')+' Em'
+ notes[0].textContent=e>0?'逆时针 · 右边切割':e<0?'顺时针 · 左边切割':'无感应电流 · ΔΦ=0'
+ $('article b').textContent=dual?'磁通量 Φ':'安培力 F安'
+ values[1].style.color=dual?cyan:red
+ values[1].textContent=dual?phi.toFixed(2)+' Φm':(f?'−1':'0')+' Fm'
+ notes[1].textContent=dual?(e>0?'向里 · 磁通量增大':e<0?'向里 · 磁通量减小':phi?'场内 · 磁通量恒定':'场外 · 无磁通量'):(f?'向左 · 阻碍运动':'0 N · 无电流')
+}
+function play(on){
+ playing=on
+ $('#playIcon').setAttribute('d',on?'M6 4h4v16H6zM14 4h4v16h-4z':'M6 4v16l14-8z')
+ $('#pause').title=on?'暂停':'播放'
+ $('#pause').setAttribute('aria-label',$('#pause').title)
+}
+function seek(z){
+ play(false);x=Math.round(Math.min(max,Math.max(min,z))*1000)/1000;render()
+}
+presets.forEach((el,i)=>el.onclick=()=>seek(stops[i]))
+modes.forEach((el,i)=>el.onclick=()=>{dual=!i;render()})
+slider.oninput=()=>seek(+slider.value)
+$('#pause').onclick=()=>play(!playing)
+$('#replay').onclick=()=>{x=min;play(true);render()}
+canvas.onpointerdown=ev=>{
+ canvas.setPointerCapture(ev.pointerId);play(false)
+ drag={start:ev.clientX,x,chart:ev.offsetY>split}
+ if(drag.chart)seek(min+(ev.offsetX-45)*(max-min)/(W-75))
+}
+canvas.onpointermove=ev=>{
+ if(drag)seek(drag.chart?min+(ev.offsetX-45)*(max-min)/(W-75):drag.x+(ev.clientX-drag.start)/scale())
+}
+canvas.onlostpointercapture=()=>drag=null
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight;split=Math.round(H*.48)
+ const d=devicePixelRatio||1
+ canvas.width=W*d;canvas.height=H*d;c.setTransform(d,0,0,d,0,0);render()
+}
+function animate(now){
+ const dt=Math.min(.06,(now-last)/1000);last=now
+ if(playing){
+  x+=dt*.35
+  if(x>max)x-=max-min
+  flow=(flow+dt*1.4)%1;render()
+ }
+ requestAnimationFrame(animate)
+}
+new ResizeObserver(resize).observe(canvas)
+resize();requestAnimationFrame(animate)
+</script>
