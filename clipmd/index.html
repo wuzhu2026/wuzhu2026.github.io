@@ -220,6 +220,7 @@ print(median(times))</code></pre>
       <h2>Local processing with three permissions</h2>
       <p>When you click ClipMD, <code>activeTab</code> grants temporary access to the current tab and <code>scripting</code> reads your selection in the main frame. Conversion and preview run in your browser with no data collection or remote requests.</p>
       <p>ClipMD uses <code>clipboardWrite</code> only when you choose <strong>Copy Markdown</strong> or <strong>Copy as plain text</strong>. It never reads your clipboard.</p>
+      <p><strong>Auditable in 60 seconds:</strong> no bundler, no minification, no background service worker. The shipped zip is ~15 KB (9 files including icons) with just <strong>201 lines of plain JS</strong> (<code>selection_to_md.js</code> 166 lines + <code>popup.js</code> 35 lines).</p>
       <p>Reopen ClipMD after changing your selection. Selections inside frames and on browser-restricted pages are unsupported.</p>
     </section>
     <footer><span>ClipMD · <a href="https://wuzhu2026.github.io/">Wuzhu</a></span><span style="display:flex;gap:16px;flex-wrap:wrap"><a href="https://github.com/wuzhu2026/clipmd-extension" target="_blank" rel="noopener">Source Code</a><a href="https://github.com/wuzhu2026/clipmd-extension/issues" target="_blank" rel="noopener">Issues</a><a href="https://wuzhu2026.github.io/cleantable/">CleanTable</a><a href="https://wuzhu2026.github.io/mcp.html">MCP Hub</a><a href="./privacy.html">Privacy Policy</a></span></footer>
