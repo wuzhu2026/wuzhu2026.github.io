@@ -1,0 +1,211 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>磁摆吸引子 · 3 块磁铁的命运分形</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 36%,#111e34,transparent 66%),#070b14;color:#eef5ff;font:14px -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;display:grid;place-items:center;min-height:100svh}
+main{width:min(92vw,calc(100svh - 330px),570px);min-width:min(92vw,326px)}
+header,section,nav,footer,h1{display:flex;align-items:center;justify-content:space-between}
+header{color:#78d6ff;letter-spacing:2px;font:600 10px monospace;letter-spacing:2px;gap:9px}
+header:after{content:"";height:1px;background:#29364b;flex:1}
+small{order:2;color:#8697b2;font:11px monospace;letter-spacing:1px}
+h1{font-size:clamp(26px,3.8svh,34px);letter-spacing:1px;margin:10px 0 18px}
+span{font-size:13px;font-weight:400;color:#abbad0}
+article{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;box-shadow:0 14px 46px #0005;background:#0b1424}
+canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}
+article:after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #fff2,inset 0 0 32px #03071466;pointer-events:none}
+aside{position:absolute;height:2px;bottom:0;background:#aceaff;box-shadow:0 0 9px #65cfff}
+section{height:60px;color:#bac9de;font-size:13px;gap:6px}
+b{font-weight:500}
+i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor;margin-right:7px}
+footer{border-top:1px solid #ffffff18;padding:18px 0;gap:16px}
+input{flex:1;min-width:0;appearance:none;height:4px;border-radius:4px;margin:10px 0;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;background:#e2f6ff;box-shadow:0 0 12px #38bdf888;border-radius:50%}
+output{font:15px monospace;color:#83d9ff}
+nav{gap:9px}
+button{font:inherit;cursor:pointer;height:44px;border-radius:12px;border:1px solid #ffffff1c;background:#151e2e;color:#d5dfed;flex:1.3;padding:0}
+button:first-child{background:#12344b;border-color:#286889;color:#95e1ff;flex:1.6}
+button:last-child{flex:.9}
+button:active{filter:brightness(1.45)}
+p{text-align:center;color:#79889f;font-size:11px;margin:19px 0 0}
+@media(max-height:700px){h1{margin:4px 0 8px}section{height:42px}footer{padding:9px 0}p{margin-top:9px}}
+</style>
+<main>
+<header><svg width="24" height="22" viewBox="-12 -11 24 22" fill="none" stroke="currentColor"><ellipse rx="11" ry="5" transform="rotate(-35)"/><ellipse rx="11" ry="5" transform="rotate(35)"/><circle r="2" fill="currentColor"/></svg> MAGNETIC PENDULUM <small>NO. 37</small></header>
+<h1>磁摆吸引子<span>3 块磁铁的命运分形</span></h1>
+<article><canvas id="map"></canvas><canvas id="sky"></canvas><aside></aside></article>
+<section></section>
+<footer>阻尼<input aria-label="阻尼" type="range" min="6" max="40" value="16"><output></output></footer>
+<nav><button>±2mm 对比</button><button>△　歪三角</button><button>↺ 重置</button></nav>
+<p>初始位置差 1 毫米，命运也可能被拉进完全不同的吸引子。</p>
+</main>
+<script>
+let g=.16,M=[[0,-.72],[.6235382907247958,.36],[-.6235382907247958,.36]]
+function run(x,y,d=.04,path){
+ let u=0,v=0,a,b
+ function force(X,Y,U,V){
+ a=-.35*X-g*U;b=-.35*Y-g*V
+ for(let i=0;i<3;i++){
+ let p=M[i][0]-X,q=M[i][1]-Y,t=p*p+q*q+.0625,w=1/(t*Math.sqrt(t))
+ a+=p*w;b+=q*w
+ }}
+ for(let n=0;n<=1600;n++){
+ if(path)path.push([x,y])
+ if(u*u+v*v<.0324||n==1600){
+ let best=n==1600?Infinity:.0324,j=-1
+ for(let i=0;i<3;i++){
+ let t=(x-M[i][0])**2+(y-M[i][1])**2
+ if(t<best){best=t;j=i}}
+ if(j>=0)return n*3+j
+ }
+ let h=d/2
+ force(x,y,u,v)
+ let A=a,B=b,U=u+h*a,V=v+h*b
+ force(x+h*u,y+h*v,U,V)
+ let C=a,D=b,P=u+h*a,Q=v+h*b
+ force(x+h*U,y+h*V,P,Q)
+ let E=a,F=b,H=u+d*a,J=v+d*b
+ force(x+d*P,y+d*Q,H,J)
+ x+=d/6*(u+2*U+2*P+H);y+=d/6*(v+2*V+2*Q+J)
+ u+=d/6*(A+2*C+2*E+a);v+=d/6*(B+2*D+2*F+b)
+ }}
+const $=s=>document.querySelector(s),sky=$('#sky'),map=$('#map'),c=sky.getContext('2d'),bg=map.getContext('2d'),bar=$('aside'),info=$('section'),slider=$('input'),buttons=document.querySelectorAll('button')
+const colors=['#38bdf8','#fbbf24','#fb7185'],names=['天青','琥珀','珊瑚'],tri=M,range=3.1
+let size,scale,frame,balls=[],last=[-.8,-.82],drag=-1,odd=false,queued
+const palette=colors.map(hex=>Array.from({length:1601},(_,n)=>{
+ let t=Math.min(1,n*.16/68),f=.13+.8*t*t
+ return 'rgb('+[0,1,2].map(i=>Math.round([5,10,22][i]+f*parseInt(hex.slice(1+i*2,3+i*2),16)))+')'
+}))
+function render(){
+ cancelAnimationFrame(frame)
+ let mirror=M.every((p,i)=>p[0]==tri[i][0]&&p[1]==tri[i][1])
+ let step=6,x=0,y=0,N=map.width
+ bar.hidden=false
+ function chunk(){
+ let until=performance.now()+9
+ do{
+ for(let i=0;i<12;i++){
+ let a=run(((x+step/2)/N-.5)*range,((y+step/2)/N-.5)*range,.06)
+ bg.fillStyle=palette[a%3][Math.min(1600,(a/3*g/.16)|0)]
+ bg.fillRect(x,y,step,step)
+ if(mirror){
+ bg.fillStyle=palette[(3-a%3)%3][Math.min(1600,(a/3*g/.16)|0)]
+ bg.fillRect(N-x-step,y,step,step)
+ }
+ x+=step
+ if(x>=(mirror?N/2:N)){x=0;y+=step}
+ if(y>=N){
+ if(step==2){bar.hidden=true;return}
+ step=2;y=0
+ }
+ }
+ }while(performance.now()<until)
+ bar.style.width=((step==6?0:10)+(step==6?10:90)*y/N)+'%'
+ frame=requestAnimationFrame(chunk)
+ }
+ frame=requestAnimationFrame(chunk)
+}
+function circle(x,y,r,color,fill=true){
+ c.beginPath();c.arc(x,y,r,0,7)
+ if(fill){c.fillStyle=color;c.fill()}
+ else{c.strokeStyle=color;c.stroke()}
+}
+function draw(){
+ c.clearRect(-size/2,-size/2,size,size)
+ c.lineWidth=.7
+ for(let i=1;i<=3;i++)circle(0,0,scale*.48*i,'#ffffff26',false)
+ c.setLineDash([3,5]);c.beginPath()
+ M.forEach(([x,y])=>c.lineTo(x*scale,y*scale))
+ c.closePath();c.strokeStyle='#ffffff63';c.stroke();c.setLineDash([])
+ for(let {path,k,color} of balls){
+ let [x,y]=path[0]
+ circle(x*scale,y*scale,4,color,false)
+ c.lineWidth=1.45
+ for(let j=Math.max(1,k-160);j<=k;j++){
+ c.beginPath();c.moveTo(...path[j-1].map(v=>v*scale));c.lineTo(...path[j].map(v=>v*scale))
+ c.strokeStyle=color;c.globalAlpha=.21*Math.min(1,(160-k+j)/40)+.79*Math.max(0,1-(k-j)/90);c.stroke()
+ }
+ c.globalAlpha=1
+ }
+ c.font='bold 13px sans-serif';c.textAlign='center';c.textBaseline='middle'
+ M.forEach(([X,Y],i)=>{
+ let x=X*scale,y=Y*scale,h=colors[i]
+ c.shadowColor=h;c.shadowBlur=16
+ circle(x,y,14,'#09111e');c.shadowBlur=0
+ c.lineWidth=1;circle(x,y,19,h+'99',false);circle(x,y,14,h,false)
+ circle(x,y,11,h);c.fillStyle='#07101f';c.fillText('ABC'[i],x,y+.6)
+ })
+ for(let {path,k,color,id} of balls){
+ let [x,y]=path[k]
+ if(k==path.length-1 && id>=0){[x,y]=M[id]}
+ c.shadowColor=color;c.shadowBlur=13;circle(x*scale,y*scale,6,color);circle(x*scale,y*scale,4,color);c.shadowBlur=0
+ }
+}
+function badge(color,label){return '<b style="color:'+color+'"><i></i>'+label+'</b>'}
+let started
+function animate(){
+ let tick=Math.floor((performance.now()-started)*.06)
+ let more=false
+ info.innerHTML=balls.map(b=>{
+ b.k=Math.min(tick,b.path.length-1)
+ let moving=b.k<b.path.length-1
+ more||=moving
+ return badge(b.color,moving?'运动中':b.id<0?'未捕获':'落入 · '+names[b.id])+(balls.length==1?'<span>用时 '+(b.k*.04).toFixed(1)+'s　步数 '+b.k+'</span>':'')
+ }).join('')
+ draw()
+ if(more)queued=requestAnimationFrame(animate)
+}
+function release(pair){
+ cancelAnimationFrame(queued)
+ balls=['#ffffff','#ffe19b'].slice(0,pair?2:1).map((color,i)=>{
+ let path=[],a=run(last[0]+i*.035,last[1],.04,path)
+ return {color,path,k:0,id:a>=4800?-1:a%3}
+ })
+ started=performance.now();animate()
+}
+function clear(){
+ cancelAnimationFrame(queued);balls=[]
+ info.innerHTML=colors.map((h,i)=>badge(h,names[i])).join('')+'<span>点击放球 · 拖动磁铁</span>'
+ draw()
+}
+function setup(){
+ size=sky.getBoundingClientRect().width;scale=size/range
+ sky.width=sky.height=Math.round(size*2);map.width=map.height=Math.ceil(size/9)*12
+ let z=sky.width/size;c.setTransform(z,0,0,z,sky.width/2,sky.width/2)
+ clear();render()
+}
+function pos(e){
+ let r=sky.getBoundingClientRect()
+ return [(e.clientX-r.left-size/2)/scale,(e.clientY-r.top-size/2)/scale]
+}
+sky.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ let p=pos(e)
+ drag=M.findIndex(([x,y])=>Math.hypot(x-p[0],y-p[1])*scale<22)
+ if(drag<0){last=p;release(false);return}
+ sky.setPointerCapture(e.pointerId);cancelAnimationFrame(frame);clear();map.style.opacity=.45
+}
+sky.onpointermove=e=>{
+ if(drag<0||!e.isPrimary)return
+ M[drag]=pos(e).map(v=>Math.min(1.33,Math.max(-1.33,v)));draw()
+}
+sky.onpointerup=sky.onpointercancel=e=>{
+ if(drag<0||!e.isPrimary)return
+ drag=-1;map.style.opacity=1;render()
+}
+function adjust(){
+ g=slider.value/100;$('output').value=g.toFixed(2)
+ slider.style.background='linear-gradient(90deg,#66ceff '+(g-.06)*100/.34+'%,#29354a 0)'
+ clear();render()
+}
+function layout(v){
+ odd=v;M=odd?[[-.36,-.85],[.89,.06],[-.49,.64]]:tri.map(p=>p.slice())
+ buttons[1].textContent=odd?'△　正三角':'△　歪三角'
+ adjust()
+}
+buttons[0].onclick=()=>release(true)
+buttons[1].onclick=()=>layout(!odd)
+buttons[2].onclick=()=>{slider.value=16;last=[-.8,-.82];layout(false)}
+slider.oninput=adjust
+onresize=setup
+M=tri.map(p=>p.slice());setup();adjust()
+</script></html>
