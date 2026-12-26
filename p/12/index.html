@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>交流发电机 · 3D 线圈与 Φ–e 相位联动</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#22d3ee;--gold:#f59e0b;--line:#203047}
+body{margin:0;background:#050a14;color:#edf6ff;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{width:min(100%,540px);margin:auto;padding:0 18px}
+header,.row,.legend,.compare,button{display:flex;align-items:center}
+header{height:76px;gap:9px;padding-top:6px}
+h1{font-size:22px;letter-spacing:1px;margin:0 0 4px}
+small{font-size:12px;color:#93a8c1;letter-spacing:.4px}
+button{justify-content:center;background:#0d1727;color:#a6bad3;border:1px solid var(--line);font:inherit;border-radius:30px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+.icon{width:38px;height:38px;color:#d0e3fa}
+.icon svg{width:19px;height:19px}
+#replay{margin-left:auto}
+#pause{color:var(--cyan);background:#092330;border-color:#125067}
+nav,.cards{display:grid;grid-template-columns:1fr 1fr}
+nav{padding:4px;border:1px solid var(--line);background:#0c1422;border-radius:28px}
+nav button{height:36px;gap:8px;border-color:transparent;background:none;font-weight:600}
+button[aria-pressed=true]:where(nav button,.row button){color:#62eeff;background:#0b3040;border-color:#166078}
+.row{margin-top:13px;gap:6px}
+.row button{font-size:13px;height:30px;padding:0 10px;font-variant-numeric:tabular-nums}
+output{margin-right:auto;color:var(--cyan);font-size:22px;font-weight:600;white-space:nowrap}
+output em{font:italic 21px Georgia;margin-right:7px}
+input{appearance:none;background:transparent;width:100%;margin:0;height:34px;cursor:pointer;display:block;touch-action:pan-y}
+input::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--cyan) var(--pct),#233249 var(--pct));border-radius:8px}
+input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6.5px;background:#ccfcff;border:4px solid var(--cyan);box-shadow:0 0 13px #22d3ee99}
+input::-moz-range-progress{background:var(--cyan)}
+.cards{gap:10px;margin-top:6px}
+article{background:#0d1523;border:1px solid #1b2a40;border-radius:16px;padding:10px 14px;color:#a8bad2;font-size:12px}
+strong{font-size:25px;color:#ffb433;display:block;margin:3px 0;font-variant-numeric:tabular-nums}
+article+article strong{color:#47e4f6}
+article span{font-size:12px;color:#94a8c1}
+footer{text-align:center;color:#73859e;font-size:11px;padding:13px 0 calc(10px + env(safe-area-inset-bottom))}
+@media(max-width:360px){.row button{padding:0 6px}h1{font-size:19px}small{letter-spacing:0}article{padding:9px}}
+
+main{height:min(100svh,920px);display:flex;flex-direction:column}
+main>*{flex:none}
+section{flex:1;min-height:335px;margin:0 -18px}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:ew-resize}
+article{border-color:var(--line)}
+@media(min-width:760px){section{margin:0 -46px}}
+@media(max-height:740px){header{height:62px}.row{margin-top:6px}article{padding-block:6px}footer{padding:6px}}
+@media(max-width:360px){output{font-size:18px}article span{font-size:10px}strong{font-size:21px}nav button{font-size:12px}}
+</style>
+<main>
+<header><div><h1>交流发电机</h1><small>3D 线圈转动与 Φ–e 相位联动</small></div>
+<button class="icon" id="replay" aria-label="重放" title="重放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button class="icon" id="pause" aria-label="暂停" title="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></header>
+<section><canvas aria-label="左右拖动旋转线圈。磁通量取余弦，电动势滞后磁通量 90°，每过中性面电流换向。"></canvas></section>
+<nav><button aria-pressed="true">e + Φ 双曲线</button><button aria-pressed="false">仅看电动势 e</button></nav>
+<div class="row"><output for="angle"></output><button>0°</button><button>90°</button><button>180°</button><button>270°</button></div>
+<input id="angle" aria-label="线圈转角" type="range" min="0" max="360" step="1" value="0">
+<div class="cards">
+<article>感应电动势 e<strong></strong><span></span></article>
+<article>磁通量 Φ<strong></strong><span>cos θ · 穿过线圈磁感线</span></article>
+</div>
+<footer>断网双击即用 · wuzhu2026.github.io/p/12/</footer>
+</main>
+<script>
+'use strict'
+const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
+const canvas=$('canvas'), c=canvas.getContext('2d'), slider=$('input')
+const cyan='#22d3ee', gold='#f59e0b', red='#fb7185', muted='#93a8c1', rad=Math.PI/180
+const presets=all('.row button'), modes=all('nav button'), values=all('strong')
+let W,H,split,angle=0,flow=0,playing=true,dual=true,last=0,drag=null
+function line(a,b,color,width=1,dash=[],blur=0){
+ c.save();c.beginPath();c.moveTo(...a);c.lineTo(...b)
+ c.strokeStyle=c.shadowColor=color;c.lineWidth=width;c.setLineDash(dash);c.shadowBlur=blur;c.stroke();c.restore()
+}
+function label(text,x,y,color=muted,font='12px -apple-system,sans-serif'){
+ c.font=font;c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(text,x,y)
+}
+function head([x,y],dx,dy,color,size=7){
+ c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));c.fillStyle=color
+ c.beginPath();c.moveTo(0,0);c.lineTo(-size,size*.48);c.lineTo(-size,-size*.48);c.fill();c.restore()
+}
+function arrow(a,b,color){
+ line(a,b,color,2);head(b,b[0]-a[0],b[1]-a[1],color,8)
+}
+function pole(x,y,w,h,color,name){
+ const g=c.createLinearGradient(x,0,x+w,0)
+ g.addColorStop(0,color+(name==='N'?'10':'38'));g.addColorStop(1,color+(name==='N'?'38':'10'))
+ c.beginPath();c.roundRect(x,y,w,h,9);c.fillStyle=g;c.fill()
+ c.strokeStyle=color+'99';c.stroke()
+ label(name,x+w/2,y+h/2,color,'600 21px sans-serif')
+}
+function rotor(s,k){
+ const X=W/2,Y=split/2,R=Math.min(W*.195,(split-65)/2.95)
+ const italic='italic 16px Georgia,serif'
+ line([X-125,16],[X-106,16],gold,2,[],6)
+ label('e(θ) 感应电动势',X-56,16,'#c7d5e7')
+ line([X+15,16],[X+36,16],cyan,2,[5,3])
+ label('Φ(θ) 磁通量',X+82,16,'#c7d5e7')
+ for(let x=X%22;x<W;x+=22)for(let y=40;y<split-32;y+=22){
+  c.fillStyle='#20324988';c.fillRect(x,y,1.4,1.4)
+ }
+ const L=W*.15
+ for(let i=-3;i<=3;i++){
+  const y=Y+i*R*.31
+  line([L,y],[W-L,y],'#22d3ee32')
+  for(const x of [L+17,W-L-12])head([x,y],1,0,'#22d3ee80',6)
+ }
+ label('B',L+14,Y-R*.93-13,cyan,italic)
+ pole(16,Y-R*1.08,L-16,R*2.16,red,'N')
+ pole(W-L,Y-R*1.08,L-16,R*2.16,cyan,'S')
+ // Right-handed world. Camera above +z, yaw 26°, pitch 18°.
+ const ca=Math.cos(26*rad),sa=Math.sin(26*rad),cp=Math.cos(18*rad),sp=Math.sin(18*rad)
+ function project(x,y,z){
+  const depth=x*sa+z*ca,scale=R/(1-(depth*cp+y*sp)/8)
+  return [X+scale*(ca*x-sa*z),Y+scale*(sp*depth-cp*y)]
+ }
+ const point=(side,y,t=0)=>project(-side*s+t*k,y,side*k+t*s)
+ line([X,Y-R*1.42],[X,Y+R*1.42],'#91aac8',1.2,[5,5])
+ const A=point(1,.88),B=point(1,-.88),C=point(-1,-.88),D=point(-1,.88)
+ c.beginPath();c.moveTo(...A);for(const p of [B,C,D])c.lineTo(...p)
+ c.fillStyle='#80dfff0b';c.fill()
+ function edge(a,b,color,width){
+  line(a,b,'#050a14',width+3);line(a,b,color,width,[],6)
+  // Positive loop a→b→c→d has normal (cos θ,0,sin θ).
+  if(Math.abs(s)>.08){
+   c.save();c.globalAlpha=.45+.55*Math.abs(s)
+   const dx=b[0]-a[0],dy=b[1]-a[1],dir=Math.sign(s)
+   for(let j=0;j<2;j++){
+    const f=.1+.8*((j+flow)/2%1)
+    head([a[0]+dx*f,a[1]+dy*f],dx*dir,dy*dir,'white',6+4*Math.abs(s))
+   }
+   c.restore()
+  }
+ }
+ const near=k*ca-s*sa>0?1:-1
+ function side(i){i===1?edge(A,B,gold,4):edge(C,D,cyan,4)}
+ side(-near);edge(B,C,'#aec3dd',2.6);edge(D,A,'#aec3dd',2.6);side(near)
+ for(const i of [1,-1]){
+  const color=i===1?gold:cyan
+  for(const j of [1,-1]){
+   const [x,y]=point(i,.88*j)
+   label(i===1?(j===1?'a':'b'):(j===1?'d':'c'),x+(x<X?-9:9),y-j*11,color,italic)
+  }
+  // d(-sin θ,0,cos θ)/dθ = -n
+  const height=i*(.58*k+.24*s)
+  const start=point(i,height),end=point(i,height,-i*.59)
+  arrow(start,end,color)
+  label('v',end[0]+Math.sign(end[0]-start[0])*9,end[1]-7,color,italic)
+ }
+ const n=point(0,0,.63)
+ arrow([X,Y],n,'#d8e7fa');label('n',n[0]+(n[0]<X?-11:11),n[1]-6,'#d8e7fa',italic)
+ const delta=angle-90*Math.round(angle/90),neutral=Math.abs(s)<.12
+ const status=Math.abs(delta)>6?'左右拖动线圈':(delta?'接近':'')+(neutral?'中性面 · |Φ| 最大 / e = 0':'垂直中性面 · Φ = 0 / |e| 最大')
+ const y=split-17
+ c.font='12px -apple-system,sans-serif'
+ const width=c.measureText(status).width+20
+ c.beginPath();c.roundRect(18,y-12,width,24,12);c.fillStyle='#0d1c2e';c.fill()
+ label(status,18+width/2,y,'#bdd6eb')
+ label(!delta?(neutral?'v // B · 电流换向':'v ⊥ B · 切割最大'):'e 滞后 Φ 90°',W-73,y,!delta?gold:muted)
+}
+function scope(s,k){
+ const left=34,right=W-24,mid=(split+H-12)/2,amp=(H-split-64)/2
+ const x=a=>left+(right-left)*a/360,y=v=>mid-amp*v
+ for(let i=0;i<=360;i+=90){
+  line([x(i),y(1)-8],[x(i),y(-1)+8],'#203047')
+  label(i+'°',x(i),H-16)
+ }
+ for(let v of [1,0,-1]){
+  line([left,y(v)],[right,y(v)],v?'#203047':'#516581',1,v?[3,4]:[])
+  label(v===1?'+1':String(v),15,y(v))
+ }
+ function curve(fn,color,dash){
+  c.save();c.beginPath()
+  for(let i=0;i<=360;i++)c.lineTo(x(i),y(fn(i*rad)))
+  c.strokeStyle=c.shadowColor=color;c.lineWidth=2.3;c.shadowBlur=6;c.setLineDash(dash);c.stroke();c.restore()
+ }
+ if(dual)curve(Math.cos,cyan,[6,5])
+ curve(Math.sin,gold,[])
+ line([x(angle),y(1)-11],[x(angle),y(-1)+11],'#ccfcffbb',1.4)
+ function dot(v,color){
+  c.save();c.beginPath();c.arc(x(angle),y(v),4.7,0,Math.PI*2)
+  c.fillStyle=c.shadowColor=color;c.shadowBlur=10;c.fill();c.strokeStyle='white';c.stroke();c.restore()
+ }
+ if(dual)dot(k,cyan)
+ dot(s,gold)
+}
+function reading(v){return Math.abs(v)<.005?'0.00':(v>0?'+':'')+v.toFixed(2)}
+function render(){
+ const s=Math.sin(angle*rad),k=Math.cos(angle*rad)
+ c.clearRect(0,0,W,H);rotor(s,k);scope(s,k)
+ $('output').textContent='θ = '+angle+'°'
+ slider.value=angle;slider.style.setProperty('--pct',angle/3.6+'%')
+ presets.forEach(b=>b.setAttribute('aria-pressed',parseInt(b.textContent)===angle))
+ values[0].textContent=reading(s)+' Eₘ';values[1].textContent=reading(k)+' Φₘ'
+ const dlt=angle-90*Math.round(angle/90)
+ $('article span').textContent=!dlt?(angle%180?'sin θ · v ⊥ B 垂直切割最大':'sin θ · v // B 不切割'):'sin θ · 正在切割磁感线'
+}
+function play(on){
+ playing=on;last=performance.now()
+ const title=on?'暂停':'播放'
+ $('#pause').title=title;$('#pause').setAttribute('aria-label',title)
+ $('#playIcon').setAttribute('d',on?'M6 4h4v16H6zM14 4h4v16h-4z':'M6 3l15 9-15 9z')
+}
+let phase=0
+function seek(a){
+ play(false);angle=phase=a;render()
+}
+$('#pause').onclick=()=>play(!playing)
+$('#replay').onclick=()=>{flow=0;seek(0);play(true)}
+presets.forEach(b=>b.onclick=()=>seek(parseInt(b.textContent)))
+modes.forEach((b,i)=>b.onclick=()=>{
+ dual=i===0;modes.forEach(m=>m.setAttribute('aria-pressed',m===b));render()
+})
+slider.onpointerdown=()=>play(false)
+slider.oninput=()=>seek(+slider.value)
+canvas.onpointerdown=e=>{
+ if(e.offsetY>split||!e.isPrimary)return
+ canvas.setPointerCapture(e.pointerId);play(false);drag={x:e.clientX,a:angle}
+}
+canvas.onpointermove=e=>{
+ if(drag&&canvas.hasPointerCapture(e.pointerId)){
+  const a=drag.a+Math.round((e.clientX-drag.x)*360/W)
+  seek(a===360?360:(a%360+360)%360)
+ }
+}
+canvas.onlostpointercapture=()=>drag=null
+new ResizeObserver(()=>{
+ const d=devicePixelRatio||1
+ W=canvas.clientWidth;H=canvas.clientHeight;split=H*.62
+ canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
+ c.setTransform(d,0,0,d,0,0);render()
+}).observe(canvas)
+function tick(now){
+ if(playing&&W){
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000))
+  phase=(phase+dt*36)%360;angle=Math.round(phase)
+  flow=(flow+2+dt*1.7*Math.sin(phase*rad))%2
+  render()
+ }
+ last=now;requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+</script>
+</html>
