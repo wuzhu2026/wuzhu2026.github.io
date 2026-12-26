@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>自感通断电 · 灯泡为什么先闪一下？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--cyan:#22d3ee;--gold:#f59e0b;--line:#203047}
+body{margin:0;background:#050a14;color:#edf6ff;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC","STHeiti","Hiragino Sans GB",sans-serif}
+main{width:min(100%,540px);margin:auto;padding:0 18px}
+header,.row,.legend,.compare,button{display:flex;align-items:center}
+header{height:76px;gap:9px;padding-top:6px}
+h1{font-size:22px;letter-spacing:1px;margin:0 0 4px}
+small{font-size:12px;color:#93a8c1;letter-spacing:.4px}
+button{justify-content:center;background:#0d1727;color:#a6bad3;border:1px solid var(--line);font:inherit;border-radius:30px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+.icon{width:38px;height:38px;color:#d0e3fa}
+.icon svg{width:19px;height:19px}
+#replay{margin-left:auto}
+#pause{color:var(--cyan);background:#092330;border-color:#125067}
+nav,.cards{display:grid;grid-template-columns:1fr 1fr}
+nav{padding:4px;border:1px solid var(--line);background:#0c1422;border-radius:28px}
+nav button{height:36px;gap:8px;border-color:transparent;background:none;font-weight:600}
+button[aria-pressed=true]:where(nav button,.row button){color:#62eeff;background:#0b3040;border-color:#166078}
+.row{margin-top:13px;gap:6px}
+.row button{font-size:13px;height:30px;padding:0 10px;font-variant-numeric:tabular-nums}
+output{margin-right:auto;color:var(--cyan);font-size:22px;font-weight:600;white-space:nowrap}
+output em{font:italic 21px Georgia;margin-right:7px}
+input{appearance:none;background:transparent;width:100%;margin:0;height:34px;cursor:pointer;display:block;touch-action:pan-y}
+input::-webkit-slider-runnable-track{height:5px;background:linear-gradient(to right,var(--cyan) var(--pct),#233249 var(--pct));border-radius:8px}
+input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;margin-top:-6.5px;background:#ccfcff;border:4px solid var(--cyan);box-shadow:0 0 13px #22d3ee99}
+input::-moz-range-progress{background:var(--cyan)}
+
+body{overflow:hidden}
+main{height:min(100svh,920px);display:flex;flex-direction:column;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+main>*{flex:none}
+.row{margin-top:10px}
+.row button{padding:0 8px;font-size:12px}
+output{font-size:18px}
+sub{font-size:.66em}
+section{flex:1;min-height:0;width:min(100%,400px);margin:auto}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:ew-resize}
+.cards{gap:10px}
+article{background:#0d1523;border:1px solid var(--line);padding:9px 13px;border-radius:15px;color:var(--cyan);font-size:13px}
+article+article{color:#ffb433}
+strong{display:block;font-size:24px;font-variant-numeric:tabular-nums;margin-top:2px}
+span{float:right;color:#a6bad3}
+footer{text-align:center;background:#171911;color:#ffcb72;margin-top:10px;border-radius:22px;font-size:12px;padding:9px 0}
+@media(max-width:370px){main{padding-inline:10px}.row button{padding:0 5px}output,output em{font-size:15px}footer{font-size:12px}}
+@media(max-height:740px){header{height:60px}article{padding:5px 10px}strong{font-size:20px}.row,footer{margin-top:4px}}
+</style>
+<main>
+<header><div><h1>自感通断电</h1><small>灯泡为什么先闪一下？</small></div>
+<button class="icon" id="replay" aria-label="重放" title="重放"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+<button class="icon" id="pause" aria-label="暂停" title="暂停"><svg viewBox="0 0 24 24" fill="currentColor"><path id="playIcon" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></header>
+
+<nav><button>断开瞬间</button><button>闭合瞬间</button></nav>
+<div class="row"><output for="r"></output><button>闪亮 4Ω</button><button>临界 12Ω</button><button>不闪 24Ω</button></div>
+<input id="r" aria-label="线圈内阻" type="range" min="2" max="24" value="4">
+<section><canvas aria-label="并联电路及电流随时间变化图，拖动曲线调节时间"></canvas></section>
+<div class="cards">
+<article><span></span>线圈 i<sub>L</sub><strong></strong></article>
+<article><span></span>灯泡 i<sub>A</sub><strong></strong></article>
+</div><footer></footer></main>
+<script>
+'use strict'
+const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
+const cv=$('canvas'),c=cv.getContext('2d'),r=$('input'),pause=$('#pause')
+const C='#22d3ee',G='#ffb12b',M='#97abc4',W='#d8e6fa',grid='#203047'
+let R=4,on=false,t,run,last,H,w,h,drag=false
+function model(on,R,t){
+ const tau=1.2/(on?R:R+12),k=12/R,e=Math.exp(-Math.max(t,0)/tau)
+ const l=on?k*(1-e):k*e,a=t<0?+!on:on?1:-l
+ return {tau,l,a,p:12*a*a}
+}
+function path(d,color=W,size=2,dash=[]){
+ c.strokeStyle=color;c.lineWidth=size;c.setLineDash(dash)
+ c.stroke(new Path2D(d))
+}
+function line(x,y,u,v,...s){path('M'+x+' '+y+'L'+u+' '+v,...s)}
+function dot(x,y,r,col){
+ c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill()
+}
+function label(s,x,y,col=M,size=12,align='center'){
+ c.font='500 '+size+'px -apple-system,sans-serif';c.textAlign=align;c.fillStyle=col;c.fillText(s,x,y)
+}
+function circuit({l,a,p,tau}){
+ const closed=on?t>=0:t<0
+ path('M96 37H24V183H152 M202 183H330V37H253 M111 37H211 M24 104H102 M174 104H207 M251 104H330','#7891ac',2.5)
+ path('M96 21V53 M111 29V45 M211 37L253 '+(closed?37:15))
+ label('+',81,30,W,15);label('−',125,30,W,15)
+ label('E = 12 V',104,69,W,13)
+ label('S · '+(closed?'闭合':'断开'),232,63,W,13)
+ for(let x of [211,253])dot(x,37,3.7,W)
+ for(let x of [24,330])dot(x,104,4,W)
+ path('M102 104'+'a9 12 0 0 1 18 0'.repeat(4)+' M207 96h44v16h-44z',C,2.6)
+ label('L = 1.2 H',138,128,C,13)
+ label('R',202,128,C,13);label('L',210,131,C,9);label('= '+R+' Ω',235,128,C,13)
+ function flow(y,i,col,s,lo,hi){
+  if(Math.abs(i)<.005)return
+  c.save();c.globalAlpha=Math.min(1,Math.abs(i)*5)
+  c.shadowColor=col;c.shadowBlur=8
+  for(let x=24+(s*850%28+28)%28;x<330;x+=28)
+   if(x<lo||x>hi)dot(x,y,2.8,col)
+  c.shadowBlur=0
+  for(let x of [66,288]){
+   let d=Math.sign(i)*7
+   path('M'+(x-d)+' '+(y-5)+'l'+d+' 5l'+(-d)+' 5',col,3)
+  }
+  c.restore()
+ }
+ const q=12/R*tau*(1-Math.exp(-Math.max(t,0)/tau))
+ flow(104,l,C,on?Math.max(t,0)*12/R-q:t<0?t*12/R:q,99,254)
+ flow(183,a,G,on?Math.max(t,0):t<0?t:-q,149,205)
+ const b=Math.sqrt(p/12),f=1-Math.exp(-b*.87)
+ c.save();c.translate(177,183)
+ let radius=33+Math.min(b,4)*17,g=c.createRadialGradient(0,0,0,0,0,radius)
+ g.addColorStop(0,'rgba(255,241,146,'+f+')')
+ g.addColorStop(.43,'rgba(255,163,9,'+f*.57+')')
+ g.addColorStop(1,'#ff950000');dot(0,0,radius,g)
+ c.shadowColor=G;c.shadowBlur=f*18
+ dot(0,0,24,'rgba(255,222,102,'+f*f+')')
+ path('M25 0a25 25 0 1 1-50 0a25 25 0 1 1 50 0 M-17-17L17 17M17-17L-17 17',b<.06?M:b>1.4?'#fffef3':'#ffe29a',2.7)
+ c.restore()
+ label('A · R',84,168,G,13);label('A',102,171,G,9);label('= 12 Ω',129,168,G,13)
+ label(p.toFixed(1)+' W',242,168,G,13)
+}
+const end=()=>on?1.5:.6
+function graph(){
+ let top=h+44,base=H-32,k=12/R,max=Math.max(k,1),min=on?0:-k
+ const X=u=>74+266*u/end(),Y=v=>base-(v-min)*(base-top)/(max-min)
+ line(0,h,354,h,grid,1)
+ label('i / A',1,h+23,W,13,'left')
+ label('拖动曲线调时',177,h+23,M,11)
+ label('t = '+t.toFixed(3)+' s',352,h+23,W,13,'right')
+ for(let j=0;j<=3;j++){
+  let x=X(end()*j/3)
+  line(x,top-5,x,base, j?grid:M,1,j?[]:[4,4])
+  label(j?(end()*j/3).toFixed(1):'0',x,base+18,j?M:W)
+ }
+ label('t / s',18,base+18)
+ for(let v of new Set([0,1,k,min])){
+  let y=Y(v)
+  line(34,y,346,y,v===1?'#a0793e':v?grid:'#677991',1,v===1?[4,4]:[])
+  if(v!==1&&v&&Math.abs(y-Y(1))<14)continue
+  label(v===1?'1':+v.toFixed(2),29,y+4,v===1?G:M,11,'right')
+ }
+ const ay=Y(1)<28?Y(1)+14:Y(1)-5;label('i',310,ay,G,12);label('A0',320,ay+2,G,9)
+ for(let [key,col] of [['l',C],['a',G]]){
+  let d='M34 '+Y(model(on,R,-1)[key])+'H74'
+  for(let j=0;j<=266;j++)d+='L'+(74+j)+' '+Y(model(on,R,end()*j/266)[key])
+  path(d,col,2.3)
+ }
+ let x=X(t)
+ line(x,top-4,x,base+3,'#ffffff70',1)
+ for(let [v,col] of [[model(on,R,t).l,C],[model(on,R,t).a,G]]){
+  dot(x,Y(v),5.5,'#050a14');dot(x,Y(v),3.7,col)
+ }
+}
+function draw(){
+ c.clearRect(0,0,354,H)
+ const m=model(on,R,t)
+ c.save();c.translate(0,h/2);c.scale(h/220,h/220);c.translate(0,-110)
+ circuit(m);c.restore();graph()
+ ;[m.l,m.a].forEach((i,j)=>{
+  let v=Math.abs(i).toFixed(2),dir=+v?(i>0?1:-1):0
+  all('strong')[j].textContent=(dir>0?'+':dir?'−':'')+v+' A'
+  all('span')[j].textContent=dir>0?'向右 →':dir?'← 向左':i?'≈ 0':'无电流'
+ })
+}
+function play(b){
+ run=b;last=performance.now()
+ pause.title=b?'暂停':'播放';pause.setAttribute('aria-label',pause.title)
+ $('#playIcon').setAttribute('d',b?'M6 4h4v16H6zM14 4h4v16h-4z':'M6 3L21 12L6 21Z')
+}
+function reset(){
+ R=+r.value;t=-end()*.14
+ r.style.setProperty('--pct',(R-2)/22*100+'%')
+ $('output').innerHTML='<em>R<sub>L</sub></em>'+R+' Ω'
+ all('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===+on))
+ all('.row button').forEach((b,j)=>b.setAttribute('aria-pressed',R===[4,12,24][j]))
+ let k=12/R
+ $('footer').innerHTML=on?'灯泡立即亮起 · 线圈电流从 0 渐增至 '+k.toFixed(2)+' A':
+ 'R<sub>L</sub> '+R+(R<12?' < ':R===12?' = ':' > ')+'R<sub>A</sub> 12 Ω · 反向峰值 '+(+k.toFixed(2))+'× / 功率 '+(+(k*k).toFixed(2))+'× · '+(R<12?'闪亮一下':R===12?'临界不闪':'平滑熄灭')
+ play(true);draw()
+}
+all('nav button').forEach((b,j)=>b.onclick=()=>{on=!!j;reset()})
+all('.row button').forEach((b,j)=>b.onclick=()=>{r.value=[4,12,24][j];reset()})
+r.oninput=reset
+pause.onclick=()=>t>=end()?reset():play(!run)
+$('#replay').onclick=reset
+function seek(e){
+ const dx=e.offsetX/w*354-74
+ t=Math.abs(dx)<2?0:Math.max(-.15,Math.min(1,dx/266))*end()
+ draw()
+}
+cv.onpointerdown=e=>{
+ if(e.offsetY/w*354<h)return
+ cv.setPointerCapture(e.pointerId);drag=true;play(false);seek(e)
+}
+cv.onpointermove=e=>{if(drag)seek(e)}
+cv.onlostpointercapture=()=>drag=false
+function resize(){
+ w=cv.clientWidth;H=cv.clientHeight/w*354;h=Math.min(223,H*.48)
+ cv.width=w*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio
+ c.scale(cv.width/354,cv.width/354);c.lineCap='round';c.lineJoin='round'
+}
+window.onresize=()=>{resize();draw()}
+function frame(now){
+ if(run){
+  t=Math.min(end(),t+Math.max(0,Math.min(50,now-last))*end()/6000)
+  last=now;draw()
+  if(t>=end())play(false)
+ }
+ requestAnimationFrame(frame)
+}
+resize();reset();requestAnimationFrame(frame)
+</script>
+</html>
