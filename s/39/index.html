@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光速延迟三角定位 · 物理怎么算出你在地球哪？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#05070B;color:#eef7ff;font:14px -apple-system,"PingFang SC",sans-serif;display:grid;place-items:center;min-height:100svh;--blue:#58c7ff;--gold:#ffcf70}
+main{width:min(100%,520px);padding:13px 5vw}
+header,label,aside,nav,summary{display:flex;align-items:center}
+header{font:600 11px monospace;color:var(--blue);letter-spacing:2px;gap:10px}
+header:after{content:"";height:1px;flex:1;background:#233343}
+h1{margin:8px 0 4px;font-size:clamp(24px,7vw,32px);font-weight:600;letter-spacing:1px}
+small{display:block;color:#a0b5c9;font-size:13px;letter-spacing:.6px}
+canvas{display:block;width:calc(100% + 10vw);margin:0 -5vw;height:min(95vw,45svh,500px);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside,summary{justify-content:space-between;color:#91a7bb;font-size:11px}
+aside{margin:-2px 0 14px}
+#coords{font:12px monospace;color:var(--gold)}
+nav{gap:8px}
+button{cursor:pointer;color:#c6d5e5;border:1px solid #263648;border-radius:9px;background:#0d141e;height:41px;flex:1;font-weight:500;font-family:inherit;font-size:14px;padding:0}
+[aria-pressed=true]{color:#a6eaff;border-color:#58c7ff;background:#102c40;box-shadow:inset 0 0 16px #58c7ff14}
+article{margin-top:14px;background:linear-gradient(135deg,#101c2a,#090f18);border:1px solid #243445;border-radius:15px;padding:14px 15px 8px}
+label{justify-content:space-between;font-weight:500}
+output{font:600 19px monospace;color:var(--blue)}
+input{display:block;width:100%;margin:4px 0 -2px;appearance:none;background:linear-gradient(90deg,var(--blue) var(--fill,0%),#304152 0) center/100% 4px no-repeat;height:30px;cursor:pointer}
+input::-webkit-slider-thumb{appearance:none;border-radius:50%;width:18px;height:18px;background:#e0f9ff;border:3px solid var(--blue);box-shadow:0 0 14px #58c7ff99}
+summary{font:11px monospace}
+#status{color:var(--gold);font:12px sans-serif}
+table{margin-top:13px;border-top:1px solid #263547;width:100%;font:13px monospace;text-align:right;border-collapse:collapse}
+th{font:11px sans-serif;color:#92aabe;padding:12px 0 6px}
+td{padding:5px 0}
+:is(td,th):first-child{text-align:left;font-family:inherit}
+td:first-child{font:12px sans-serif}
+td:first-child:before{content:"";display:inline-block;background:var(--dot);width:6px;height:6px;border-radius:50%;margin-right:6px;box-shadow:0 0 7px var(--dot)}
+td:nth-child(3){color:#9ce9ff}
+td:last-child{color:#99adc4}
+footer{color:#8fa3b7;font-size:12px;line-height:1.65;margin-top:12px}
+@media(max-height:790px) and (max-width:899px){canvas{height:min(96vw,43svh)}main{padding-block:10px}article{margin-top:9px;padding-top:9px}aside{margin-bottom:9px}}
+@media(min-width:900px){
+main{width:min(94%,1140px);padding:22px 0;display:grid;grid-template-columns:1.45fr 1fr;align-items:center;gap:5%}
+canvas{width:100%;margin:0;height:min(68svh,590px)}
+aside{margin:0 5%}h1{font-size:36px}small{font-size:15px}
+article{padding:24px;margin-top:20px}button{height:48px;font-size:16px}
+table{margin-top:20px;font-size:15px}td{padding:9px 0}th{padding:18px 0 9px;font-size:12px}
+input{margin:12px 0 2px}footer{font-size:13px;margin-top:18px}}
+</style>
+<main>
+<section>
+<header><svg width="25" height="18" stroke="currentColor" fill="none"><path d="M0 9H9m7 0h9M3 5v8m5-11v14m9-14v14m5-11v8"/></svg>LAB S-39 · RTT</header>
+<h1>光速延迟三角定位</h1>
+<small>物理怎么算出你在地球哪？ 1 ms 往返，最远 102 km。</small>
+<canvas aria-label="拖动旋转地球，点击参考节点切换测距"></canvas>
+<aside><span id="coords"></span><span>↔ 拖动旋转 · 点节点切换</span></aside>
+</section>
+<section>
+<nav aria-label="预设目标城市"></nav>
+<article>
+<label for="vpn">VPN / 绕路额外延迟 <output></output></label>
+<input type="range" min="0" max="150" value="0" id="vpn">
+<summary>0% <span id="status"></span> +150%</summary>
+<table><thead><tr><th>参考节点</th><th>大圆 km</th><th>RTT ms</th><th>下界 ms</th></tr></thead><tbody></tbody></table>
+</article>
+<footer>真实互联网不是直线大圆（海缆绕路与排队只会增加延迟），所以延迟给出的是物理半径上限，而非精确 GPS。</footer>
+</section>
+</main>
+<script id="physics">
+const R=6371, c=299792.458, v=c/1.47, rad=Math.PI/180, tau=2*Math.PI;
+const cities=[['上海',31.2304,121.4737],['伦敦',51.5074,-.1278],['旧金山',37.7749,-122.4194],['悉尼',-33.8688,151.2093]];
+const nodes=[['东京',35.6762,139.6503],['法兰克福',50.1109,8.6821],['纽约',40.7128,-74.006],['新加坡',1.3521,103.8198],['圣保罗',-23.5505,-46.6333]];
+function measure(a,b,p){
+  const h=Math.sin((a[1]-b[1])*rad/2)**2+Math.cos(a[1]*rad)*Math.cos(b[1]*rad)*Math.sin((a[2]-b[2])*rad/2)**2;
+  const d=2*R*Math.asin(Math.sqrt(Math.min(1,h))), min=2*d/v*1000, rtt=min*(1+p/100);
+  const radius=Math.min(Math.PI*R,Math.max(d,rtt/1000*v/2));
+  return {d,min,rtt,radius};
+}
+function xyz(lat,lon){
+  const a=lat*rad,b=lon*rad;
+  return [Math.cos(a)*Math.sin(b),Math.sin(a),Math.cos(a)*Math.cos(b)];
+}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function frame([,lat,lon]){
+  const z=xyz(lat,lon),x=xyz(0,lon+90);
+  return [x,cross(z,x),z];
+}
+function ring([x,y,z],radius,t){
+  const a=radius/R;
+  return z.map((k,i)=>k*Math.cos(a)+Math.sin(a)*(x[i]*Math.cos(t)+y[i]*Math.sin(t)));
+}
+</script>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d'), slider=$('input');
+const colors=['#9ce9ff','#58c7ff','#4ff5da'], bases=nodes.map(frame);
+let city,active,readings,lon,lat,motion,drag,hits=[],w,h,r,dirty=true;
+function update(){
+  const p=+slider.value;
+  $('output').textContent=p?'+'+p+'%':'0%';
+  slider.style.setProperty('--fill',p/1.5+'%');
+  readings=active.map(i=>{
+    const m=measure(city,nodes[i],p);
+    const target=xyz(city[1],city[2]);
+    const phase=Math.atan2(dot(target,bases[i][1]),dot(target,bases[i][0]));
+    return {...m,i,limit:Math.cos(m.radius/R),points:m.radius>=Math.PI*R?[]:Array.from({length:361},(_,j)=>ring(bases[i],m.radius,phase+j*rad))};
+  });
+  $('#status').textContent=readings.every(m=>!m.points.length)?'覆盖全球':p?'可能范围扩大':'理想延迟 · 锁定目标';
+  $('tbody').innerHTML=readings.map((m,j)=>'<tr style="--dot:'+colors[j]+'"><td>'+nodes[m.i][0]+'</td><td>'+Math.round(m.d)+'</td><td>'+m.rtt.toFixed(2)+'</td><td>'+m.min.toFixed(2)+'</td></tr>').join('');
+  dirty=true;
+}
+function select(k){
+  city=cities[k];
+  active=[[0,3,1],[1,2,4],[2,0,4],[0,3,4]][k];
+  $('#coords').textContent=city[1].toFixed(2).replace('-','')+'°'+(city[1]>0?'N':'S')+'  '+Math.abs(city[2]).toFixed(2)+'°'+(city[2]>0?'E':'W');
+  document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));
+  lon??=city[2];lat??=city[1];
+  motion={start:performance.now(),lon,lat,delta:((city[2]-lon)%360+540)%360-180};
+  update();
+}
+cities.forEach(([name],i)=>{
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(i);$('nav').append(b);
+});
+slider.oninput=update;
+select(0);
+// Coarse coastlines sampled on a regular geographic lattice.
+const land=[];
+for(const outline of [
+'-168,66 -150,71 -121,70 -90,74 -55,54 -66,46 -80,33 -81,25 -97,28 -87,16 -78,8 -90,13 -105,20 -125,48 -140,60 -165,56',
+'-81,9 -68,12 -50,2 -35,-7 -45,-24 -55,-34 -68,-55 -74,-48 -71,-20 -81,-5',
+'-55,60 -73,78 -20,83 -19,70',
+'-17,15 -6,36 13,37 32,31 43,12 51,11 42,-2 35,-23 20,-35 12,-18 9,4 -11,5',
+'-10,36 -8,44 5,48 10,55 5,59 26,71 43,66 70,73 105,77 123,72 144,73 180,67 179,60 162,61 157,50 156,60 136,54 141,45 129,41 129,35 125,38 121,30 120,24 108,20 109,10 105,9 100,15 104,1 98,7 94,20 88,22 78,7 72,20 62,26 57,23 46,13 35,31 28,41 22,38 15,46 17,38 9,43',
+'112,-22 114,-34 133,-32 146,-39 154,-28 144,-11 141,-17 130,-11',
+'95,6 106,-6 115,-8 105,-7','109,6 119,7 116,-4 109,-3','131,-2 141,-2 151,-10 136,-6','130,31 141,42 145,44 140,35','120,19 126,9 123,6','-8,50 -5,59 2,51','49,-12 47,-25 44,-21','166,-46 178,-36 174,-43'
+]){
+  const poly=outline.split(' ').map(p=>p.split(',').map(Number));
+  for(let y=-55;y<84;y+=1.3){
+    const cuts=[];
+    poly.forEach(([a,b],i)=>{
+      const [d,e]=poly[(i+1)%poly.length];
+      if((b>y)!=(e>y))cuts.push(a+(d-a)*(y-b)/(e-b));
+    });
+    cuts.sort((a,b)=>a-b);
+    for(let i=0;i<cuts.length;i+=2)for(let x=Math.ceil(cuts[i]/1.3)*1.3;x<cuts[i+1];x+=1.3)land.push(xyz(y,x));
+  }
+}
+const grid=[];
+for(let a=-75;a<=75;a+=15)grid.push(Array.from({length:181},(_,i)=>xyz(a,i*2)));
+for(let a=0;a<360;a+=15)grid.push(Array.from({length:91},(_,i)=>xyz(i*2-90,a)));
+const g=ctx,gold='#ffcf70',ice='#9ce9ff';
+function disc(x,y,size,fill,stroke){
+  g.beginPath();g.arc(x,y,size,0,tau);
+  if(fill){g.fillStyle=fill;g.fill()}
+  if(stroke){g.strokeStyle=stroke;g.stroke()}
+}
+function glow(size,stops){
+  const grad=g.createRadialGradient(0,0,0,0,0,size);
+  stops.forEach(([k,c])=>grad.addColorStop(k,c));disc(0,0,size,grad);
+}
+function path(points,front,color,width){
+  g.beginPath();let pen=false;
+  for(const [x,y,z] of points){
+    if((z>=0)===front){
+      if(pen)g.lineTo(x,y);else g.moveTo(x,y);
+      pen=true;
+    }else pen=false;
+  }
+  g.strokeStyle=color;g.lineWidth=width;g.stroke();
+}
+// Inverse orthographic projection. Each spherical cap is a half-space on the unit sphere.
+function overlap(poles){
+  const step=1,scale=r;
+  g.fillStyle='#ffcf704d';
+  for(let j=-Math.floor(r);j<=r;j+=step){
+    const y=j/scale,bound=Math.floor(scale*Math.sqrt(1-y*y));
+    let start=null;
+    for(let i=-bound;i<=bound+1;i+=step){
+      const x=i/scale,z=Math.sqrt(Math.max(0,1-y*y-x*x));
+      let inside=i<=bound;
+      for(let k=0;k<3&&inside;k++){
+        const [a,b,c]=poles[k];
+        inside=a*x+b*y+c*z>=readings[k].limit;
+      }
+      if(inside&&start===null)start=i;
+      if(!inside&&start!==null){g.fillRect(start,j,i-start,step);start=null}
+    }
+  }
+}
+function draw(now){
+  const [east,north,axis]=frame(['',lat,lon]);
+  const project=p=>[dot(p,east)*r,-dot(p,north)*r,dot(p,axis)];
+  g.clearRect(-w/2,-h/2,w,h);
+  glow(r*1.18,[[0,'#05070b'],[.84,'#1278bf55'],[1,'#0567a000']]);
+  glow(r,[[0,'#0c2940'],[.7,'#081c32'],[.93,'#0d3454'],[.99,'#166594'],[1,'#61cbff']]);
+  g.lineWidth=1;
+  disc(0,0,r,null,'#9ce9ffbc');
+  for(let i=0;i<120;i++){
+    const a=i*tau/120;
+    g.beginPath();g.moveTo(Math.cos(a)*(r+7),Math.sin(a)*(r+7));
+    g.lineTo(Math.cos(a)*(r+(i%5?9:13)),Math.sin(a)*(r+(i%5?9:13)));
+    g.strokeStyle=i%5?'#58c7ff45':'#58c7ff99';g.stroke();
+  }
+  for(const line of grid)path(line.map(project),true,'#58c7ff54',.7);
+  g.fillStyle='#66ceff82';
+  const size=r*.009;
+  for(const point of land){
+    const [x,y,z]=project(point);
+    if(z>0)g.fillRect(x-size/2,y-size/2,size,size);
+  }
+  const poles=readings.map(m=>project(bases[m.i][2]).map((n,i)=>i<2?n/r:n));
+  if(+slider.value)overlap(poles);
+  const rings=readings.map(m=>m.points.map(project));
+  g.setLineDash([3,4]);
+  rings.forEach((line,j)=>path(line,false,colors[j]+'60',1.2));
+  g.setLineDash([]);
+  rings.forEach((line,j)=>{
+    g.shadowColor=colors[j];g.shadowBlur=9;
+    path(line,true,colors[j],1.7);g.shadowBlur=0;
+  });
+  hits=[];
+  const labels=[];
+  const target=project(xyz(city[1],city[2]));
+  function marker([x,y,z],name,color,i){
+    const main=i===-1,back=z<0;
+    g.font=(main?'600 14px':'500 12px')+' sans-serif';
+    const width=g.measureText(name).width+14;
+    let X,Y;
+    for(const dy of main?[-37,36]:[-19,18,-48,47,-77,76,100,-100]){
+      X=Math.min(w/2-width/2-4,Math.max(-w/2+width/2+4,x+(main?0:(x<0?-1:1)*(width/2+10))));
+      Y=Math.min(h/2-13,Math.max(-h/2+13,y+dy));
+      if(!labels.some(([u,v,l])=>Math.abs(u-X)<(l+width)/2+3&&Math.abs(v-Y)<26)
+        &&(main||Math.abs(Y-target[1])>18||Math.abs(X-target[0])>width/2+12))break;
+    }
+    labels.push([X,Y,width]);
+    if(!main)hits.push({i,x,y,X,Y,width});
+    g.globalAlpha=back?.65:1;
+    g.lineWidth=1;g.strokeStyle=color+'ad';g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();
+    g.fillStyle='#07121fef';g.beginPath();g.roundRect(X-width/2,Y-11,width,22,6);g.fill();
+    g.strokeStyle=color+'65';g.stroke();
+    g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.fillText(name,X,Y+1);
+    if(main){
+      const t=now%1700/1700;
+      g.globalAlpha*=1-t;disc(x,y,10+17*t,null,gold);g.globalAlpha=back?.65:1;
+      disc(x,y,10,'#ffcf7026',gold);
+    }
+    g.shadowBlur=main?14:7;g.shadowColor=color;
+    disc(x,y,main?5:3.8,back?'#07121f':color,back?color:'#ffffff');g.shadowBlur=0;
+    g.globalAlpha=1;
+  }
+  marker(target,city[0],gold,-1);
+  nodes.forEach(([name],i)=>marker(project(bases[i][2]),name,colors[active.indexOf(i)]||'#a2b5c8',i));
+}
+function resize(){
+  const scale=Math.min(3,devicePixelRatio);
+  w=canvas.clientWidth;h=canvas.clientHeight;r=Math.min(w,h)*.438;
+  canvas.width=w*scale;canvas.height=h*scale;
+  g.setTransform(scale,0,0,scale,w*scale/2,h*scale/2);dirty=true;
+}
+new ResizeObserver(resize).observe(canvas);resize();
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);motion=null;
+  drag={x:e.clientX,y:e.clientY,lat,lon};
+};
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)>4)drag.moved=true;
+  if(drag.moved){
+    lon=drag.lon-dx*65/r;lat=Math.max(-90,Math.min(90,drag.lat+dy*65/r));dirty=true;
+  }
+};
+canvas.onpointerup=e=>{
+  if(drag&&!drag.moved){
+    const box=canvas.getBoundingClientRect(),x=e.clientX-box.left-w/2,y=e.clientY-box.top-h/2;
+    const hit=hits.find(p=>Math.abs(x-p.X)<p.width/2+3&&Math.abs(y-p.Y)<14)||hits.find(p=>Math.hypot(x-p.x,y-p.y)<12);
+    if(hit){
+      if(active.includes(hit.i))active[active.indexOf(hit.i)]=nodes.findIndex((_,j)=>!active.includes(j));
+      else active=[hit.i,...active.slice(0,2)];
+      update();
+    }
+  }
+  drag=null;
+};
+canvas.onpointercancel=()=>drag=null;
+let last=-100;
+function animate(now){
+  if(dirty||now-last>40){
+    if(motion){
+      const elapsed=Math.max(0,now-motion.start),t=Math.min(1,elapsed/850),ease=t*t*(3-2*t);
+      lat=motion.lat+(city[1]-motion.lat)*ease;
+      lon=motion.lon+motion.delta*ease+12*Math.sin(Math.max(0,elapsed-850)/16000);
+    }
+    draw(now);dirty=false;last=now;
+  }
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</html>
