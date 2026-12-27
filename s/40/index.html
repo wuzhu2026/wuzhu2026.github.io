@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>洛希极限 · 地球怎么把月球撕成光环？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#04060d;color:#eff7ff;font:14px -apple-system,"PingFang SC",sans-serif;--ice:#5ce1e6;--gold:#ffbe55;--red:#ff8083;display:grid;place-items:center;min-height:100svh}
+main{width:min(100%,520px);padding:20px 5vw}
+header,aside,nav,label,summary,.ticks,.limits{display:flex;align-items:center;justify-content:space-between}
+header{color:var(--ice);font:600 11px monospace;letter-spacing:2px;gap:12px}
+header:after{content:'';height:1px;background:#22313f;flex:1}
+h1{font-size:32px;margin:8px 0 14px;letter-spacing:1px}
+small{display:block;color:#b4c5d8;font-size:15px;font-weight:400;margin-top:2px}
+aside{border-block:1px solid #1c2839;padding:12px 0;color:#95a9be;font-size:11px}
+strong,output{font:600 21px monospace;color:#edf7ff;display:block;margin-top:5px}
+strong span{font-size:13px}
+#ratio,output{color:var(--gold)}
+#badge{border:1px solid currentColor;border-radius:30px;font-size:12px;padding:6px 10px;color:var(--ice)}
+#badge:before{content:'●';font-size:9px;margin-right:6px}
+figure{margin:0 -5vw;position:relative}
+canvas{width:100%;height:clamp(290px,calc(100svh - 505px),480px);display:block;touch-action:none;cursor:grab}
+figcaption{position:absolute;bottom:13px;text-align:center;width:100%;color:#8497ae;font-size:11px;letter-spacing:1px;pointer-events:none}
+article{background:linear-gradient(140deg,#101a29,#090f19);border:1px solid #223145;border-radius:18px;padding:15px 16px}
+output{margin:0;font-size:18px}
+sub{font-size:.65em}
+.track{position:relative;margin:3px 0 0}
+input{appearance:none;width:100%;height:36px;margin:0;display:block;background:linear-gradient(to right,#de616c var(--limit),#4dbdc7 0) center/100% 4px no-repeat;cursor:pointer;accent-color:var(--gold)}
+input::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border:3px solid #ffe4a7;border-radius:50%;background:var(--gold);box-shadow:0 0 16px #ffbe5570}
+.ticks,.limits{font:12px monospace;color:#9fb2c9}
+.ticks b{position:absolute;left:var(--limit);transform:translateX(-50%);color:var(--red);font-weight:400}
+.ticks b:before{content:'';position:absolute;bottom:17px;left:50%;height:9px;border-left:1px solid}
+nav{gap:10px;margin:16px 0}
+button{font-family:inherit;font-size:14px;font-weight:600;flex:1;color:#dce8f5;border:1px solid #354355;background:#141f2e;border-radius:10px;height:46px;cursor:pointer}
+button:first-child{flex:1.46;background:linear-gradient(110deg,#ffd480,#ffb347);border:none;color:#281905}
+button:active{transform:scale(.98)}
+.limits{border-top:1px solid #253244;padding-top:12px;font:12px sans-serif}
+#fluid{color:var(--red)}
+footer{font-size:12px;color:#99adc3;line-height:1.8;margin:12px 2px 0}
+summary{color:#c3d1e1;cursor:pointer}
+summary:after{content:'＋'}
+details[open] summary:after{content:'−'}
+@media(min-width:900px){
+main{width:min(95%,1200px);display:grid;grid-template-columns:1fr 390px;column-gap:3%;padding:0;align-items:center}
+figure{grid-column:1;grid-row:1/4;margin:0}
+canvas{height:min(90svh,720px)}
+h1{font-size:42px;margin:16px 0 22px}small{font-size:18px}
+article{margin-top:24px;padding:22px}footer{font-size:13px}}
+</style>
+<main>
+<section>
+<header><svg width="27" height="20" fill="none" stroke="currentColor"><circle cx="13" cy="10" r="7"/><ellipse cx="13" cy="10" rx="13" ry="4" transform="rotate(-27 13 10)"/></svg>LAB S-40 · ROCHE LIMIT</header>
+<h1>洛希极限<small>地球怎么把月球撕成光环？</small></h1>
+<aside><div>地心距离 · <span id="km"></span> km<strong id="distance"></strong></div><div>潮汐力 / 自引力<strong id="ratio"></strong></div><span id="badge"></span></aside>
+</section>
+<figure><canvas aria-label="地月轨道三维模拟，拖动旋转"></canvas><figcaption>↔ 拖动旋转 · 上下调整倾角</figcaption></figure>
+<article>
+<label for="radius">轨道半径 r <output></output></label>
+<div class="track"><input id="radius" type="range" min="1.8" max="4.6" step=".01" value="3.8">
+<div class="ticks">1.80<b>流体 2.88</b><span>4.60</span></div></div>
+<nav><button id="tear">✦　 一键跨线撕裂</button><button id="reset">↺　重置月球</button></nav>
+<div class="limits"><span id="fluid"></span><span id="rigid"></span></div>
+</article>
+<footer><details><summary>靠地球的一侧绕得更快，碎片逐渐拉成环。</summary>
+以流体破裂阈值为 1，潮汐比按 (2.883 / r)³ 估算。地球半径 6371 km，地月密度分别为 5.51、3.34 g/cm³。流体与刚体极限约为 18,368 和 9,485 km。滑动会重新投放粒子，跨线后关闭内聚，径向阻尼近似碎片碰撞。读数指参考轨道。</details>
+真实月球在 60.3 R<sub>E</sub>，远在两条极限之外，很安全。</footer>
+</main>
+<script id="physics">
+const RE=6371, fluid=2.44*Math.cbrt(5.51/3.34),rigid=1.26*Math.cbrt(5.51/3.34);
+const {sin,cos,sqrt,PI}=Math;
+function random(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
+// Units: Earth radius and sqrt(RE³ / GM). Local x points outward, y along orbit.
+function model(r){
+ const rng=random(40), n=r**-1.5, bound=r>=fluid, particles=[];
+ let t=0;
+ while(particles.length<560){
+  const a=rng()*2-1,b=rng()*2-1,c=rng()*2-1;
+  if(a*a+b*b+c*c>1)continue;
+  const u=a*.272,v=b*.272,w=c*.272;
+  particles.push({u,v,w,x:r+u,y:v,z:w,vx:-n*v,vy:n*(bound?r+u:r),vz:0});
+ }
+ // Elastic self-gravity proxy around synchronously rotating rest positions.
+ function forces(){
+  const C=cos(t*n),S=sin(t*n);
+  for(const p of particles){
+   const {x,y,z,vx,vy,vz}=p,d=x*x+y*y+z*z,g=-1/(d*sqrt(d));
+   p.ax=g*x;p.ay=g*y;p.az=g*z;
+   if(bound){
+    const X=(r+p.u)*C-p.v*S,Y=(r+p.u)*S+p.v*C;
+    p.ax+=.48*(X-x)-.45*(vx+n*Y);
+    p.ay+=.48*(Y-y)-.45*(vy-n*X);
+    p.az+=.48*(p.w-z)-.45*vz;
+   }
+  }
+ }
+ forces();
+ function step(h=.04){
+  for(const p of particles){
+   p.vx+=p.ax*h/2;p.vy+=p.ay*h/2;p.vz+=p.az*h/2;
+   p.x+=p.vx*h;p.y+=p.vy*h;p.z+=p.vz*h;
+  }
+  t+=h;forces();
+  for(const p of particles){
+   p.vx+=p.ax*h/2;p.vy+=p.ay*h/2;p.vz+=p.az*h/2;
+   if(!bound){
+    // Dissipate radial energy without torque. Angular motion is entirely gravitational.
+    const {x,y,z}=p,k=(1-Math.exp(-.09*h))*(x*p.vx+y*p.vy+z*p.vz)/(x*x+y*y+z*z);
+    p.vx-=x*k;p.vy-=y*k;p.vz-=z*k;
+   }
+  }
+ }
+ return {particles,step,n,get phase(){return t*n}};
+}
+</script>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d');
+function xyz(lat,lon){
+ const a=lat*PI/180,b=lon*PI/180;
+ return [cos(a)*sin(b),cos(a)*cos(b),sin(a)];
+}
+// Coarse coastlines sampled on a regular geographic lattice.
+const land=[];
+for(const outline of [
+'-168,66 -150,71 -121,70 -90,74 -55,54 -66,46 -80,33 -81,25 -97,28 -87,16 -78,8 -90,13 -105,20 -125,48 -140,60 -165,56',
+'-81,9 -68,12 -50,2 -35,-7 -45,-24 -55,-34 -68,-55 -74,-48 -71,-20 -81,-5',
+'-55,60 -73,78 -20,83 -19,70',
+'-17,15 -6,36 13,37 32,31 43,12 51,11 42,-2 35,-23 20,-35 12,-18 9,4 -11,5',
+'-10,36 -8,44 5,48 10,55 5,59 26,71 43,66 70,73 105,77 123,72 144,73 180,67 179,60 162,61 157,50 156,60 136,54 141,45 129,41 129,35 125,38 121,30 120,24 108,20 109,10 105,9 100,15 104,1 98,7 94,20 88,22 78,7 72,20 62,26 57,23 46,13 35,31 28,41 22,38 15,46 17,38 9,43',
+'112,-22 114,-34 133,-32 146,-39 154,-28 144,-11 141,-17 130,-11',
+'95,6 106,-6 115,-8 105,-7','109,6 119,7 116,-4 109,-3','131,-2 141,-2 151,-10 136,-6','130,31 141,42 145,44 140,35','120,19 126,9 123,6','-8,50 -5,59 2,51','49,-12 47,-25 44,-21','166,-46 178,-36 174,-43'
+]){
+  const poly=outline.split(' ').map(p=>p.split(',').map(Number));
+  for(let y=-55;y<84;y+=1.3){
+    const cuts=[];
+    poly.forEach(([a,b],i)=>{
+      const [d,e]=poly[(i+1)%poly.length];
+      if((b>y)!=(e>y))cuts.push(a+(d-a)*(y-b)/(e-b));
+    });
+    cuts.sort((a,b)=>a-b);
+    for(let i=0;i<cuts.length;i+=2)for(let x=Math.ceil(cuts[i]/1.3)*1.3;x<cuts[i+1];x+=1.3)land.push(xyz(y,x));
+  }
+}
+const grid=[];
+for(let a=-75;a<=75;a+=15)grid.push(Array.from({length:181},(_,i)=>xyz(a,i*2)));
+for(let a=0;a<360;a+=15)grid.push(Array.from({length:91},(_,i)=>xyz(i*2-90,a)));
+const slider=$('input'),rng=random(79),stars=Array.from({length:750},()=>[rng(),rng(),rng()]);
+const f=(fluid-1.8)/2.8;
+$('.track').style.setProperty('--limit','calc('+f*100+'% + '+(10.5-21*f)+'px)');
+let r,sim,flight=null,yaw=0,tilt=.55,last=0,carry=0;
+function place(value){
+ r=value;sim=model(r);carry=0;slider.value=r;
+ $('#km').textContent=Math.round(r*RE).toLocaleString('en-US');
+ $('#distance').innerHTML=r.toFixed(2)+' <span>R<sub>E</sub></span>';
+ $('output').innerHTML=$('#distance').innerHTML;
+ $('#ratio').textContent=((fluid/r)**3).toFixed(2)+'×';
+ for(const [id,d,name] of [['fluid',fluid,'流体'],['rigid',rigid,'刚体']])
+  $('#'+id).innerHTML=name+'极限　r '+(r<d?'&lt;':'&gt;')+' '+d.toFixed(2)+' R<sub>E</sub>';
+ const safe=r>fluid*1.07;
+ $('#badge').textContent=safe?'完整卫星':r>=fluid?'临界拉长':'撕裂成环';
+ $('#badge').style.color=safe?'var(--ice)':r>=fluid?'var(--gold)':'var(--red)';
+}
+slider.oninput=()=>{flight=null;place(+slider.value)};
+$('#reset').onclick=()=>{flight=null;yaw=0;tilt=.55;place(3.8)};
+$('#tear').onclick=()=>{flight={start:performance.now(),from:r<fluid?3.8:r};place(flight.from)};
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);
+ let x=e.clientX,y=e.clientY;
+ canvas.onpointermove=m=>{
+  if(!canvas.hasPointerCapture(m.pointerId))return;
+  yaw+=(m.clientX-x)*.012;tilt=Math.max(-1.56,Math.min(1.56,tilt+(m.clientY-y)*.01));
+  x=m.clientX;y=m.clientY;
+ };
+};
+const g=ctx;
+function disk(x,y,s,color){
+ g.beginPath();g.arc(x,y,s,0,2*PI);g.fillStyle=color;g.fill();
+}
+function glow(x,y,s,color){
+ const grad=g.createRadialGradient(x,y,0,x,y,s);
+ grad.addColorStop(0,color);grad.addColorStop(1,color.slice(0,7)+'00');disk(x,y,s,grad);
+}
+function stroke(points,color,width=1,dash=[]){
+ g.beginPath();for(const p of points)g.lineTo(p[0],p[1]);
+ g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.stroke();g.setLineDash([]);
+}
+function draw(){
+ const W=canvas.clientWidth,H=canvas.clientHeight,D=Math.min(2,devicePixelRatio);
+ if(canvas.width!==Math.round(W*D)||canvas.height!==Math.round(H*D)){
+  canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
+ }
+ g.setTransform(D,0,0,D,W*D/2,H*D/2-10*D);g.clearRect(-W/2,-H/2+10,W,H);
+ for(const [x,y,b] of stars){
+  g.globalAlpha=b*.62;disk((x-.5)*W,(y-.5)*H+10,b*.83,'#c2dfff');
+ }
+ g.globalAlpha=1;
+ const s=Math.min(W*.47/Math.max(3.36,r+.34),H*.42/Math.max(3.1,(r+.3)*Math.abs(sin(tilt)))),L=s*fluid;
+ const angle=yaw-sim.phase+.17*sin(sim.phase*.4),A=cos(angle),B=sin(angle),C=cos(tilt),S=sin(tilt);
+ function project(x,y,z){
+  const u=x*A-y*B,v=x*B+y*A,h=-v*S-z*C;
+  return [s*(.92*u+.392*h),s*(-.392*u+.92*h),z*S-v*C];
+ }
+ function orbit(d,color,dash,width=1){
+  stroke(Array.from({length:181},(_,i)=>project(d*cos(i*PI/90),d*sin(i*PI/90),0)),color,width,dash);
+ }
+ const shell=g.createRadialGradient(0,0,0,0,0,L);
+ shell.addColorStop(0,'#ee344000');shell.addColorStop(.84,'#ee344010');shell.addColorStop(1,'#ee344023');
+ disk(0,0,L,shell);
+ stroke(Array.from({length:181},(_,i)=>[L*cos(i*PI/90),L*sin(i*PI/90)]),'#f2637066',1,[3,5]);
+ orbit(fluid,'#ff6875bf',[6,5],1.35);orbit(r,'#ffcf815e',[]);
+ const cloud=sim.particles.map(p=>project(p.x,p.y,p.z));
+ function dust(front){
+  g.globalCompositeOperation='lighter';
+  cloud.forEach(([x,y,z],i)=>{
+   if((z>=0)!==front)return;
+   const k=(r>=fluid?.51:1)*(.6+(i%13)/15)*Math.max(1,s/65);
+   glow(x,y,k*5,'#ff750038');disk(x,y,k,i%4?'#ffab40':'#fff1ac');
+  });
+  g.globalCompositeOperation='source-over';
+ }
+ dust(false);
+ glow(0,0,s*1.7,'#10e5ff55');disk(0,0,s,'#052030');
+ const ocean=g.createRadialGradient(-s*.35,-s*.45,0,0,0,s);
+ ocean.addColorStop(0,'#10455a');ocean.addColorStop(.85,'#031122');ocean.addColorStop(1,'#126478');
+ disk(0,0,s,ocean);
+ const a=-1.32+yaw+sim.phase*.08;
+ function earth([x,y,z]){return project(x*cos(a-angle)+y*sin(a-angle),x*sin(a-angle)-y*cos(a-angle),z)}
+ for(const row of grid){
+  let path=[];
+  for(const pt of row){
+   const p=earth(pt);
+   if(p[2]>0)path.push(p);
+   else if(path.length){stroke(path,'#5ce1e660',.65);path=[]}
+  }
+  stroke(path,'#5ce1e660',.65);
+ }
+ g.fillStyle='#75fbffbb';
+ for(const pt of land){
+  const [x,y,z]=earth(pt);
+  if(z>0)g.fillRect(x,y,s*.013,s*.013);
+ }
+ g.beginPath();g.arc(0,0,s,0,2*PI);g.strokeStyle='#5ce1e6';g.lineWidth=1.2;g.stroke();
+ dust(true);
+ g.font='12px sans-serif';
+ function tag(x,y,dx,dy,color,label){
+  const end=x+dx,h=y+dy;
+  stroke([[x,y],[x+dx*.48,h],[end,h]],color);
+  disk(x,y,2,color);g.fillStyle=color;g.textAlign=dx<0?'left':'right';g.fillText(label,end,h-6);
+ }
+ tag(-L*.67,-L*.742,-L*.42,-16,'#ff8589','流体洛希极限');
+ if(r>=fluid)tag(s*.35,s*.62,s*1.12,s*.65,'#78edf3','地球');
+ if(r>=fluid){
+  const [x,y,z]=project(r,0,0);
+  if(z>0||Math.hypot(x,y)>s*1.3)tag(x,y,x>0?-47:47,-s*.72,'#ffcb74','月球');
+ }
+}
+function frame(now){
+ const dt=Math.min(.06,(now-last)/1000);last=now;
+ if(flight){
+  const u=Math.min(1,(now-flight.start)/1100);
+  place(flight.from+(2.35-flight.from)*u*u*(3-2*u));
+  if(u===1)flight=null;
+ }else{
+  carry+=dt*(r>=fluid?1.4:sim.phase<3?5:15);
+  while(carry>=.04){sim.step();carry-=.04}
+ }
+ draw();requestAnimationFrame(frame);
+}
+place(3.8);requestAnimationFrame(frame);
+</script>
+</html>
