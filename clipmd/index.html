@@ -136,16 +136,25 @@
     .permissions { padding-top: 28px; scroll-margin-top: 70px; }
     .permissions h2 { margin: 0; font-size: 21px; }
     .permissions code { color: var(--accent); }
+    .install { padding-top: 32px; border-bottom: 1px solid var(--border); padding-bottom: 32px; scroll-margin-top: 70px; }
+    .install h2 { margin: 0 0 8px; font-size: 21px; }
+    .install-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+    .install-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .install-card h3 { font-size: 16px; margin: 0 0 8px; }
+    .install-card ol { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .install-card code { color: var(--accent); font-size: 13px; }
+    .install-card .cta-link { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 600; }
     @media (max-width: 700px) {
       html, body { max-width: 100%; overflow-x: clip; }
       .container { width: 100%; max-width: 100%; padding: 0 16px; }
-      .nav { height: 56px; }
-      .nav-links { gap: 12px; font-size: 13px; white-space: nowrap; }
+      .nav { height: 56px; gap: 8px; }
+      .nav-links { gap: 10px; font-size: 13px; white-space: nowrap; }
+      .nav-links a[href="./privacy.html"] { display: none; }
       .hero { padding: 28px 0 22px; }
       .hero h1 { font-size: clamp(28px, 8vw, 38px); }
       .hero p.lead { font-size: 15px; }
       .badge-pill { font-size: 11px; }
-      .example, .features { grid-template-columns: minmax(0, 1fr); }
+      .example, .features, .install-grid { grid-template-columns: minmax(0, 1fr); }
       .features { gap: 20px; }
       .pane { padding: 16px; min-width: 0; max-width: 100%; overflow-x: auto; }
       .result { position: relative; border: 0; border-top: 1px solid var(--border); padding-top: 22px; }
@@ -161,6 +170,7 @@
     <div class="container nav">
       <a class="brand" href="./index.html"><img src="./icon-128.png" alt="" width="32" height="32">ClipMD</a>
       <nav class="nav-links">
+        <a href="#install">Install</a>
         <a href="#permissions">Permissions</a>
         <a href="https://github.com/wuzhu2026/clipmd-extension" target="_blank" rel="noopener">GitHub</a>
         <a href="./privacy.html">Privacy Policy</a>
@@ -225,6 +235,30 @@ print(median(times))</code></pre>
         <p>ClipMD resolves relative links and converts simple tables to Markdown, using the first row as the header.</p>
       </section>
     </div>
+    <section class="install" id="install">
+      <h2>Install in 15 seconds</h2>
+      <p>No build step, no minification — every line in the release ZIP matches the repository.</p>
+      <div class="install-grid">
+        <div class="install-card">
+          <h3>Microsoft Edge</h3>
+          <p>Official store listing is live for <code>v0.1.0</code>.</p>
+          <a class="cta-link" href="https://microsoftedge.microsoft.com/addons/detail/aiaenjfcoaeccfhanlfbpeklhofgjnno" target="_blank" rel="noopener">Install from Edge Add-ons →</a>
+        </div>
+        <div class="install-card">
+          <h3>Chrome / Brave / Arc</h3>
+          <ol>
+            <li>Download &amp; unzip <a href="https://github.com/wuzhu2026/clipmd-extension/releases/download/v0.1.0/clipmd-chrome.zip" target="_blank" rel="noopener"><code>clipmd-chrome.zip</code></a>.</li>
+            <li>Open <code>chrome://extensions</code> and enable <strong>Developer mode</strong>.</li>
+            <li>Click <strong>Load unpacked</strong> and select the unzipped folder.</li>
+          </ol>
+        </div>
+        <div class="install-card">
+          <h3>Firefox</h3>
+          <p>Submitted to Firefox AMO (awaiting review). To try it now, download <a href="https://github.com/wuzhu2026/clipmd-extension/releases/download/v0.1.0/clipmd-firefox.zip" target="_blank" rel="noopener"><code>clipmd-firefox.zip</code></a> and load it via <code>about:debugging</code> → <em>Load Temporary Add-on</em>.</p>
+          <a class="cta-link" href="https://github.com/wuzhu2026/clipmd-extension/releases/tag/v0.1.0" target="_blank" rel="noopener">Verify SHA-256 on GitHub Releases →</a>
+        </div>
+      </div>
+    </section>
     <section class="permissions" id="permissions">
       <h2>Local processing with three permissions</h2>
       <p>When you click ClipMD, <code>activeTab</code> grants temporary access to the current tab and <code>scripting</code> reads your selection in the main frame. Conversion and preview run in your browser with no data collection or remote requests.</p>
