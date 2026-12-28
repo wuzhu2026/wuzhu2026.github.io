@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>没有公平的分法 · 3人8物 EFX 反例</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#10202a,transparent 60%),#070c12;color:#f1f6fa;font:14px -apple-system,"PingFang SC",sans-serif;--ice:#82e6dd;--dim:#9db0c1;--line:#273543;--red:#ff837f;--green:#78e6ac}
+main{width:min(100%,632px);margin:auto;padding:clamp(18px,3vh,36px) min(4.6vw,24px)}
+header,aside,nav,section,footer,.row,#stat{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{color:var(--ice);font:bold 11px monospace;letter-spacing:2px}
+header i{flex:1;height:1px;background:#305057}
+h1{font-size:clamp(29px,8vw,38px);letter-spacing:1px;margin:10px 0 4px}
+p{color:#b1c0ce;font-size:13px;line-height:1.65;margin:0}
+nav{margin:17px 0 14px;background:#060d14;border:1px solid var(--line);padding:4px;border-radius:13px;gap:2px}
+button,summary{cursor:pointer;touch-action:manipulation}
+button{flex:1;font-weight:500;font-family:inherit;font-size:13px;color:#dbe6ef;padding:0;height:43px;border:1px solid #304251;background:#121e29;border-radius:10px}
+button:active{transform:scale(.96)}
+nav button{background:none;border:1px solid transparent;color:var(--dim);height:37px;border-radius:9px}
+nav button+button{flex:1.38}
+[aria-pressed=true]{background:#123337;border-color:#337775;color:var(--ice)}
+aside,footer,#stat{color:var(--dim);font-size:12px}
+aside{padding:0 3px 4px}
+aside b{color:var(--ice);font:600 13px monospace}
+.row{background:linear-gradient(110deg,#16232f,#0e1721);border:1px solid var(--line);border-radius:14px;margin:6px 0;min-height:69px;padding:9px 12px}
+.row label{font:600 21px monospace}
+small{color:var(--dim);font:12px monospace}
+output{margin-left:auto;font:600 22px monospace;text-align:center;min-width:25px}
+.pile{display:flex;flex:1;flex-wrap:wrap;gap:8px;margin-left:5px}
+.coin{flex:none;width:45px;height:45px;border-radius:50%;font:bold 16px monospace;color:#111b24;background:linear-gradient(#ffffff40,transparent 65%),var(--t);border:1px solid #ffffff73;box-shadow:inset 0 0 0 3px var(--t),inset 0 0 0 4px #14202a44,0 3px 0 color-mix(in srgb,var(--t),black 42%),0 5px 7px #0006;position:relative;top:-1px}
+.coin:hover{filter:brightness(1.1)}
+.coin.hit{outline:2px solid #ff7774;outline-offset:2px;box-shadow:0 0 17px #ff585884}
+.hit:after{content:"−";position:absolute;right:-5px;top:-5px;background:#ff7976;color:#310d0d;border-radius:50%;font:bold 16px/16px monospace;width:16px}
+article{margin:12px 0;min-height:89px;padding:12px 14px;color:var(--red);border:1px solid #693336;background:#26171d;border-radius:12px;line-height:1.65;font-size:13px}
+article strong{display:block;font-size:15px;margin-bottom:3px}
+article div{color:#f6d7d6}
+article.good{color:var(--green);border-color:#245542;background:#0c241f}
+.good div{color:#bedccd}
+section button{font-size:14px}
+#scan{width:100%;background:var(--ice);color:#092226;border:none;font-weight:650;font-size:14px;margin-top:9px}
+#stat{margin:10px 0 6px}
+#count{font:600 15px monospace;color:var(--ice)}
+.track{background:#202f3c;border-radius:3px;overflow:hidden}
+#bar{height:4px;background:var(--ice);width:0}
+#chips{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:9px}
+#chips button{height:36px;font-size:12px}
+#chips button:first-child{grid-column:span 2}
+#chips[hidden],#note:empty{display:none}
+#note{color:var(--ice);margin-top:8px;font-size:12px}
+details{margin-top:18px;border-block:1px solid var(--line);padding:0 2px}
+summary{padding:14px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";float:right;color:var(--ice)}
+details[open] summary:after{content:"−"}
+table{width:100%;text-align:center;font:13px monospace;margin:10px 0;background:#121d27}
+td{padding:6px 0;color:var(--ice)}
+ol{padding-left:20px;color:#c1ced9;line-height:1.7;font-size:13px}
+footer{margin-top:13px;font:11px monospace}
+@media(max-width:370px){.coin{width:39px;height:39px;font-size:14px}.row{padding:8px}.pile{gap:6px;margin:0}nav button{font-size:12px}}
+@media(min-width:600px){.pile{gap:16px;margin-left:24px}.row{padding-inline:20px}article{min-height:78px}}
+</style>
+<main>
+<header>实验 043 <i></i> EFX · 03 × 08</header>
+<h1>没有公平的分法</h1>
+<p>3 个人分 8 件东西，总有一个人删掉对方任意一件还是嫉妒（EFX 反例 · arXiv:2604.18216）</p>
+<nav><button id="u">仅 Pair 估值 (u)</button><button id="v">完整反例 UVx=7 (v)</button></nav>
+<aside><span>点筹码换人　<b>a → b → c → a</b></span>自评分</aside>
+<div id="board"></div>
+<article aria-live="polite"></article>
+<section><button id="show">看幸存解</button><button id="remove" aria-expanded="false">删 1 件试试 (7物)</button></section>
+<div id="chips" hidden></div>
+<p id="note" role="status"></p>
+<button id="scan">扫遍全部 6,561 种</button>
+<div id="stat"><span id="status">穷举分配 · 统计 EFX 解</span><b id="count"></b></div>
+<div class="track"><div id="bar"></div></div>
+<details>
+<summary>为什么会这样？</summary>
+<p>每人只按自己的眼光打分。T 是自己的字母（a 对 A，b 对 B，c 对 C），U、V 是另两种字母。空盘 0 分，单件 1 分，多件取最高的一对，不累加。</p>
+<table><tr><th>Ty</th><th>UV</th><th>Tx</th><th>Uy/Vy</th><th>TU/TV</th><th>其余</th></tr><tr><td>6</td><td>5</td><td>4</td><td>3</td><td>2</td><td>1</td></tr></table>
+<p>v 的例外　只要盘中含 UVx，整盘就值 7 分。</p>
+<ol><li>EFX 要求对方拿掉任意一件后，你都不再眼红，所以只需找到一种让你仍然嫉妒的删法，就能否定它。</li><li>只看 Pair，8 件里只有 (2,2,4) 这一种形状能过关，交换角色和编号后都可写成 Ay | BCCx | AB。</li><li>开启 v，b 拿掉一个 C 还剩 BCx，在 a 眼里值 7，压过自己的 Ay 的 6 分，同样一刀击穿全部 24 个解。</li></ol>
+</details>
+<footer>Akrami et al. · 2026 <span>arXiv:2604.18216v4</span></footer>
+</main>
+<script>
+const goods='A1 A2 B1 B2 C1 C2 x y'.split(' '), people='abc', types='ABC'
+function pair(t,a,b){
+ if(a===b)return 1
+ if(a===t||b===t)return [a,b].includes('y')?6:[a,b].includes('x')?4:2
+ if(a==='x'||b==='x')return 1
+ return a==='y'||b==='y'?3:5
+}
+function value(i,b,v){
+ const t=types[i],s=b.map(g=>g[0])
+ if(v&&s.includes('x')&&[...types].every(c=>c===t||s.includes(c)))return 7
+ let best=+!!b.length
+ s.forEach((a,k)=>{for(let j=0;j<k;j++)best=Math.max(best,pair(t,a,s[j]))})
+ return best
+}
+function conflicts(p,v){
+ const bad=[]
+ p.forEach((own,i)=>{
+  const score=value(i,own,v)
+  p.forEach((pile,j)=>{
+   if(j===i)return
+   for(const g of pile){
+    const rest=pile.filter(h=>h!==g),n=value(i,rest,v)
+    if(n>score){bad.push({i,j,g,score,rest,n});break}
+   }
+  })
+ })
+ return bad
+}
+function allocation(k,drop){
+ const p=[[],[],[]]
+ for(const g of goods)if(g!==drop){p[k%3].push(g);k=Math.floor(k/3)}
+ return p
+}
+const $=s=>document.querySelector(s),press=(b,x)=>b.setAttribute('aria-pressed',x)
+const colors={A:'#71ddd5',B:'#ffc66c',C:'#baa5ff',x:'#ff8678',y:'#f3ebda'}
+const classic=()=>[['A1','y'],['B1','C1','C2','x'],['A2','B2']]
+let p=classic(),v=true,drop='',frame,solutions=[],index=-1
+const total=()=>drop?2187:6561,fmt=n=>n.toLocaleString('en-US')
+function reset(){
+ cancelAnimationFrame(frame)
+ solutions=[];index=-1
+ $('#scan').textContent='扫遍全部 '+fmt(total())+' 种'
+ $('#status').textContent='穷举分配 · 统计 EFX 解'
+ $('#count').textContent='— / '+fmt(total())
+ $('#bar').style.width='0'
+}
+function render(note=''){
+ press($('#v'),v);press($('#u'),!v)
+ $('#note').textContent=note
+ $('#note').onclick=null;const bad=conflicts(p,v).slice(0,2)
+ $('#board').innerHTML=p.map((pile,i)=>`<div class="row"><label>${people[i]}<small> / ${types[i]}</small></label><div class="pile">${pile.map(g=>`<button class="coin ${bad.some(x=>x.g===g)?'hit':''}" style="--t:${colors[g[0]]}" data-g="${g}" aria-label="${g} 转给 ${people[(i+1)%3]}">${g}</button>`).join('')}</div><output>${value(i,pile,v)}</output></div>`).join('')
+ const a=$('article')
+ a.className=bad.length?'':'good'
+ a.innerHTML=bad.length?'<strong>⊗　EFX 不成立 · 拿走一件还嫉妒</strong>'+bad.map(({i,j,g,score,rest,n})=>`<div>${people[i]} 只有 ${score} 分，${people[j]} 拿走 ${g} 后，剩下的 ${rest.join('、')} 在 ${people[i]} 眼里仍值 <b>${n} 分</b>。</div>`).join(''):'<strong>✓　EFX 成立 · 无人嫉妒</strong><div>从别人盘里拿走任意一件，剩下的都不比自己的好。</div>'
+}
+$('#board').onclick=e=>{
+ const g=e.target.dataset.g
+ if(!g)return
+ const i=p.findIndex(b=>b.includes(g))
+ p[i]=p[i].filter(h=>h!==g)
+ p[(i+1)%3].push(g)
+ p[(i+1)%3].sort((a,b)=>goods.indexOf(a)-goods.indexOf(b))
+ render()
+}
+for(const mode of ['u','v'])$('#'+mode).onclick=()=>{
+ if(v===(mode==='v'))return
+ v=!v;reset();render()
+}
+function show(){
+ if(v&&!drop){
+  p=classic();render('v 下无解，点击可切回 u 或删 1 物看解')
+  $('#note').onclick=()=>$('#u').click()
+  return
+ }
+ if(!solutions.length){
+  const seen=new Set()
+  for(let k=0;k<total();k++){
+   const q=allocation(k,drop)
+   if(conflicts(q,v).length)continue
+   const key=q.map(b=>b.map(g=>g[0]).join('')).join('|')
+   if(!seen.has(key)){seen.add(key);solutions.push(q)}
+  }
+ }
+ index=(index+1)%solutions.length
+ p=solutions[index].map(b=>b.slice())
+ render((drop&&v?'7 物必有解 · 8 物归零　':'')+'幸存形状 '+(index+1)+' / '+solutions.length)
+}
+$('#show').onclick=show
+const chips=$('#chips')
+$('#remove').onclick=()=>{
+ chips.hidden=!chips.hidden
+ $('#remove').setAttribute('aria-expanded',!chips.hidden)
+}
+for(const g of ['',...goods]){
+ const b=document.createElement('button')
+ b.textContent=g?'删 '+g:'不删 (8物)'
+ press(b,!g)
+ b.onclick=()=>{
+  drop=g;reset()
+  for(const c of chips.children)press(c,c===b)
+  if(drop)show()
+  else{p=classic();render()}
+ }
+ chips.append(b)
+}
+$('#scan').onclick=()=>{
+ cancelAnimationFrame(frame)
+ let k=0,n=0
+ const size=total()
+ function step(){
+  const end=Math.min(size,k+Math.ceil(size/36))
+  while(k<end)if(!conflicts(allocation(k++,drop),v).length)n++
+  $('#bar').style.width=k/size*100+'%'
+  $('#count').textContent=n+' / '+fmt(k)
+  $('#status').textContent=k<size?'扫描中 · 已找到 / 已检查':'扫描完成 · EFX 解 / 全部分配'
+  if(k<size)frame=requestAnimationFrame(step)
+ }
+ frame=requestAnimationFrame(step)
+}
+reset();render()
+</script>
+</html>
