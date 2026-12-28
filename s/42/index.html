@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DX7 自反馈 FM × 开普勒方程</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#040810;color:#eef8ff;font:14px -apple-system,"PingFang SC",sans-serif;--ice:#68e6ef;--gold:#ffc16b;display:grid;place-items:center;min-height:100svh}
+main{width:min(100%,760px);padding:16px min(5vw,32px)}
+header,aside,nav,footer,label{display:flex;align-items:center;justify-content:space-between}
+header{color:var(--ice);font:600 11px monospace;letter-spacing:2px;gap:12px}
+header:after{content:"";flex:1;background:#223342;height:1px}
+h1{font-size:clamp(19px,6.15vw,32px);margin:9px 0 5px;letter-spacing:.4px}
+em{color:var(--gold);font-style:normal;font-weight:400}
+p{margin:0;color:#acbfd2;line-height:1.6;font-size:13px;text-wrap:balance}
+canvas{display:block;width:100%;height:clamp(310px,calc(100svh - 380px),570px);touch-action:pan-y;cursor:ew-resize}
+aside{border-block:1px solid #213040;padding:11px 0;font-size:12px;color:#a7bcd2;font-variant-numeric:tabular-nums}
+output{font:600 19px monospace;color:var(--ice)}
+b{color:#eef8ff;font:600 13px monospace}
+strong{color:var(--ice);font-weight:500}
+label{margin-top:14px;font-size:13px}
+small{color:#8ea5bb;font-size:11px}
+input{appearance:none;width:100%;height:40px;margin:0;cursor:ew-resize;background:linear-gradient(to right,var(--ice) var(--pos),#263747 var(--pos)) center/100% 3px no-repeat}
+input::-webkit-slider-thumb{appearance:none;width:21px;height:21px;background:#c4faff;border-radius:50%;border:3px solid var(--ice);box-shadow:0 0 17px #58eaff66}
+input::-moz-range-thumb{background:var(--ice);border-radius:50%}
+nav,footer{gap:6px}
+button{cursor:pointer;flex:1;font-family:inherit;font-size:12px;color:#c3d2e1;padding:0;background:#0a121e;border:1px solid #253545;border-radius:8px;height:45px}
+nav button{height:51px;font-size:clamp(10px,3vw,12px)}
+nav span{display:block;font:600 15px monospace;margin-bottom:2px}
+button[aria-pressed=true]{color:var(--ice);border-color:#4dc6d4;background:#0b2530}
+footer{margin-top:13px}
+#sound{color:var(--gold);border-color:#845f36;background:#201910}
+#sound[aria-pressed=true]{background:var(--gold);color:#131008}
+@media(max-width:360px){aside,footer button{font-size:10px}output{font-size:16px}}
+@media(min-width:700px){button,nav button,p{font-size:14px}aside{font-size:14px}}
+</style>
+<main>
+<header>42　/　PHYSICAL ACOUSTICS</header>
+<h1>DX7 自反馈 FM <em>×</em> 开普勒方程</h1>
+<p>Yamaha DX7 的合成器自反馈，和 400 年前天体力学的开普勒方程是同一个式子。</p>
+<canvas aria-label="一周期反馈波形与前二十次谐波，左右拖动改变反馈"></canvas>
+<aside><output></output><span>高频 &gt; fₛ/4　<b></b></span><strong></strong></aside>
+<label for="beta">反馈强度 β <small>0.00　← 左右拖动 →　2.60</small></label>
+<input id="beta" type="range" min="0" max="2.6" step=".01" value=".99">
+<nav>
+<button><span>0.00</span>纯正弦</button>
+<button><span>0.99</span>开普勒极限</button>
+<button><span>1.50</span>失稳对比</button>
+<button><span>2.15</span>DX7 临界</button>
+</nav>
+<footer>
+<button id="raw">裸 1-sample 延迟</button>
+<button id="avg">DX7 两点平均</button>
+<button id="sound" aria-pressed="false">🔊 试听 220Hz</button>
+</footer>
+</main>
+<script>
+'use strict'
+const tau=2*Math.PI, fs=44100, w=tau*220/fs, N=12288
+function kepler(theta,b){
+  let lo=theta-b-1e-6, hi=theta+b+1e-6
+  for(let j=0;j<55;j++){
+    const m=(lo+hi)/2
+    if(m-b*Math.sin(m)<theta) lo=m
+    else hi=m
+  }
+  return Math.sin((lo+hi)/2)
+}
+function signal(b,avg,n=16384){
+  const y=new Float64Array(n)
+  let u=0,v=0
+  for(let i=0;i<n;i++){
+    const fb=avg?(u+v)*.5:u
+    v=u
+    y[i]=u=Math.sin(w*i+b*fb)
+  }
+  return y
+}
+// Three interleaved radix-2 transforms preserve the study's exact frequency bins.
+function spectrum(y){
+  const M=N/3, power=new Float64Array(N/2+1), imag=power.slice()
+  for(let r=0;r<3;r++){
+    const a=new Float64Array(M), z=new Float64Array(M)
+    for(let i=0,j=0;i<M;i++){
+      const t=3*i+r
+      a[j]=y[4096+t]*(.5-.5*Math.cos(tau*t/(N-1)))
+      let bit=M>>1
+      while(j&bit){j^=bit;bit>>=1}
+      j|=bit
+    }
+    for(let len=2;len<=M;len*=2){
+      for(let k=0;k<len/2;k++){
+        const c=Math.cos(tau*k/len),s=-Math.sin(tau*k/len)
+        for(let i=k;i<M;i+=len){
+          const j=i+len/2,x=c*a[j]-s*z[j],q=s*a[j]+c*z[j]
+          a[j]=a[i]-x;z[j]=z[i]-q;a[i]+=x;z[i]+=q
+        }
+      }
+    }
+    for(let k=0;k<power.length;k++){
+      const j=k%M,c=Math.cos(tau*k*r/N),s=-Math.sin(tau*k*r/N)
+      power[k]+=a[j]*c-z[j]*s
+      imag[k]+=a[j]*s+z[j]*c
+    }
+  }
+  let total=0,hf=0,peak=N/4+1
+  for(let k=0;k<power.length;k++){
+    const p=power[k]=power[k]**2+imag[k]**2
+    total+=p
+    if(k>N/4){hf+=p;if(p>power[peak])peak=k}
+  }
+  return {power,hf:100*hf/(total+1e-18),peak:peak/N}
+}
+const $=s=>document.querySelector(s), canvas=$('canvas'),g=canvas.getContext('2d'),slider=$('input')
+const ice='#68e6ef',gold='#ffc16b',muted='#91aac2'
+let avg=true,beta=.99
+function draw(y,other,{power,peak},alarm){
+  const W=canvas.clientWidth,H=canvas.clientHeight,d=devicePixelRatio
+  canvas.width=W*d;canvas.height=H*d;g.scale(d,d)
+  function text(s,x,y,color=muted,align='left',size=11){
+    g.fillStyle=color;g.font=size+'px -apple-system,"PingFang SC",sans-serif';g.textAlign=align;g.fillText(s,x,y)
+  }
+  function line(points,color,width=1,dash=[]){
+    g.beginPath();g.setLineDash(dash);g.strokeStyle=color;g.lineWidth=width
+    for(const [x,y] of points)g.lineTo(x,y)
+    g.stroke()
+  }
+  const mid=H*.296,A=H*.191,left=5,right=W-5,X=t=>left+t*(right-left)
+  text('波形  /  1 周期',0,25,'#dceaf7','left',13)
+  text(avg?'━  DX7 平均':'━  裸延迟',W-78,25,ice,'right')
+  text(beta>1?(avg?'━  裸延迟':'━  DX7 平均'):'┄  纯正弦',W,25,beta>1?gold:muted,'right')
+  for(let i=0;i<=8;i++)line([[X(i/8),mid-A],[X(i/8),mid+A]],'#162333')
+  for(let i=-2;i<=2;i++)line([[left,mid+i*A/2],[right,mid+i*A/2]],i?'#162333':'#304657')
+  const series=(n,f)=>Array.from({length:n+1},(_,i)=>[X(i/n),mid-A*f(i/n)])
+  line(series(300,t=>Math.sin(t*tau)),'#63788f88',1,[4,5])
+  function wave(samples,color,width){
+    const pts=[]
+    for(let i=0;i<=200;i++)pts.push([X(i*220/fs),mid-A*samples[4410+i]])
+    line(pts,color,width)
+  }
+  if(beta>1&&avg)wave(other,'#ffc16bbc',1.15)
+  g.shadowBlur=9;g.shadowColor='#41e6ff88'
+  wave(y,ice,1.9);g.shadowBlur=0
+  if(beta>1&&!avg)wave(other,gold,1.65)
+  if(beta<=1){
+    const t=.085,E=t*tau+beta*kepler(t*tau,beta)
+    text('连续极限   E − β sin E = θ',W/2,H*.55,gold,'center',13)
+    g.beginPath();g.arc(X(t),mid-A*Math.sin(E),3.2,0,tau);g.fillStyle=gold;g.fill()
+  }else text('y = sin(θ + β · fb)     /     '+(avg?'fb = (y₋₁ + y₋₂) / 2':'fb = y₋₁'),W/2,H*.55,muted,'center',13)
+  const top=H*.68,base=H-27,step=(W-28)/20,xx=k=>26+(k-.5)*step
+  const db=a=>base-(base-top)*Math.max(0,Math.min(1,1+a/60))
+  text('谐波  /  dB',0,H*.63,'#dceaf7','left',13)
+  const limit=beta>=.9&&beta<=1
+  if(limit){
+    text('━  k⁻⁴ᐟ³ 温润衰减',W-95,H*.63,gold,'right')
+    text('┄  k⁻¹ 理想锯齿',W,H*.63,muted,'right')
+  }else text(alarm?'高频峰  '+peak.toFixed(4)+' fₛ':'220 Hz   ·   44.1 kHz',W,H*.63,alarm?gold:muted,'right',12)
+  for(let a=0;a>=-60;a-=20){
+    text(String(a),19,db(a)+3,muted,'right',10)
+    line([[26,db(a)],[W,db(a)]],'#1d2c3d')
+  }
+  const fill=g.createLinearGradient(0,top,0,base)
+  fill.addColorStop(0,ice);fill.addColorStop(1,'#175467')
+  for(let k=1;k<=20;k++){
+    const j=Math.round(k*220*N/fs)
+    let p=0
+    for(let i=j-3;i<=j+3;i++)p+=power[i]
+    const h=db(10*Math.log10(p*16/(1.5*N*N)))
+    g.fillStyle=fill;g.fillRect(xx(k)-step*.3,h,step*.6,base-h)
+    if(k===1||k%5===0)text(k,xx(k),base+16,muted,'center')
+  }
+  if(limit)for(const m of [1,4/3])
+    line(Array.from({length:20},(_,i)=>[xx(i+1),db(-1-20*m*Math.log10(i+1))]),m===1?muted:gold,1.4,m===1?[4,3]:[])
+}
+let ctx,voice,playing=false
+function audio(){
+  if(!ctx)return
+  const now=ctx.currentTime
+  if(voice){
+    voice.gain.gain.setTargetAtTime(0,now,.008)
+    voice.src.stop(now+.07);voice=null
+  }
+  if(!playing)return
+  // Integer number of carrier cycles with a 4410-sample overlap.
+  const n=fs,over=4410,y=signal(beta,avg,n+2*over)
+  const buf=ctx.createBuffer(1,n,fs),data=buf.getChannelData(0)
+  for(let i=0;i<n;i++){
+    const mix=Math.min(1,i/over)
+    data[i]=Math.tanh(1.3*(mix*y[i+over]+(i<over?(1-mix)*y[i+n+over]:0)))
+  }
+  const src=ctx.createBufferSource(),gain=ctx.createGain()
+  src.buffer=buf;src.loop=true;src.connect(gain).connect(ctx.destination)
+  gain.gain.value=0;gain.gain.setTargetAtTime(.14,now,.008)
+  src.start();voice={src,gain}
+}
+function pressed(el,on){el.setAttribute('aria-pressed',on)}
+$('#sound').onclick=()=>{
+  ctx??=new AudioContext()
+  ctx.resume();playing=!playing
+  pressed($('#sound'),playing)
+  $('#sound').textContent=playing?'静音':'🔊 试听 220Hz'
+  audio()
+}
+const anchors=document.querySelectorAll('nav button')
+function update(){
+  beta=+slider.value
+  const y=signal(beta,avg),spec=spectrum(y)
+  const alarm=spec.hf>1&&Math.abs(spec.peak-(avg?1/3:.5))<.04
+  $('output').textContent='β '+beta.toFixed(2)
+  $('b').textContent=(spec.hf>0&&spec.hf<.001?'<0.001':spec.hf.toFixed(3))+'%'
+  $('strong').textContent=alarm?(avg?(beta<=2.15?'fs/3 临界':'fs/3 啸叫'):'fs/2 啸叫'):'稳定'
+  $('strong').style.color=alarm?gold:ice
+  slider.style.setProperty('--pos',100*beta/2.6+'%')
+  pressed($('#avg'),avg);pressed($('#raw'),!avg)
+  anchors.forEach(el=>pressed(el,+el.firstChild.textContent===beta))
+  draw(y,beta>1?signal(beta,!avg):null,spec,alarm)
+  if(playing)audio()
+}
+anchors.forEach(el=>el.onclick=()=>{slider.value=el.firstChild.textContent;update()})
+$('#avg').onclick=()=>{avg=true;update()}
+$('#raw').onclick=()=>{avg=false;update()}
+slider.oninput=update
+function drag(e){
+  const box=canvas.getBoundingClientRect()
+  slider.value=2.6*(e.clientX-box.left)/box.width
+  update()
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag(e)}
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))drag(e)}
+window.onresize=update
+update()
+</script>
+</html>
