@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>热流抹平一切，为什么第 5 阶导数突然“反号”？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#5ce1e6;--gold:#f4b860;--red:#ff6b6b;--line:#243040;--dim:#a1afc0;--mono:ui-monospace,Menlo,monospace}
+body{background:#080a0e;color:#eef5fc;font:14px/1.5 -apple-system,"PingFang SC",sans-serif;margin:0}
+main{max-width:1110px;margin:auto;padding:24px min(4vw,25px)}
+header,h2,label,aside,footer{display:flex;align-items:center;gap:10px}
+header,a,b,output,.sign{color:var(--ice)}
+header{font:500 11px var(--mono);letter-spacing:1.6px}
+i{flex:1;height:1px;background:linear-gradient(90deg,#306164,#18202b)}
+h1{font-size:34px;line-height:1.28;margin:10px 0 5px;letter-spacing:1px}
+span{display:inline-block}
+p,aside,footer,small{color:var(--dim);margin:0}
+strong,#weight,em{color:var(--gold);font-style:normal}
+article,nav,#signs,section{display:grid;gap:12px}
+article{grid-template-columns:1fr 1fr;margin:18px 0 12px}
+figure,section,.sign{margin:0;min-width:0;border:1px solid var(--line);background:#0c1119;border-radius:16px;overflow:hidden}
+h2{margin:0;padding:13px 16px;font-size:16px}
+b,small,output,aside,.sign{font:500 13px var(--mono)}
+small,output,aside span{margin-left:auto}
+canvas{display:block;width:100%;height:221px;background:#000}
+aside{height:42px;padding:0 16px}
+.bad,#signs .bad{color:var(--red)}
+section{grid-template-columns:1fr 1fr 90px;align-items:center;padding:14px 18px;column-gap:24px}
+nav{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}
+button{font:500 14px -apple-system,"PingFang SC",sans-serif;color:#d6e1ee;background:#111a26;border:1px solid #263449;border-radius:10px;min-height:42px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--dim)}
+button[aria-pressed=true],#play{background:#103033;color:var(--ice);border-color:#286368}
+button small{color:inherit;font-size:12px}
+input{width:100%;margin:0;height:30px;cursor:pointer;accent-color:var(--ice);display:block}
+#w{accent-color:var(--gold)}
+#signs{grid-template-columns:repeat(5,1fr);margin:12px 0 20px}
+.sign{text-align:center;padding:10px 0;border-radius:12px;background:#0c191e;border-color:#18383d}
+.sign.bad{background:#261418;border-color:#763337}
+.sign span{display:block;font-size:18px;margin:5px 0}
+.sign b{color:inherit;font-size:12px}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{font-size:16px;font-weight:600;cursor:pointer}
+details p{margin-top:7px}
+footer{font-size:12px;margin-top:12px}
+a{text-underline-offset:3px}
+@media(max-width:899px){
+main{padding:14px 4vw;max-width:570px}
+header{font-size:10px}
+h1{font-size:clamp(19px,5.65vw,28px);margin:7px 0;letter-spacing:0}
+p{font-size:12px}
+article{grid-template-columns:1fr;margin:12px 0 9px;gap:9px}
+h2{font-size:14px;padding:8px 11px;gap:7px}
+small,b,aside{font-size:11px}
+aside{padding:0 11px;height:30px;gap:4px}
+canvas{height:clamp(125px,15svh,165px)}
+#curve{height:clamp(161px,20svh,210px)}
+section{grid-template-columns:1fr 67px;padding:9px 11px;gap:4px 12px;font-size:12px}
+section div:first-child{grid-column:1/-1}
+button{font-size:12px;padding:3px 0}
+nav,#signs{gap:5px}
+button small{display:block;font-size:10px;margin-top:2px}
+#signs{margin:9px 0 15px}
+.sign{font-size:12px;padding:6px 0}
+.sign span{font-size:clamp(9px,2.7vw,14px)}
+.sign b{font-size:10px}
+details p{line-height:1.8;font-size:13px}
+}
+</style>
+<main>
+<header>SIM 52 · 熵流反例<i></i>GCM / 05</header>
+<h1>热流抹平一切，<span>为什么第 5 阶导数突然“反号”？</span></h1>
+<p>17 个离散点，正中央一颗 <strong>0.002</strong> 的微针，击穿了 McKean、GCM 和熵功率三大猜想。最早的一项悬了 60 年。</p>
+<article>
+<figure>
+<h2><b>A</b> 热流中的密度<small id="params"></small></h2>
+<canvas id="density" aria-label="冰青色总密度与暖金色中央分量"></canvas>
+<aside><b>━ 总密度</b><em>┄ 微针 ×30</em><span id="share"></span></aside>
+</figure>
+<figure>
+<h2><b>B</b> 五阶导数<output id="value"></output></h2>
+<canvas id="curve" aria-label="五阶导数随时间的变化，零线上方违反 GCM"></canvas>
+<aside>纵轴 · asinh(y/0.15)<span id="status" aria-live="polite"></span></aside>
+</figure>
+</article>
+<section>
+<div><label for="w">中央微针权重 w₀<output id="weight"></output></label><input id="w" type="range" min="0" max=".01" step=".0002" value=".002"></div>
+<div><label for="t">热流时间 t<output id="time"></output></label><input id="t" type="range" min=".24" max=".50" step=".002" value=".334"></div>
+<button id="play">▶ 播放</button>
+<nav>
+<button data-w=".002">默认反例 <small>w₀=0.002 · t=⅓</small></button>
+<button data-w="0">拔掉微针 <small>w₀=0</small></button>
+<button data-w=".004">微针加倍 <small>w₀=0.004</small></button>
+</nav>
+</section>
+<div id="signs" aria-label="一至五阶导数符号检查"></div>
+<details open>
+<summary>两座山还在变平，哪里反号了？</summary>
+<p>这里用负微分熵 Hμ(t) = ∫ gₜ log gₜ dx，记录热流把分布摊开的过程。GCM 猜想说，H 的各阶导数应该按负、正、负、正……交替，即 (−1)ᵐ H⁽ᵐ⁾ ≥ 0。</p>
+<p>在一维，前四阶的符号已有证明。第五阶对谷底的细微变化特别敏感。两边的尾巴逐渐盖过中央微针时，几项贡献几乎抵消，只在很短的时间里留下一个正值。试着拔掉微针或把它加倍，看看 t = ⅓ 时的变化。</p>
+<p>两侧各 8 个点，加上中央一点。调节 w₀ 后，所有权重一起归一化。金色虚线放大 30 倍，谷底占比按真实密度计算。</p>
+</details>
+<footer>来源 <a href="https://arxiv.org/abs/2605.11656">Gu &amp; Sellke (2026), arXiv:2605.11656 ↗</a></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), ice='#5ce1e6',gold='#f4b860',red='#ff6b6b',dim='#a1afc0';
+const atoms=[[0,1]];
+[.034,.093,.134,.123,.075,.031,.008,.001].forEach((c,j)=>atoms.push([1.8+j,c],[-1.8-j,c]));
+const N=360,h=18/N,cache=new Map();
+// Cache the two side lobes and unit central atom separately in a common log scale.
+function basis(t){
+ if(cache.has(t))return cache.get(t);
+ const data=new Float64Array((N+1)*13),logs=new Float64Array(17),z=new Float64Array(17);
+ const root=Math.sqrt(4*t),norm=-Math.log(root*Math.sqrt(Math.PI));
+ for(let i=0;i<=N;i++){
+  const o=i*13;
+  let peak=-Infinity;
+  for(let j=0;j<17;j++){
+   z[j]=(i*h-atoms[j][0])/root;
+   logs[j]=Math.log(atoms[j][1])+norm-z[j]*z[j];
+   peak=Math.max(peak,logs[j]);
+  }
+  data[o+12]=peak;
+  for(let j=0;j<17;j++){
+   const k=o+(j?0:6),u=2*z[j];
+   let a=1,b=u,f=Math.exp(logs[j]-peak);
+   data[k]+=f;
+   for(let n=1;n<10;n++){
+    const next=u*b-2*n*a;
+    a=b;b=next;
+    if(n%2){f/=4*t;data[k+(n+1)/2]+=f*b}
+   }
+  }
+ }
+ cache.set(t,data);
+ return data;
+}
+const bin=[[1],[1,1],[1,2,1],[1,3,3,1],[1,4,6,4,1],[1,5,10,10,5,1]];
+function derivatives(t,w,all=true){
+ const d=basis(t),K=[1,0,0,0,0,0],L=K.slice(),acc=new Float64Array(6);
+ for(let i=0;i<=N;i++){
+  const o=13*i,s=d[o]+w*d[o+6];
+  L[0]=d[o+12]+Math.log(s/(.998+w));
+  const factor=Math.exp(L[0])*(i===0||i===N?1:i%2?4:2)*2*h/3;
+  for(let n=1;n<=5;n++){
+   L[n]=K[n]=(d[o+n]+w*d[o+n+6])/s;
+   for(let r=1;r<n;r++)L[n]-=bin[n-1][r-1]*L[r]*K[n-r];
+   if(all||n===5){
+    let sum=0;
+    for(let r=0;r<=n;r++)sum+=bin[n][r]*K[r]*L[n-r];
+    acc[n]+=factor*sum;
+   }
+  }
+ }
+ return acc;
+}
+const third=1/3,times=Array.from({length:131},(_,i)=>(240+2*i)/1000);
+times.splice(47,0,third);
+let t=third,w=.002,previous,series,timer=null,paused=false;
+const signed=(v,n)=>(v>=0?'+':'−')+Math.abs(v).toFixed(n);
+function plot(id){
+ const canvas=$(id),W=canvas.clientWidth,H=canvas.clientHeight,r=devicePixelRatio;
+ canvas.width=W*r;canvas.height=H*r;
+ const c=canvas.getContext('2d');
+ c.scale(r,r);c.font='11px Menlo,monospace';
+ function label(str,x,y,color=dim,align='center'){
+  c.fillStyle=color;c.textAlign=align;c.fillText(str,x,y)
+ }
+ function line(x,y,X,Y,color,width=1){
+  c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()
+ }
+ return {W,H,c,label,line}
+}
+function density(){
+ const {W,H,c,label,line}=plot('density'),base=H-23,X=x=>W/2+x*(W-28)/22,Y=y=>base-y*(base-8)/Math.max(.145,30*w/((.998+w)*Math.sqrt(4*Math.PI*t)));
+ const d=basis(t),s=d[0]+w*d[6];
+ $('share').textContent='x=0 占比 '+(100*w*d[6]/s).toFixed(2)+'%';
+ for(const x of [-10,-5,0,5,10]){
+  line(X(x),8,X(x),base,'#17242b');label(x,X(x),H-6)
+ }
+ label('x',W-10,H-6);
+ line(10,base,W-10,base,'#32414c');
+ for(const [a,m] of atoms){
+  if(a||w)line(X(a),base,X(a),base-Math.max(3,(a?m:w)*230),a?'#215257':gold,3)
+ }
+ for(const central of [false,true]){
+  c.beginPath();
+  for(let i=-220;i<=220;i++){
+   const o=Math.abs(i)*13;
+   const y=Math.exp(d[o+12])*(central?30*w*d[o+6]:d[o]+w*d[o+6])/(.998+w);
+   c.lineTo(X(i*h),Y(y))
+  }
+  c.strokeStyle=central?gold:ice;c.lineWidth=2;c.setLineDash(central?[4,3]:[]);c.stroke();
+  c.lineTo(X(11),base);c.lineTo(X(-11),base);c.closePath();
+  const grad=c.createLinearGradient(0,central?base-38:0,0,base);
+  grad.addColorStop(0,central?'#f4b86077':'#5ce1e652');grad.addColorStop(1,central?'#f4b86019':'#5ce1e60a');
+  c.fillStyle=grad;c.fill()
+ }
+}
+function curve(v){
+ const {W,H,c,label,line}=plot('curve'),left=43,right=W-31,base=H-23;
+ const X=q=>left+(right-left)*(q-.24)/.26;
+ const top=Math.max(3,Math.asinh(Math.max(...series)/.15)+.5);
+ const Y=y=>8+(base-8)*(top-Math.asinh(y/.15))/(top+9.3);
+ c.fillStyle='#ff6b6b20';c.fillRect(left,0,right-left,Y(0));
+ label('破防区 · GCM 失效',right-4,15,red,'right');
+ for(const y of [.5,0,-5,-50,-500]){
+  line(left,Y(y),right,Y(y),y?'#23303a':'#d3dbe4',y?1:1.4);
+  label(y===.5?'+0.5':y,left-7,Y(y)+4,y?dim:'#fff','right')
+ }
+ for(const q of [.24,.30,.36,.42,.50])label(q.toFixed(2),X(q),H-6);
+ label('t',W-9,H-6);
+ c.save();c.beginPath();c.rect(left,0,right-left,base);c.clip();
+ for(const positive of [false,true]){
+  c.save();c.beginPath();c.rect(left,positive?0:Y(0),right-left,positive?Y(0):base-Y(0));c.clip();
+  c.beginPath();times.forEach((q,i)=>c.lineTo(X(q),Y(series[i])));
+  c.strokeStyle=positive?red:ice;c.lineWidth=2.3;c.stroke();c.restore()
+ }
+ c.restore();
+ const color=v>0?red:ice;
+ c.setLineDash([3,4]);line(X(t),3,X(t),base,color);c.setLineDash([]);
+ c.shadowBlur=13;c.shadowColor=color;c.fillStyle=color;c.beginPath();c.arc(X(t),Y(v),5,0,Math.PI*2);c.fill();
+ c.strokeStyle='#fff';c.lineWidth=1.2;c.stroke()
+}
+const pills=Array.from('¹²³⁴⁵',n=>{
+ const p=document.createElement('div');p.innerHTML='H'+n+'<span></span><b></b>';$('signs').append(p);return p
+});
+function render(){
+ if(w!==previous){series=times.map(q=>derivatives(q,w,false)[5]);previous=w}
+ const values=derivatives(t,w),v=values[5];
+ $('weight').textContent=w.toFixed(4);$('time').textContent=(t===third?'⅓ ≈ ':'')+t.toFixed(3);
+ $('params').textContent='t='+t.toFixed(3)+' · w₀='+w.toFixed(4);
+ $('value').textContent='H⁵ = '+signed(v,5);
+ $('status').textContent=v>0?'破防！H⁵ > 0':'符合预期 · H⁵ ≤ 0';
+ for(const id of ['value','status'])$(id).className=v>0?'bad':'';
+ pills.forEach((p,i)=>{
+  const y=values[i+1],bad=(i%2?y:-y)<0;
+  p.className='sign'+(bad?' bad':'');
+  p.children[0].textContent=signed(y,Math.abs(y)>=100?2:Math.abs(y)>=10?3:4);
+  p.children[1].textContent=bad?'反号!':'OK'
+ });
+ document.querySelectorAll('nav button').forEach(btn=>btn.setAttribute('aria-pressed',+btn.dataset.w===w&&t===third));
+ $('t').value=t;$('t').setAttribute('aria-valuetext',$('time').textContent);
+ density();curve(v)
+}
+function stop(){
+ clearInterval(timer);timer=null;paused=false;$('play').textContent='▶ 播放'
+}
+$('play').onclick=()=>{
+ if(timer){stop();paused=true;return}
+ let i=paused?times.indexOf(t):0;
+ t=times[i];render();$('play').textContent='Ⅱ 暂停';
+ timer=setInterval(()=>{
+  t=times[++i];render();
+  if(i===times.length-1)stop()
+ },65)
+};
+let frame;
+$('w').oninput=()=>{w=+$('w').value;cancelAnimationFrame(frame);frame=requestAnimationFrame(render)};
+$('t').oninput=()=>{stop();t=+$('t').value;render()};
+for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>{
+ stop();w=+btn.dataset.w;$('w').value=w;t=third;render()
+};
+window.addEventListener('resize',render);
+render()
+</script>
+</html>
