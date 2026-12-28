@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>真空的挤压 · 卡西米尔效应</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#11212a,transparent 62%),#070c12;color:#eff6fa;font:14px -apple-system,"PingFang SC",sans-serif;--ice:#82e6dd;--gold:#ffcf78;--line:#253642;--dim:#a4b6c4}
+main{max-width:644px;margin:auto;padding:clamp(16px,2.6vh,28px) 4.4vw 32px}
+header,aside,nav,label,summary,h1{display:flex;align-items:center;justify-content:space-between}
+header{font:bold 11px monospace;letter-spacing:2px;color:var(--ice);gap:14px}
+header:after{content:'';height:1px;background:#325159;flex:1}
+h1{font-size:clamp(30px,8vw,38px);margin:9px 0 3px;justify-content:start;gap:14px;letter-spacing:1px}
+h1 span{font-size:14px;color:var(--gold);font-weight:500;border-left:1px solid #635039;padding-left:14px}
+p{color:#b4c4d0;line-height:1.65;font-size:13px;margin:0}
+figure,section,details{margin:14px 0 0;border:1px solid var(--line);border-radius:16px;background:#0d161f;overflow:hidden}
+figure{background:#05090d}
+aside{color:var(--dim);font-size:12px;padding:9px 12px 0;gap:8px}
+i{width:54px;height:4px;border-radius:3px;background:linear-gradient(90deg,var(--ice),#185059,#774924,var(--gold))}
+button,summary{cursor:pointer;touch-action:manipulation}
+button{font-weight:500;font-family:inherit;color:#dce8f0;background:#101c27;border:1px solid #30414f;border-radius:10px;height:42px;padding:0;font-size:12px}
+aside button{margin-left:auto;width:70px;height:34px;border-radius:18px;background:#0d161e}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+button:active{transform:scale(.96)}
+canvas{display:block;width:100%;height:clamp(240px,32vh,300px);touch-action:none;cursor:ew-resize}
+article{padding:11px 14px 6px;border-top:1px solid var(--line);background:#0c161e}
+label{font-weight:600}
+small{font:12px sans-serif;color:var(--dim)}
+input{width:100%;margin:0;height:36px;appearance:none;background:transparent;cursor:pointer;--p:50%}
+input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--ice) var(--p),#2a404c var(--p))}
+input::-webkit-slider-thumb{appearance:none;border-radius:50%;width:21px;height:21px;margin-top:-8px;background:var(--ice);border:3px solid #e3fffc;box-shadow:0 0 0 5px #82e6dd19}
+input::-moz-range-track{height:5px;background:#35525a}
+input::-moz-range-thumb{background:var(--ice);border-radius:50%;width:19px;height:19px}
+nav{gap:6px;margin-top:10px}
+nav button{flex:1}
+nav button:last-child{flex:1.52;color:var(--gold)}
+nav [aria-pressed=true]{color:var(--ice);background:#123236;border-color:#45948e}
+nav button:last-child[aria-pressed=true]{background:#352618;border-color:#c99045}
+section{display:grid;grid-template-columns:1fr 1.1fr;gap:1px;background:var(--line);margin-top:12px}
+section div{padding:12px 13px;background:linear-gradient(120deg,#12202b,#0d161f);color:var(--dim);font-size:12px}
+b{display:block;font:600 clamp(18px,5.2vw,23px) monospace;margin-top:5px;color:#eef6fc;letter-spacing:-.6px}
+#gap,#modes,strong{color:var(--ice)}
+#pressure,#atm{color:var(--gold)}
+#atm{display:block;margin-top:3px;font-size:11px}
+details{padding:0 15px;margin-top:12px}
+summary{height:48px;font-size:13px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'＋';color:var(--ice);font-size:20px}
+[open] summary:after{content:'−'}
+h3{font-size:15px;color:var(--gold)}
+code,pre{display:block;background:#070e14;padding:12px;font:13px/1.8 monospace;color:var(--ice);margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+details p{margin-bottom:15px}
+@media(min-width:600px){main{padding:15px 24px}canvas{height:241px}button{font-size:14px}}
+</style>
+<main>
+<header>EXPERIMENTS / S44</header>
+<h1>真空的挤压 <span>卡西米尔效应</span></h1>
+<p>拖近两块金属板，看“空无一物”如何挤掉长波</p>
+<figure>
+<aside>低能谷<i></i>高能峰<button id="pause" aria-pressed="false">Ⅱ　暂停</button></aside>
+<canvas aria-label="真空场示意，左右拖动金属板或用下方滑块调整间距"></canvas>
+<article>
+<label for="range">间距 d <small>拖动金属板或滑块 · 对数刻度</small></label>
+<input id="range" type="range" min="0" max="2000" value="1000" aria-label="板间距">
+</article>
+</figure>
+<nav aria-label="间距预设"><button>1000 nm</button><button>100 nm</button><button>20 nm</button><button>10 nm (&gt;1 atm)</button></nav>
+<section aria-live="polite">
+<div>板间距 d<b id="gap"></b></div>
+<div>真空吸引力 |P|<b id="pressure"></b><span id="atm"></span></div>
+<div>相对 1000 nm<b id="ratio"></b></div>
+<div>板内允许驻波数<b id="modes"></b></div>
+</section>
+<details>
+<summary>原理解析 · 从驻波到 −1/24</summary>
+<h3>真空里有小球撞板吗？</h3>
+<p>“虚粒子小球”只是对费曼图微扰展开的比喻。真空是量子场的基态，仍有涨落。金属板改变了电磁场的边界条件，板间距改变时，真空能随之变化，产生吸引力。</p>
+<p>两块板之间能容纳整数个半波长，间距越小，能留下的最长波也越短。图中只示意法向驻波 kₙ = nπ/d，最长波长为 2d。取固定示意上限 ωₘₐₓ = πc/(10 nm)，正整数模式数为 ⌊d/(10 nm)⌋。波高、颜色和箭头均为示意。读数使用零温、无限大理想金属平板的三维压强，与绘图截断无关。</p>
+<code>P = −π²ℏc/(240d⁴)
+ℏ = 1.054571817 × 10⁻³⁴ J·s
+c = 299792458 m/s</code>
+<p>负号表示相吸。间距减半，压强大小变为 16 倍。缩到十分之一，就是 10,000 倍。</p>
+<h3>1 + 2 + 3 + … 怎么会得到 −1/12？</h3>
+<p>普通求和会发散。看一维例子，给板内离散谱和自由空间连续谱加上相同的指数截断，令 x = a/d，再相减。</p>
+<code>E差(d) = πℏc/(2d) × [
+  ∑<sub>n=1</sub><sup>∞</sup> n e<sup>−nx</sup> − ∫<sub>0</sub><sup>∞</sup> u e<sup>−ux</sup> du ]
+→ −πℏc/(24d)　(a → 0⁺)</code>
+<p>求和项为 1/[4 sinh²(x/2)]，展开得 1/x² − 1/12 + O(x²)。积分恰为 1/x²，发散项精确抵消。−1/12 是有限残差，加上前面的 1/2，就得到 −1/24。</p>
+<p>下表用闭式求和。x 很小时改用展开式计算到 x⁶，避免两个大数相减时损失精度。</p>
+<strong>实时验算 · 取 d = 1</strong>
+<pre id="check"></pre>
+<p>a = 0.001 时与 −1/24 的绝对误差为 <strong id="err"></strong>。这一维算例说明相减的原理，三维还需计入横向模式与偏振。</p>
+</details>
+</main>
+<script>
+const $=s=>document.querySelector(s),cv=$('canvas'),g=cv.getContext('2d'),r=$('input'),buttons=[...document.querySelectorAll('nav button')],pause=$('#pause')
+const {sin,cos,PI,log10,round}=Math
+// Magnitude in Pa. The negative sign of the physical pressure denotes attraction.
+function pressure(d){return PI**2*1.054571817e-34*299792458/(240*(d*1e-9)**4)}
+// For small x avoid subtracting two nearly equal numbers of order x^-2.
+function diff(x){
+ if(x>=.1)return (1/(4*Math.sinh(x/2)**2)-1/x**2)/2
+ const z=x*x
+ return -1/24+z*(1/480+z*(-1/12096+z/345600))
+}
+$('#check').textContent='a        E差 d/(πℏc)\n'+[.1,.05,.01,.001].map(a=>String(a).padEnd(9)+diff(a).toFixed(10)).join('\n')+'\n极限     '+(-1/24).toFixed(10)
+$('#err').textContent=Math.abs(diff(.001)+1/24).toExponential(2)
+let d,N,q,w,h,t=0,stop=false,drag
+function set(v){
+ d=Math.max(10,Math.min(1000,round(v)))
+ q=log10(d/10)/2;N=Math.floor(d/10)
+ r.value=q*2000;r.style.setProperty('--p',q*100+'%')
+ r.setAttribute('aria-valuetext',d+' nm')
+ let p=pressure(d),s=p<1? .001:p<1000?1:1000
+ $('#gap').textContent=d+' nm'
+ $('#pressure').textContent=+(p/s).toPrecision(5)+({0.001:' mPa',1:' Pa',1000:' kPa'})[s]
+ $('#atm').textContent=p>10000?'≈ '+(p/101325).toFixed(2)+' 个标准大气压':''
+ $('#ratio').textContent=((1000/d)**4).toLocaleString('en-US',{maximumFractionDigits:d<50?0:2})+'×'
+ $('#modes').textContent=N+' 种'
+ buttons.forEach(b=>b.setAttribute('aria-pressed',parseInt(b.textContent)==d))
+ if(w)draw()
+}
+buttons.forEach(b=>b.onclick=()=>set(parseInt(b.textContent)))
+r.onkeydown=e=>{
+ const direction={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key]
+ if(direction){e.preventDefault();set(d+direction)}
+}
+r.oninput=()=>set(10**(1+r.value/1000))
+pause.onclick=()=>{stop=!stop;pause.textContent=stop?'▶　播放':'Ⅱ　暂停';pause.setAttribute('aria-pressed',stop)}
+const half=()=>w*(.043+.219*q)
+cv.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ let x=e.offsetX-w/2
+ drag=[e.clientX,q,Math.sign(x)||1];cv.setPointerCapture(e.pointerId)
+}
+cv.onpointermove=e=>{
+ if(e.isPrimary&&drag)set(10**(1+2*(drag[1]+(e.clientX-drag[0])*drag[2]/(.219*w))))
+}
+cv.onlostpointercapture=()=>drag=null
+const ice='#82e6dd',gold='#ffcf78'
+function path(points,stroke,width=1,fill){
+ g.beginPath()
+ for(let [x,y] of points)g.lineTo(x,y)
+ if(fill){g.closePath();g.fillStyle=fill;g.fill()}
+ if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
+}
+// Each row shares the same transverse eigenfunctions. Rebuild only
+// when the plate spacing or viewport changes, including during a drag.
+let basis=[],previous
+function standingWaves(a){
+ if(previous===a && basis[Math.ceil(a)]?.length===N)return
+ previous=a
+ basis=[]
+ for(let i=1-Math.ceil(a);i<a;i++){
+  const f=PI*(i+a)/(2*a),row=new Float32Array(N)
+  for(let n=1;n<=N;n++)row[n-1]=sin(n*f)
+  basis[i+Math.ceil(a)]=row
+ }
+}
+function draw(){
+ let a=half(),m=w/2
+ g.clearRect(0,0,w,h)
+ for(let j=1;j<110;j++){
+ g.fillStyle=j%3?'#81cce449':'#ffcf7880'
+ g.fillRect((j*317.17)%w,(j*j*71.37)%h,1,1)
+ }
+ g.save();g.translate(m,0)
+ standingWaves(a)
+ let count=58
+ for(let j=0;j<=count;j++){
+ let z=j/count,y=h*(.33+.43*z),k=.84+.32*z,A=h*(.12+.032*z)
+ let grad=g.createLinearGradient(0,y-A,0,y+A)
+ for(let [p,c] of [[0,'#fff1ad'],[.18,'#ffb441'],[.35,'#af5d22'],[.48,'#286269'],[.64,'#59d7cd'],[1,'#114c60']])grad.addColorStop(p,c)
+ let phase=z*8,amps=[]
+ for(let n=1;n<=N;n++)amps.push(cos(t*(1+n*.21)+n*3)*sin(phase*(1+n*.13)+n*5)/n)
+ g.beginPath()
+ for(let i=-Math.ceil(m/k);i<=m/k;i++){
+ let b=Math.abs(i),u=i/42,v=0
+ if(b<a){
+ const row=basis[i+Math.ceil(a)]
+ for(let n=0;n<N;n++)v+=amps[n]*row[n]
+ v*=.075+.56*q
+ }else{
+ v=(.54*sin(2*u+phase*1.2+t)+.34*cos(3.7*u-phase*1.55+t*1.44)+.24*sin(6*u+phase*2.4-t*2)+.14*cos(10*u-phase*3+t*2.1))*Math.min(1,(b-a)/14)
+ }
+ g.lineTo(i*k,y-v*A)
+ }
+ g.globalAlpha=.54+.46*z;g.strokeStyle=grad;g.lineWidth=1.25;g.stroke()
+ g.lineTo(m,h);g.lineTo(-m,h);g.fillStyle='#04101886';g.fill()
+ }
+ g.globalAlpha=1
+ for(let side of [-1,1]){
+ g.save();g.scale(side,1)
+ let l=a*.84,f=a*1.16
+ let glass=g.createLinearGradient(l,0,f+6,0)
+ glass.addColorStop(0,'#84fff98a');glass.addColorStop(.43,'#48a7b43a');glass.addColorStop(1,'#8efff599')
+ path([[l,54],[f,76],[f,h-21],[l,h-53]],ice,1,glass)
+ path([[f,76],[f+5,74],[f+5,h-23],[f,h-21]],'#a2fff8',1,'#215960')
+ path([[l,54],[l+5,52],[f+5,74],[f,76]],'#cefffa',1,'#85ded9')
+ path([[f,76],[f,h-21]],'#deffff',1.7)
+ for(let j=-1;j<=1;j++)path([[f+10,h-40+j*4],[f+20,h-40+j*4]],ice,1.5)
+ path([[l,49],[l,32],[l-4,32]],'#82e6dd99')
+ path([[0,36],[l,36]],ice)
+ let x=f+14,Y=h*.5,L=Math.min(m-x-8,32+38*(1-q)),B=1+6*(1-q)**2
+ g.globalAlpha=.43+.57*(1-q)
+ g.shadowColor='#ff9c30';g.shadowBlur=B*1.6
+ path([[x,Y],[x+10+B,Y-6-B],[x+10+B,Y-B/2],[x+L,Y-B/2],[x+L,Y+B/2],[x+10+B,Y+B/2],[x+10+B,Y+6+B]],gold,1,'#ffba52')
+ g.restore()
+ }
+ g.fillStyle=ice;g.font='bold 14px monospace';g.textAlign='center'
+ g.fillText('d = '+d+' nm',0,23)
+ g.restore()
+}
+new ResizeObserver(()=>{
+ w=cv.clientWidth;h=cv.clientHeight
+ let k=Math.min(devicePixelRatio,2)
+ cv.width=w*k;cv.height=h*k;g.setTransform(k,0,0,k,0,0);draw()
+}).observe(cv)
+set(100)
+let last=0
+function loop(now){
+ if(now-last>30){if(!stop){t+=Math.min(60,now-last)/1000;if(w)draw()}last=now}
+ requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)
+</script>
+</html>
