@@ -150,4 +150,10 @@
   <url><loc>https://wuzhu2026.github.io/s/48/</loc><lastmod>2026-12-28</lastmod></url>
   <url><loc>https://wuzhu2026.github.io/s/49/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://wuzhu2026.github.io/s/50/</loc><lastmod>2026-12-29</lastmod></url>
+  <url>
+    <loc>https://wuzhu2026.github.io/s/51/</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么这颗小行星转这么快，却没有把自己甩散？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#5ce1e6;--gold:#f5b961;--dim:#a1afc0;--line:#243040;--red:#ff856e}
+body{margin:0;background:#080a0e;color:#eef5fc;font:14px/1.5 -apple-system,"PingFang SC",sans-serif}
+main{max-width:1110px;margin:auto;padding:24px min(4vw,25px)}
+header,h2,label,footer,.ends,.caption{display:flex;align-items:center;justify-content:space-between}
+header,output,b,small,.ends,.caption{font:500 12px ui-monospace,Menlo,monospace}
+header,a,b{color:var(--ice)}
+header{letter-spacing:1.6px;font-size:11px;gap:10px}
+header i{flex:1;height:1px;background:linear-gradient(90deg,#306164,#18202b)}
+h1{font-size:34px;letter-spacing:1px;line-height:1.28;margin:10px 0 5px}
+h1 span{display:inline-block}
+p,small,footer,.metrics,.ends{color:var(--dim);margin:0}
+article{display:grid;grid-template-columns:1.18fr 1fr;gap:16px;margin:18px 0 14px}
+section{border:1px solid var(--line);background:#0c1119;border-radius:18px;padding:20px;min-width:0}
+h2{font-size:16px;margin:0 0 9px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:18px}
+button{cursor:pointer;touch-action:manipulation;background:#111a26;border:1px solid #263449;color:#d6e1ee;border-radius:9px;min-height:40px;font-weight:500;font-size:14px;font-family:inherit;padding:0}
+button:hover{border-color:var(--dim)}
+button:active{transform:scale(.98)}
+[aria-pressed=true]{color:var(--ice);background:#103033;border-color:#307579}
+#plot{padding:0;overflow:hidden;display:flex;flex-direction:column}
+figure{margin:0;position:relative;background:#000;flex:1;min-height:325px}
+canvas{width:100%;height:100%;position:absolute}
+.caption{position:absolute;inset:12px 12px auto;color:var(--tone);letter-spacing:.6px;pointer-events:none}
+.caption span{background:rgba(8,10,14,.78);padding:2px 7px;border-radius:6px}
+.caption:last-child{inset:auto 12px 12px;color:var(--dim)}
+#proof{text-align:center;font-size:14px;color:var(--tone);padding:10px 2px;background:#080a0e;border-block:1px solid var(--line)}
+#proof:before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 8px 2px 0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:14px 0;font-size:13px}
+.metrics div+div{border-left:1px solid var(--line)}
+output{display:block;font-size:23px;margin-top:4px;color:var(--gold)}
+output span{font-size:13px;color:var(--dim)}
+.scale{margin:0 20px 16px;border-top:1px solid var(--line);padding-top:12px}
+.scale .ends{position:relative}
+.scale .ends span:nth-child(2),.scale .ends span:nth-child(3),.scale .ends span:nth-child(4){position:absolute;transform:translateX(-50%);left:27.03%}
+.scale .ends span:nth-child(3){left:54.07%}
+.scale .ends span:nth-child(4){left:81.1%}
+.track{height:5px;background:#263445;position:relative;border-radius:5px;margin:10px 0}
+.track i,.track em{position:absolute;height:100%;background:#99adbf;left:62.21%;width:10.76%}
+.track em{background:var(--gold);left:76.91%;width:14.95%}
+#need{position:absolute;background:var(--tone);width:2px;height:15px;top:-5px}
+#need:before{content:"";position:absolute;border:4px solid transparent;border-top-color:var(--tone);left:-3px;top:-1px}
+.key{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+.key span:before{content:"";display:inline-block;width:9px;height:3px;background:#99adbf;vertical-align:middle;margin-right:4px}
+.key span:last-child:before{background:var(--gold)}
+.key span:first-child{color:var(--tone)}
+.key span:first-child:before{background:currentColor;width:2px;height:9px}
+.control{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+label{font-weight:500}
+b{font-size:15px}
+input{appearance:none;width:100%;margin:0;height:28px;background:transparent;cursor:pointer;display:block}
+input::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,var(--ice) var(--v),#2b394c var(--v))}
+input::-webkit-slider-thumb{appearance:none;background:var(--ice);border-radius:50%;width:15px;height:15px;margin-top:-5.5px;border:2px solid #0c1119;box-shadow:0 0 0 1px var(--ice)}
+input::-moz-range-track{height:4px;background:#2b394c}
+input::-moz-range-progress,input::-moz-range-thumb{background:var(--ice)}
+.rail{position:relative;margin:0 8px;pointer-events:none}
+#mark{position:absolute;bottom:5px;height:18px;border-left:2px solid var(--gold)}
+.ends{font-size:11px}
+#critical{color:var(--gold)}
+footer{flex-wrap:wrap;font-size:12px;gap:8px;margin-top:10px}
+a{text-underline-offset:3px}
+@media(max-width:899px){
+main{max-width:570px;padding:14px 4vw}
+header{font-size:clamp(8px,2.4vw,10px);letter-spacing:.55px}
+h1{font-size:clamp(20px,6.25vw,28px);margin:7px 0}
+p,footer{font-size:12px}
+article{grid-template-columns:1fr;gap:10px;margin:12px 0}
+section{padding:12px}
+figure{min-height:clamp(215px,28svh,270px)}
+.caption{inset:12px 12px auto;font-size:10px}
+.caption:last-child{inset:auto 12px 10px}
+#proof{font-size:13px;padding:7px 2px}
+.metrics{font-size:11px;padding:9px 0}
+output{font-size:clamp(14px,4.35vw,19px)}
+output span,small,.key,.ends{font-size:clamp(9px,2.65vw,11px)}
+.scale{margin:0 12px 11px;padding-top:8px}
+h2{font-size:14px;margin-bottom:6px}
+nav{gap:5px;margin-bottom:10px}button{min-height:36px;font-size:12px}
+.control{margin-top:11px;padding-top:10px}
+}
+</style>
+<main>
+<header>SIM 51 · PLANETARY PHYSICS · 2.2H SPIN BARRIER<i></i></header>
+<h1>为什么这颗小行星转这么快，<span>却没有把自己甩散？</span></h1>
+<p>碎石堆一越过 2.2 小时门槛就会沿切线解体；整块岩石只要不到半个兆帕，就能硬扛 5,045 倍自身引力。</p>
+<article>
+<section id="plot">
+<figure><canvas aria-label="小行星三维自转、赤道切线与内部应力"></canvas>
+<div class="caption"><span id="name"></span><span id="period"></span></div>
+<div class="caption"><span id="legend"></span><span id="size"></span></div></figure>
+<div id="proof" aria-live="polite"></div>
+<div class="metrics">
+<div>离心 / 引力<output id="ratio"></output></div>
+<div>所需抗拉强度<output id="stress"></output></div>
+<div>赤道线速度<output id="speed"></output></div>
+</div>
+<div class="scale">
+<div class="ends"><span>0.01</span><span>0.1</span><span>1</span><span>10</span><span>50 MPa</span></div>
+<div class="track"><i></i><em></em><strong id="need"></strong></div>
+<div class="key"><span>当前所需</span><span>混凝土 2–5 MPa</span><span>花岗岩 7–25 MPa</span></div>
+</div>
+</section>
+<section>
+<h2>内部结构<small>切换结构，观察同一转速</small></h2>
+<nav id="mode"><button>碎石堆（仅引力）</button><button>整块岩石（内聚力）</button></nav>
+<h2>实验预设</h2>
+<nav id="presets"><button>2025 MN45</button><button>2.2h 临界线</button><button>贝努型碎石</button><button>2km 巨型转子</button></nav>
+<div class="control">
+<label for="T">自转周期 T<b id="tv"></b></label>
+<input type="range" id="T" min="0" max="1" step="0.00001">
+<div class="rail"><i id="mark"></i></div>
+<div class="ends"><span>1.0 min</span><span id="critical"></span><span>10.0 h</span></div>
+</div>
+<div class="control">
+<label for="rho">密度 ρ<b id="rv"></b></label>
+<input type="range" id="rho" min="1000" max="7800" step="10">
+<div class="ends"><span>C 型 1200</span><span>典型 2200</span><span>铁质 7800</span></div>
+</div>
+<div class="control">
+<label for="D">直径 D<b id="dv"></b></label>
+<input type="range" id="D" min="200" max="4000" step="10">
+<small id="hint">半径 R 精确消掉，改变直径不会改变 T_min。</small>
+</div>
+</section>
+</article>
+<p>公式：T_min = √(3π / Gρ)（与半径无关） · 对比地球：赤道线速度 464.6 m/s，离心力仅占自身重力的 0.35%。</p>
+<footer><span>Vera Rubin Observatory (2025–2026) · 2025 MN45</span><a href="../../">← 返回无住主页</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const cases=[[710,2200,1.88*60,true],[710,2200,2.22*3600,false],[500,1200,4.3*3600,false],[2000,2200,300,true]]
+const G=6.67430e-11,tau=2*Math.PI, pos=t=>Math.log(t/60)/Math.log(600)
+let D,rho,T,monolith,broken=false,tone,spin,excess,age=0
+function update(){
+ const R=D/2, omega=2*Math.PI/T, a_cent=omega*omega*R
+ const g_surf=(4/3)*Math.PI*G*rho*R,ratio=a_cent/g_surf,v_eq=omega*R
+ const sigma_MPa=0.5*rho*Math.max(0,a_cent-g_surf)*R/1e6
+ const T_min=Math.sqrt(3*Math.PI/(G*rho))
+ const failed=monolith?sigma_MPa>25:T<T_min
+ if(failed || broken) age=0
+ broken=failed
+ excess=monolith?sigma_MPa/25-1:ratio-1
+ spin=.15+2.1*(1-pos(T))**2
+ const f=monolith?Math.min(1,Math.log1p(sigma_MPa)/Math.log(11)):0
+ tone=broken?'#ff856e':'rgb('+[92+153*f,225-40*f,230-133*f].map(Math.round)+')'
+ document.body.style.setProperty('--tone',tone)
+ $('proof').textContent=monolith?(broken?'超过 25 MPa · 岩体断裂':'结构稳定 · 内聚力抵住离心力'):(broken?'已解体 · 离心力超出自身引力':'结构稳定 · 自身引力足以维系')
+ $('legend').textContent=broken?'↗ 切线飞散':monolith?'◇ 内部张力':'→ 引力 ←'
+ $('ratio').textContent=(ratio>=100?Math.round(ratio).toLocaleString('en-US'):ratio.toFixed(Math.abs(ratio-1)<.01?3:2))+'×'
+ $('stress').innerHTML=sigma_MPa.toFixed(2)+' <span>MPa</span>'
+ $('speed').innerHTML=v_eq.toFixed(1)+' <span>m/s</span>'
+ $('need').style.left=100*Math.min(1,Math.log(Math.max(.01,sigma_MPa)/.01)/Math.log(5000))+'%'
+ $('period').textContent=$('tv').textContent=T>=3600?(T/3600).toFixed(2)+' h':(T/60).toFixed(2)+' min'
+ $('rv').textContent=rho+' kg/m³'
+ $('size').textContent='Ø '+($('dv').textContent=D+' m')
+ $('mark').style.left=100*pos(T_min)+'%'
+ $('critical').textContent='临界 T_min ≈ '+(T_min/3600).toFixed(3)+' h'
+ for(const [id,value] of Object.entries({T:pos(T),rho,D})){
+  const el=$(id);el.value=value;el.style.setProperty('--v',100*(value-el.min)/(el.max-el.min)+'%')
+ }
+ const idx=cases.findIndex(([d,r,t])=>d===D&&r===rho&&t===T)
+ $('name').textContent=idx<0?'自定义':$('presets').children[idx].textContent
+ Array.from($('presets').children,(el,i)=>el.setAttribute('aria-pressed',i===idx&&monolith===cases[i][3]))
+ Array.from($('mode').children,(el,i)=>el.setAttribute('aria-pressed',!!i===monolith))
+}
+function preset(i){[D,rho,T,monolith]=cases[i];age=0;update()}
+Array.from($('presets').children,(el,i)=>el.onclick=()=>preset(i))
+Array.from($('mode').children,(el,i)=>el.onclick=()=>{monolith=!!i;update()})
+$('T').oninput=e=>{T=60*600**Number(e.target.value);update()}
+$('rho').oninput=e=>{rho=+e.target.value;update()}
+$('D').oninput=e=>{D=+e.target.value;update();$('hint').style.color='var(--gold)';$('hint').textContent='T_min 纹丝不动，因为半径 R 精确消掉了！'}
+preset(0)
+// Fibonacci sphere: the 112 convex hull vertices give 220 triangular rock faces.
+let seed=5147
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,k)=>a.map(v=>v*k),sub=(a,b)=>add(a,mul(b,-1))
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+const unit=a=>mul(a,1/Math.hypot(...a))
+const V=Array.from({length:112},(_,i)=>{
+ const y=(i+.5)/56-1,r=Math.sqrt(1-y*y),a=i*2.399963+.14*random()
+ return [r*Math.cos(a),y,r*Math.sin(a)]
+})
+const shell=V.map(([x,y,z])=>mul([1.13*x+.09*y,.87*y,z],.91+.16*random()+.055*Math.sin(x*5+z*3)))
+const rocks=[]
+for(let i=0;i<V.length;i++)for(let j=i+1;j<V.length;j++){
+ if(dot(V[i],V[j])<.72)continue
+ for(let k=j+1;k<V.length;k++){
+  if(dot(V[i],V[k])<.72)continue
+  let n=cross(sub(V[j],V[i]),sub(V[k],V[i]))
+  if(dot(n,V[i])<0)n=mul(n,-1)
+  if(V.some(p=>dot(n,p)>dot(n,V[i])+1e-8))continue
+  const base=[shell[i],shell[j],shell[k]],c=mul(base.reduce(add),1/3)
+  const top=base.map(p=>add(c,mul(sub(p,c),.97))),peak=add(mul(c,1+.12*random()),mul(sub(top[0],c),random()*.48))
+  const facets=[]
+  for(let l=0;l<3;l++){
+   const a=top[l],b=top[(l+1)%3],m=mul(add(add(a,b),peak),.335+.011*random())
+   facets.push([a,b,m],[b,peak,m],[peak,a,m],[a,b,mul(c,.73)])
+  }
+  rocks.push({c,top,facets,albedo:.66+.4*random(),delay:.08+random()*.94+Math.abs(c[1])*.63,offset:[0,0,0]})
+ }
+}
+let W,H,S
+function resize(){
+ const d=devicePixelRatio||1
+ W=canvas.clientWidth;H=canvas.clientHeight;S=Math.min(W*.247,H*.38)
+ canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
+ ctx.setTransform(d,0,0,d,W*d/2,H*d/2)
+}
+new ResizeObserver(resize).observe(canvas);resize()
+const rotate=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.sin(a)]
+const view=([x,y,z])=>[x,.962*y+.273*z,.962*z-.273*y]
+function path(points,close=false){
+ ctx.beginPath()
+ for(const [x,y] of points)ctx.lineTo(x*S,y*S)
+ if(close)ctx.closePath()
+}
+function line(points,alpha,width=1){
+ path(points);ctx.strokeStyle=tone;ctx.globalAlpha=alpha;ctx.lineWidth=width;ctx.stroke();ctx.globalAlpha=1
+}
+function arrow(a,b){
+ line([a,b],.85,1.2)
+ const t=Math.atan2(b[1]-a[1],b[0]-a[0])
+ path([b,...[-.48,.48].map(d=>[b[0]-.088*Math.cos(t+d),b[1]-.088*Math.sin(t+d)])],true)
+ ctx.fillStyle=tone;ctx.fill()
+}
+function orbit(front){
+ const start=front?0:Math.PI
+ const point=(a,r=1.56)=>view([r*Math.cos(a),0,r*Math.sin(a)])
+ line(Array.from({length:101},(_,i)=>point(start+i*Math.PI/100)),front?.72:.42)
+ for(let i=0;i<60;i++){
+  const a=start+i*Math.PI/60
+  line([point(a),point(a,i%5?1.59:1.64)],i%5?.28:.65)
+ }
+ arrow(point(start+.5),point(start+.41))
+ if(!broken&&!monolith){
+  ctx.setLineDash([3,3])
+  for(const a of [.35,.94,2.2,2.8])arrow(point(start+a,1.85),point(start+a,1.1))
+  ctx.setLineDash([])
+ }
+}
+let angle=0,last=performance.now()
+function draw(now){
+ const dt=Math.min(.08,(now-last)/1000);last=now;age+=dt;angle+=spin*dt
+ ctx.clearRect(-W/2,-H/2,W,H)
+ ctx.save();ctx.rotate(-.245)
+ if(broken){
+  const glow=ctx.createRadialGradient(0,0,S*.65,0,0,S*1.52)
+  glow.addColorStop(0,'#ff563020');glow.addColorStop(1,'#ff563000')
+  ctx.fillStyle=glow;ctx.fillRect(-2*S,-2*S,4*S,4*S)
+ }
+ ctx.setLineDash([4,4]);line([[0,-1.23],[0,1.23]],.65);ctx.setLineDash([])
+ orbit(false)
+ // Replay after the debris has crossed the field of view.
+ if(broken && age>2.1+Math.sqrt(4/(.16+Math.min(1.7,Math.sqrt(excess)))))age=-.65
+ const pieces=[]
+ for(const rock of rocks){
+  const time=age-rock.delay
+  let a=angle
+  if(broken&&time>0){
+   // Freeze the release longitude. The derivative of rotate(c,a) is (z,0,-x).
+   a-=spin*time
+   const [x,y,z]=rotate(rock.c,a)
+   const travel=(time+time*time*.8)*(.16+Math.min(1.7,Math.sqrt(excess)))
+   rock.offset=sub(add([x,y,z],mul([z,0,-x],travel)),rotate(rock.c,angle))
+  }else rock.offset=mul(rock.offset,Math.exp(-dt*6))
+  const center=add(rotate(rock.c,angle),rock.offset)
+  const transform=p=>view(add(center,rotate(sub(p,rock.c),a)))
+  const depth=view(center)[2]
+  if(Math.abs(center[0])>W/S+1||Math.abs(view(center)[1])>H/S+1)continue
+  if(depth<-.28&&Math.hypot(...rock.offset)<.05&&!broken)continue
+  pieces.push({rock,transform,depth})
+ }
+ pieces.sort((a,b)=>a.depth-b.depth)
+ for(const {rock,transform,depth} of pieces){
+  const tris=rock.facets.map(face=>face.map(transform))
+  tris.sort((a,b)=>a[2][2]-b[2][2])
+  for(const tri of tris){
+   const [p,q,r]=tri,n=unit(cross(sub(q,p),sub(r,p)))
+   const light=Math.max(0,dot(n,[-.58,-.68,.44])*Math.sign(n[2]))
+   const v=(23+light*181)*rock.albedo*(.78+.29*depth)
+   path(tri,true)
+   ctx.fillStyle=ctx.strokeStyle='rgb('+[.86*v,v,1.09*v+6].join(',')+')'
+   ctx.fill();ctx.lineWidth=.55;ctx.stroke()
+  }
+  if(monolith&&!broken){
+   path(rock.top.map(transform),true);ctx.strokeStyle=tone
+   ctx.lineWidth=.75;ctx.globalAlpha=.25+.35*depth;ctx.stroke();ctx.globalAlpha=1
+  }
+ }
+ orbit(true)
+ ctx.restore()
+ requestAnimationFrame(draw)
+}
+requestAnimationFrame(draw)
+</script>
+</html>
