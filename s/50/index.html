@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8 件礼物分给 3 个人，为什么一定有人嫉妒？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#5ce1e6;--gold:#f5b961;--dim:#a1afc0;--line:#243040;--red:#ff856e}
+body{margin:0;background:#080a0e;color:#eef5fc;font:14px/1.5 -apple-system,"PingFang SC",sans-serif}
+main{max-width:1110px;margin:auto;padding:24px min(4vw,25px)}
+header,h2,footer,#toggle{display:flex;align-items:center;gap:10px}
+header,output,b,code,small{font:500 12px ui-monospace,Menlo,monospace}
+header,a,#found,.fair{color:var(--ice)}
+header{letter-spacing:1.6px;font-size:11px}
+header i{flex:1;height:1px;background:linear-gradient(90deg,#306164,#18202b)}
+h1{font-size:34px;letter-spacing:1px;line-height:1.28;margin:10px 0 5px}
+h1 span{display:inline-block}
+p,small,footer,.metrics{color:var(--dim);margin:0}
+article{display:grid;grid-template-columns:1.12fr 1fr;gap:16px;margin:18px 0 14px}
+section{border:1px solid var(--line);background:#0c1119;border-radius:18px;padding:18px;min-width:0}
+h2{font-size:17px;margin:0 0 10px}
+small,#found{margin-left:auto}
+#plot{padding:0;overflow:hidden;display:flex;flex-direction:column}
+figure{margin:0;position:relative;background:#000;flex:1;min-height:310px}
+canvas{width:100%;height:100%;position:absolute}
+#proof{text-align:center;font-size:14px;color:var(--red);padding:10px 4px;background:#080a0e;border-block:1px solid var(--line)}
+#proof.fair{color:var(--ice)}
+.metrics{display:grid;grid-template-columns:1.12fr 1fr 1fr;text-align:center;padding:14px 0;font-size:13px}
+.metrics div+div{border-left:1px solid var(--line)}
+output{display:block;font-size:23px;margin-top:4px;color:var(--gold)}
+output span{font-size:14px;color:var(--dim)}
+nav{display:grid;gap:7px}
+#tiles{grid-template-columns:repeat(4,1fr)}
+button{cursor:pointer;touch-action:manipulation;background:#111a26;border:1px solid #263449;color:#d6e1ee;border-radius:9px;min-height:40px;font-size:14px;font-weight:500;padding:0;font-family:inherit}
+button:hover{border-color:var(--dim)}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:default}
+#tiles button{height:56px;font:600 18px Menlo,monospace}
+b{display:block;color:var(--owner);margin-top:3px}
+b:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin:0 6px 2px 0}
+#toggle{background:none;border:none;border-block:1px solid var(--line);border-radius:0;width:100%;margin:16px 0;height:54px;font-size:15px}
+code{color:var(--gold);font-size:15px}
+#toggle i{margin-left:auto;background:#364354;border-radius:24px;width:42px;padding:3px}
+#toggle i:before{content:"";display:block;background:white;width:18px;height:18px;border-radius:50%}
+#toggle[aria-checked=true] i{background:var(--ice)}
+#toggle[aria-checked=true] i:before{transform:translateX(18px);background:#080a0e}
+#remove{grid-template-columns:1.45fr repeat(8,1fr);gap:4px}
+[aria-pressed=true],#apply:enabled{color:var(--ice);background:#103033;border-color:#286368}
+.actions{grid-template-columns:1.4fr 1.3fr .85fr;margin-top:18px}
+#best{color:var(--gold);border-color:#694e2e;background:#241d15}
+strong{color:var(--gold)}
+footer{justify-content:space-between;flex-wrap:wrap;font-size:12px;margin-top:14px}
+a{text-underline-offset:3px}
+@media(max-width:899px){
+main{max-width:570px;padding:14px 4vw}
+header{font-size:10px;letter-spacing:.8px}
+h1{font-size:clamp(21px,6.6vw,28px);margin:7px 0}
+main>p{text-wrap:balance}
+p,footer{font-size:12px}
+article{grid-template-columns:1fr;gap:10px;margin:12px 0}
+section{padding:12px}
+figure{min-height:clamp(220px,28svh,270px)}
+#proof{font-size:13px;padding:7px 2px}
+.metrics{font-size:11px;padding:9px 0}
+output{font-size:17px}output span,small,#found{font-size:11px}
+h2{font-size:15px;margin-bottom:7px}
+nav{gap:5px}button{min-height:36px;font-size:12px}
+#tiles button{height:46px;font-size:16px}
+#toggle{height:43px;margin:10px 0;font-size:14px}
+.actions{margin-top:12px}
+}
+@media(max-width:365px){button,header{font-size:10px}output{font-size:14px}}
+</style>
+<main>
+<header>SIM 50 · FAIR DIVISION · ARXIV:2604.18216V4<i></i></header>
+<h1>8 件礼物分给 3 个人，<span>为什么一定有人嫉妒？</span></h1>
+<p>齐齐 8 件精确 0 解；拿掉任意 1 件，立刻出现几十种绝对公平分法。</p>
+<article>
+<section id="plot">
+<figure><canvas aria-label="三人持有的礼物、自评分与 EFX 嫉妒方向"></canvas></figure>
+<div id="proof" aria-live="polite"></div>
+<div class="metrics">
+<div>当前可用 EFX 解<output id="count"></output></div>
+<div>当前分配状态<output id="status"></output></div>
+<div>当前 α-EFX 比例<output id="ratio"></output></div>
+</div>
+</section>
+<section>
+<h2>分配礼物<small>轻点礼物 · a → b → c → a</small></h2>
+<nav id="tiles"></nav>
+<button id="toggle" role="switch" aria-checked="true">三元组暴击 <code>UVx = 7</code><i></i></button>
+<h2>拿掉 1 件<small id="found"></small></h2>
+<nav id="remove"></nav>
+<nav class="actions"><button id="best"></button><button id="apply">一键套用公平解</button><button id="shuffle">随机洗牌</button></nav>
+</section>
+</article>
+<section>
+<h2>EFX 公平分配最小反例 · arXiv:2604.18216v4</h2>
+<p>按自己的眼光给别人打分，随便拿走对方哪一件，剩下的都不比自己的好，才算 EFX 公平。</p>
+<p>8 件都在，只看最值钱的一对，公平解有 <strong id="pairs"></strong> 种。同步互换人和对应类型、调换同类礼物后，都长这样：a 拿 Ay，b 拿 BCCx，c 拿 AB。</p>
+<p>开启暴击，从 b 手里拿走一个 C，a 仍给 <strong>BCx 打 7 分</strong>，超过自己的 6 分。每种解都过不了这一关。</p>
+</section>
+<footer><span>Akrami et al., <a href="https://arxiv.org/abs/2604.18216v4">arXiv:2604.18216v4</a> (2026-11-10)</span><a href="../../">← 返回无住实验室</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const gifts='A1 A2 B1 B2 C1 C2 x y'.split(' '), people=['a','b','c'], types='ABC'
+const initial=[0,1,2,2,1,2,2,0], colors=['#5ce1e6','#f5b961','#beacff']
+let owners=initial.slice(), removed=-1, boost=true, result, current
+
+// 位掩码表示一份礼物。按视角重命名三种类型。
+function value(i,mask,on){
+  const letters=[]
+  gifts.forEach(([type],k)=>{
+    if(!(mask>>k&1))return
+    const t=types.indexOf(type)
+    letters.push(t<0?type:'TUV'[(t-i+3)%3])
+  })
+  if(on && [...'UVx'].every(t=>letters.includes(t))) return 7
+  let score=letters.length?1:0
+  const price={Ty:6,UV:5,Tx:4,Uy:3,Vy:3,TU:2,TV:2}
+  for(let j=0;j<letters.length;j++) for(let k=0;k<j;k++)
+    score=Math.max(score,price[[letters[j],letters[k]].sort().join('')]||1)
+  return score
+}
+const tables=[false,true].map(on=>people.map((_,i)=>Array.from({length:256},(_,m)=>value(i,m,on))))
+function assess(order,on){
+  const bags=[0,0,0], v=tables[+on], edges=[]
+  order.forEach((p,g)=>{if(g!==removed) bags[p]|=1<<g})
+  const own=bags.map((m,i)=>v[i][m])
+  let n=1,d=1
+  for(let i=0;i<3;i++) for(let j=0;j<3;j++) if(i!==j){
+    let worst=own[i], drop
+    for(let g=0;g<8;g++) if(bags[j]>>g&1){
+      const left=v[i][bags[j]^(1<<g)]
+      if(left>worst){worst=left;drop=g}
+    }
+    if(drop!==undefined){
+      edges.push({i,j,drop,worst})
+      if(own[i]*d<n*worst){n=own[i];d=worst}
+    }
+  }
+  return {own,edges,n,d}
+}
+function solve(on){
+  const total=3**(removed<0?8:7), fair=[]
+  let best=initial, top=assess(best,on)
+  for(let id=0;id<total;id++){
+    let q=id
+    const order=gifts.map((_,g)=>{
+      if(g===removed)return initial[g]
+      const p=q%3;q=Math.floor(q/3);return p
+    })
+    const r=assess(order,on)
+    if(!r.edges.length)fair.push(order)
+    if(r.n*top.d>top.n*r.d){top=r;best=order}
+  }
+  return {fair,total,best,top}
+}
+function button(parent,label,fn){
+  const b=document.createElement('button')
+  b.textContent=label;b.onclick=fn;$(parent).append(b);return b
+}
+const tiles=gifts.map((g,k)=>button('tiles',g,()=>{owners[k]=(owners[k]+1)%3;render()}))
+const choices=['不删',...gifts].map((g,k)=>button('remove',g,()=>{removed=k-1;refresh()}))
+$('toggle').onclick=()=>{boost=!boost;refresh()}
+$('best').onclick=()=>{owners=result.best.slice();render()}
+$('apply').onclick=()=>{owners=result.fair[0].slice();render()}
+$('shuffle').onclick=()=>{owners=owners.map((p,k)=>k===removed?p:Math.floor(Math.random()*3));render()}
+$('pairs').textContent=solve(false).fair.length
+function refresh(){
+  result=solve(boost)
+  const {fair,total,top}=result
+  $('toggle').setAttribute('aria-checked',boost)
+  choices.forEach((b,k)=>b.setAttribute('aria-pressed',removed===k-1))
+  $('found').textContent=fair.length?'发现 '+fair.length+' 种公平解':'已穷举 · 无公平解'
+  $('count').innerHTML=fair.length+' <span>/ '+total.toLocaleString('en-US')+'</span>'
+  $('count').className=fair.length?'fair':''
+  $('apply').disabled=!fair.length
+  $('best').textContent='最接近公平 ('+(top.n===top.d?'1':top.n+'/'+top.d)+')'
+  render()
+}
+function render(){
+  tiles.forEach((b,k)=>{
+    b.disabled=k===removed
+    b.style.setProperty('--owner',b.disabled?'#a1afc0':colors[owners[k]])
+    b.innerHTML=gifts[k]+'<b>'+(b.disabled?'已移除':people[owners[k]])+'</b>'
+  })
+  current=assess(owners,boost)
+  const {own,edges,n,d}=current
+  $('proof').innerHTML=edges.map(({i,j,drop,worst})=>
+    people[i]+' 嫉妒 '+people[j]+'　删掉 '+gifts[drop]+' 后仍值 '+worst+' &gt; '+own[i]).join('<br>')||'✓ 绝对 EFX 公平 · 零嫉妒'
+  $('status').textContent=edges.length?edges.length+' 条嫉妒边':'绝对公平'
+  $('ratio').innerHTML=(n/d).toFixed(3)+(edges.length?' <span>('+n+'/'+d+')</span>':'')
+  for(const id of ['status','ratio','proof']) $(id).className=edges.length?'':'fair'
+  draw()
+}
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,r=Math.max(2,devicePixelRatio)
+  canvas.width=w*r;canvas.height=h*r;ctx.scale(r,r)
+  const {edges,own}=current, fair=!edges.length
+  const size=Math.min(1.28,w/350,h/230), bw=116*size,bh=61*size
+  const x=bw/2+w*.05,y=bh/2+h*.06
+  const points=[[w/2,y],[x,h-y],[w-x,h-y]]
+  const ice=colors[0], red='#ff856e'
+  ctx.textAlign='center';ctx.textBaseline='middle'
+  function label(text,x,y,color,px,bold=500){
+    ctx.fillStyle=color;ctx.font=bold+' '+px*size+'px Menlo,monospace'
+    ctx.fillText(text,x,y)
+  }
+  function link(i,j,color,arrow=false){
+    const [a,b]=points[i],[c,d]=points[j]
+    const len=Math.hypot(c-a,d-b), angle=Math.atan2(d-b,c-a)
+    const offset=arrow&&edges.some(e=>e.i===j&&e.j===i)?5*size:0
+    const cut=(b===d?bw/2:bh/2/Math.abs(Math.sin(angle)))+5*size
+    ctx.save();ctx.translate(a,b);ctx.rotate(angle);ctx.translate(0,offset)
+    ctx.strokeStyle=ctx.fillStyle=color;ctx.lineWidth=arrow?2.5:1.4
+    if(arrow||fair){ctx.shadowColor=color;ctx.shadowBlur=9}
+    else ctx.setLineDash([4,5])
+    ctx.beginPath();ctx.moveTo(cut,0);ctx.lineTo(len-cut-(arrow?9:0),0);ctx.stroke()
+    if(arrow){
+      ctx.translate(len-cut,0);ctx.beginPath();ctx.moveTo(0,0)
+      ctx.lineTo(-13,-6);ctx.lineTo(-10,0);ctx.lineTo(-13,6);ctx.fill()
+    }
+    ctx.restore()
+  }
+  for(let i=0;i<3;i++)link(i,(i+1)%3,fair?ice:'#344457')
+  for(const {i,j} of edges)link(i,j,red,true)
+  if(fair){
+    label('✓ 绝对公平',w/2,h*.56,ice,10.5,600)
+    label('EFX 零嫉妒',w/2,h*.635,ice,10)
+  }
+  const desc=points.map(([cx,cy],i)=>{
+    const items=gifts.filter((_,k)=>k!==removed&&owners[k]===i)
+    const color=colors[i],left=cx-bw/2
+    ctx.beginPath();ctx.roundRect(left,cy-bh/2,bw,bh,12*size)
+    ctx.fillStyle='#0c1119';ctx.fill();ctx.strokeStyle=color+'88';ctx.stroke()
+    label(people[i]+' ('+types[i]+')',cx-26*size,cy-13*size,color,14,600)
+    label('自评 '+own[i],cx+29*size,cy-13*size,'#eef5fc',12)
+    const step=Math.min(25,108/(items.length||1))*size
+    if(!items.length)label('空',cx,cy+12*size,'#a1afc0',12)
+    items.forEach((g,k)=>{
+      const tx=cx+(k-(items.length-1)/2)*step
+      ctx.fillStyle=color+'1c';ctx.beginPath()
+      ctx.roundRect(tx-step/2+1,cy+2*size,step-2,20*size,4);ctx.fill()
+      label(g,tx,cy+12*size,color,Math.min(13,step/size*.64))
+    })
+    return people[i]+' 持有 '+items.join(' ')+'，自评 '+own[i]
+  })
+  canvas.setAttribute('aria-label',desc.join('。'))
+}
+refresh()
+new ResizeObserver(draw).observe(canvas)
+</script>
+</html>
