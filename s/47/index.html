@@ -1,0 +1,1365 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>掉进更深的谷底 · 伪真空衰变与希格斯亚稳态悬崖</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#07090e;
+  --panel:#0c111b;
+  --panel2:#101725;
+  --ice:#5eead4;
+  --gold:#fbbf24;
+  --warn:#fb7185;
+  --line:#1f2c3d;
+  --text:#eff5fc;
+  --dim:#94a6ba;
+}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,"PingFang SC","SF Pro Text",sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1120px);margin:auto;padding:12px min(4vw,28px) 18px}
+header,nav,.row,.presets,.subtabs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ice);letter-spacing:1.5px}
+header i{flex:1;height:1px;background:linear-gradient(90deg,#23444d,#182433)}
+h1{font-size:min(6.6vw,34px);letter-spacing:.5px;margin:6px 0 2px;line-height:1.2}
+.sub{margin:0;color:var(--dim);font-size:13px;letter-spacing:.4px}
+
+nav{margin:10px 0 9px;padding:3px;border-radius:28px;border:1px solid var(--line);gap:3px;background:#0b1018}
+button{font:inherit;color:#a8b8ca;background:var(--panel);border:1px solid var(--line);border-radius:22px;cursor:pointer;touch-action:manipulation}
+nav button{flex:1;height:34px;background:none;border-color:transparent;font-size:13px;padding:0 6px;white-space:nowrap}
+button[aria-pressed=true],button.is-active{background:#0e2e33;color:var(--ice);border-color:#26686e;font-weight:600}
+button.gold-active[aria-pressed=true],button.gold-active.is-active{background:#2f230d;color:var(--gold);border-color:#7c5b19}
+
+figure{margin:0;position:relative;height:clamp(298px,37.5svh,395px);border:1px solid var(--line);border-radius:16px;background:radial-gradient(#5eead40d .8px,transparent 1px) center/20px 20px,radial-gradient(ellipse at 50% 25%,#111c2c,#080c13 82%);overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+#stage{touch-action:none}
+
+.presets{margin:9px 0 6px;gap:6px}
+.presets button{flex:1;height:31px;font-size:12px;padding:0 6px;white-space:nowrap}
+.eps-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:9px 0 7px}
+.eps-grid button{height:31px;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;padding:0;border-radius:10px}
+
+.slider-box{margin:4px 0 9px}
+.slider-box label{font-size:13px;color:#dce6f0}
+output{font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ice)}
+input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:28px;margin:2px 0 0;background:linear-gradient(to right,var(--track,var(--ice)) var(--u,10%),#243243 var(--u,10%)) center/100% 4px no-repeat;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;background:var(--track,var(--ice));border:3px solid #e6fffb;width:20px;height:20px;border-radius:50%;box-shadow:0 0 12px #5eead455}
+input[type=range]::-moz-range-thumb{background:var(--track,var(--ice));border:3px solid #e6fffb;width:15px;height:15px;border-radius:50%}
+.ticks{display:flex;justify-content:space-between;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#7f93a8;margin-top:-2px}
+
+.subtabs{margin:0 0 8px;gap:6px}
+.subtabs button{flex:1;height:31px;font-size:12px;border-radius:10px;padding:0 6px;white-space:nowrap}
+#playBtn{flex:0 0 82px;background:var(--ice);color:#041a1d;border-color:var(--ice);font-weight:700}
+#playBtn.playing{background:var(--gold);color:#1f1503;border-color:var(--gold)}
+
+article{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:10px 12px}
+.badge-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;flex-wrap:nowrap}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.2px;border:1px solid transparent;white-space:nowrap;flex-shrink:0}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.badge.safe{background:#0b2a2d;color:var(--ice);border-color:#1f6569}
+.badge.danger{background:#34121b;color:var(--warn);border-color:#7d263b}
+.badge.gold{background:#2d210b;color:var(--gold);border-color:#705218}
+.crit-note{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.metrics-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metrics-2{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}
+.m-cell{background:#090d15;border:1px solid #182332;border-radius:10px;padding:6px 8px;min-width:0}
+.m-label{display:block;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-val{display:block;font:700 19px/1.22 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text);margin-top:2px;white-space:nowrap}
+.m-val.ice{color:var(--ice)}
+.m-val.gold{color:var(--gold)}
+.m-val.warn{color:var(--warn)}
+.m-sub{display:block;font:10.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#8fa3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.insight{margin-top:8px;font-size:12px;color:#c7d5e4;line-height:1.5}
+.insight b{color:var(--gold);font-weight:600}
+.insight b.ice{color:var(--ice)}
+.insight b.warn{color:var(--warn)}
+
+footer{margin-top:9px;font-size:11.5px;line-height:1.55;color:#8fa2b6}
+footer code{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#c6d8ea}
+[hidden]{display:none!important}
+
+@media(min-width:860px){
+  main{padding:24px 30px 28px}
+  h1{font-size:34px;margin-top:10px}
+  .grid{display:grid;grid-template-columns:1fr 395px;gap:0 26px;margin-top:18px;grid-template-rows:auto 1fr;align-items:start}
+  figure{grid-area:1/1/3/2;height:clamp(515px,67vh,625px)}
+  nav{margin:0 0 12px}
+  .presets{margin:12px 0 10px}
+  .eps-grid{margin:12px 0 10px}
+  .slider-box{margin:8px 0 14px}
+  article{padding:14px 15px}
+  .m-val{font-size:22px}
+  .insight{font-size:12.5px;margin-top:10px}
+  footer{margin-top:12px;font-size:12px}
+}
+</style>
+<main>
+  <header>实验 047 <i></i> S_E · O(4) BOUNCE</header>
+  <h1>掉进更深的谷底</h1>
+  <p class="sub">伪真空衰变与希格斯亚稳态悬崖</p>
+
+  <div class="grid">
+    <nav role="tablist" aria-label="实验模式">
+      <button id="tabHiggs" role="tab" aria-pressed="true">希格斯亚稳态悬崖</button>
+      <button id="tabColeman" role="tab" aria-pressed="false">Coleman 双阱弹跳</button>
+    </nav>
+
+    <figure>
+      <canvas id="stage" aria-label="伪真空衰变与希格斯亚稳态交互画布"></canvas>
+    </figure>
+
+    <!-- Tab 1 Controls & Readout -->
+    <div id="panelHiggs">
+      <div class="presets">
+        <button id="btnSM" aria-pressed="true">SM 实测 (0.014)</button>
+        <button id="btnCliff" class="gold-active" aria-pressed="false">悬崖边缘 (0.050)</button>
+      </div>
+
+      <div class="slider-box">
+        <label class="row" for="lamSlider">高能四次耦合 |λ| <output id="lamOut">0.014</output></label>
+        <input type="range" id="lamSlider" min="0.008" max="0.070" step="0.001" value="0.014">
+        <div class="ticks"><span>0.008</span><span>SM 0.014</span><span>临界 0.049</span><span>0.070</span></div>
+      </div>
+
+      <article>
+        <div class="badge-row">
+          <span id="higgsBadge" class="badge safe">极度安全</span>
+          <span id="higgsCritNote" class="crit-note">S_crit = 541.8 (μ=10¹⁷ GeV)</span>
+        </div>
+        <div class="metrics-3">
+          <div class="m-cell">
+            <span class="m-label">作用量 S_E</span>
+            <strong id="mSE" class="m-val ice">1879.9</strong>
+          </div>
+          <div class="m-cell">
+            <span class="m-label">log₁₀(P)</span>
+            <strong id="mLogP" class="m-val ice">-581.2</strong>
+          </div>
+          <div class="m-cell">
+            <span class="m-label">log₁₀(τ / T_U)</span>
+            <strong id="mLogTau" class="m-val gold">+145.3</strong>
+          </div>
+        </div>
+        <div id="higgsInsight" class="insight"></div>
+      </article>
+
+      <footer>
+        标准模型高能有效势不是平底双阱，而是无界负四次方势（Fubini–Lipatov 瞬子）；在 <code>|λ|=0.014</code> 时 <code>S_E≈1880</code>，衰变概率约 <code>10⁻⁵⁸¹</code>。
+      </footer>
+    </div>
+
+    <!-- Tab 2 Controls & Readout -->
+    <div id="panelColeman" hidden>
+      <div class="eps-grid" id="epsBtns" role="group" aria-label="势阱偏置 ε"></div>
+
+      <div class="subtabs">
+        <button id="subProfile" aria-pressed="true">O(4) 弹跳 φ(ρ)</button>
+        <button id="subBubble" class="gold-active" aria-pressed="false">洛伦兹气泡膨胀</button>
+        <button id="playBtn" title="播放或暂停气泡膨胀">▶ 膨胀</button>
+      </div>
+
+      <article>
+        <div class="badge-row">
+          <span id="colemanBadge" class="badge safe">薄壁近似良好</span>
+          <span id="colemanSpeed" class="crit-note">ε = 0.08 · d = 4</span>
+        </div>
+        <div class="metrics-2">
+          <div class="m-cell">
+            <span class="m-label">数值半径 R_num</span>
+            <strong id="mRnum" class="m-val ice">17.49</strong>
+            <span id="mRerr" class="m-sub">R_n/R_t = 0.989 · 差 1.1%</span>
+          </div>
+          <div class="m-cell">
+            <span class="m-label">薄壁半径 R_thin</span>
+            <strong id="mRthin" class="m-val gold">17.69</strong>
+            <span id="mPhi0" class="m-sub">φ_t − φ₀ = 1.54e-9</span>
+          </div>
+          <div class="m-cell">
+            <span class="m-label">数值作用量 S_E</span>
+            <strong id="mCSe" class="m-val ice">24706</strong>
+            <span id="mSerr" class="m-sub">S_n/S_t = 0.959 · 高估 4.1%</span>
+          </div>
+          <div class="m-cell">
+            <span class="m-label">薄壁作用量 S_thin</span>
+            <strong id="mSthin" class="m-val gold">25764</strong>
+            <span id="mVel" class="m-sub">壁速 v/c = 0.000</span>
+          </div>
+        </div>
+        <div id="colemanInsight" class="insight"></div>
+      </article>
+
+      <footer>
+        Coleman (1977) 双阱势 <code>V(φ)=¼(φ²−1)²−ε(φ+1)</code>：用平移变量 <code>u=φ_t−φ</code> 浏览器实时打靶，并与薄壁公式及洛伦兹延拓 <code>r(t)=√(R_c²+t²)</code> 对照。
+      </footer>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+
+// =========================================================================
+// 1. Physics Core — Exact Match to verify_higgs_metastability.py &
+//    study_coleman_bounce.py
+// =========================================================================
+const PI = Math.PI;
+const LN10 = Math.LN10;
+
+// --- Higgs Fubini-Lipatov Instanton ---
+const T_UNIVERSE_SEC = 4.35e17;
+const SEC_TO_GEV_INV = 1.519e24;
+const R_U_GEV_INV = T_UNIVERSE_SEC * SEC_TO_GEV_INV; // ~6.60765e41 GeV^-1
+const MU_REF = 1e17;
+const S_CRIT = 4.0 * Math.log(MU_REF * R_U_GEV_INV); // 541.787...
+const LAM_CRIT = (8.0 * PI * PI) / (3.0 * S_CRIT);   // ~0.048578
+const LAM_MIN = 0.008;
+const LAM_MAX = 0.070;
+
+function higgsMetrics(absLam) {
+  const S_E = (8.0 * PI * PI) / (3.0 * absLam);
+  const lnP = S_CRIT - S_E;
+  const log10P = lnP / LN10;
+  const log10Tau = -log10P / 4.0;
+  return { absLam, S_E, log10P, log10Tau, crossed: log10P >= 0 };
+}
+
+// --- Coleman (1977) d=4 Double-Well O(4) Bounce via Shifted Variable u = phi_t - phi ---
+const EPS_LIST = [0.04, 0.06, 0.08, 0.12, 0.18, 0.25];
+const colemanCache = new Map();
+
+function V_dw(phi, eps) {
+  const t = phi * phi - 1.0;
+  return 0.25 * t * t - eps * (phi + 1.0);
+}
+function dV_dw(phi, eps) {
+  return phi * (phi * phi - 1.0) - eps;
+}
+function d2V_dw(phi) {
+  return 3.0 * phi * phi - 1.0;
+}
+
+function findExtrema(eps) {
+  const roots = [-1.0, 0.0, 1.0].map(g => {
+    let x = g;
+    for (let i = 0; i < 40; i++) x -= dV_dw(x, eps) / d2V_dw(x);
+    return x;
+  });
+  roots.sort((a, b) => a - b);
+  return { phi_f: roots[0], phi_b: roots[1], phi_t: roots[2] };
+}
+
+function integrateBounceU(u0, eps, d = 4, dr = 0.01, rMax = 75.0, store = false) {
+  const { phi_f, phi_t } = findExtrema(eps);
+  const u_f = phi_t - phi_f;
+  const mu2 = 3.0 * phi_t * phi_t - 1.0;
+  const force = u => u * (mu2 - 3.0 * phi_t * u + u * u);
+
+  const r0 = 1e-4;
+  const g0 = force(u0);
+  let u = u0 + (g0 / (2.0 * d)) * r0 * r0;
+  let v = (g0 / d) * r0;
+  let r = r0;
+
+  const traj = store ? [[0.0, phi_t - u0, 0.0], [r, phi_t - u, -v]] : null;
+  const nSteps = Math.floor(rMax / dr);
+  const dm1 = d - 1.0;
+
+  for (let step = 0; step < nSteps; step++) {
+    const f1 = force(u);
+    const k1u = v, k1v = f1 - (dm1 / r) * v;
+
+    const r2 = r + 0.5 * dr;
+    const u2 = u + 0.5 * dr * k1u, v2 = v + 0.5 * dr * k1v;
+    const k2u = v2, k2v = force(u2) - (dm1 / r2) * v2;
+
+    const u3 = u + 0.5 * dr * k2u, v3 = v + 0.5 * dr * k2v;
+    const k3u = v3, k3v = force(u3) - (dm1 / r2) * v3;
+
+    const r4 = r + dr;
+    const u4 = u + dr * k3u, v4 = v + dr * k3v;
+    const k4u = v4, k4v = force(u4) - (dm1 / r4) * v4;
+
+    u += (dr / 6.0) * (k1u + 2.0 * k2u + 2.0 * k3u + k4u);
+    v += (dr / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v);
+    r = r4;
+
+    if (store && (step % 2 === 0)) traj.push([r, phi_t - u, -v]);
+
+    if (u > u_f) return { status: 'overshoot', traj };
+    if (v < 0.0 && u < u_f) return { status: 'undershoot', traj };
+    if (Math.abs(u - u_f) < 1e-7 && Math.abs(v) < 1e-7) return { status: 'settled', traj };
+  }
+  return { status: u > u_f ? 'overshoot' : 'undershoot', traj };
+}
+
+function solveColeman(eps) {
+  if (colemanCache.has(eps)) return colemanCache.get(eps);
+
+  const { phi_f, phi_b, phi_t } = findExtrema(eps);
+  let logLo = -40.0;
+  let logHi = Math.log10(phi_t - phi_b - 1e-5);
+
+  for (let iter = 0; iter < 72; iter++) {
+    const mid = 0.5 * (logLo + logHi);
+    const { status } = integrateBounceU(Math.pow(10, mid), eps, 4, 0.01, 75.0, false);
+    if (status === 'overshoot') logLo = mid;
+    else if (status === 'undershoot') logHi = mid;
+    else { logLo = logHi = mid; break; }
+  }
+
+  const u0 = Math.pow(10, 0.5 * (logLo + logHi));
+  const { traj: rawTraj } = integrateBounceU(u0, eps, 4, 0.005, 75.0, true);
+  const phi0 = phi_t - u0;
+  const phiMid = 0.5 * (phi0 + phi_f);
+
+  // Trim diverging tail past closest approach to phi_f
+  const traj = [];
+  for (let i = 0; i < rawTraj.length; i++) {
+    const [r, p, v] = rawTraj[i];
+    if (i > 0 && (p < phi_f || (v > 0 && p < phi_b))) break;
+    traj.push(rawTraj[i]);
+  }
+  // Extend flat false-vacuum tail smoothly for visual clarity
+  const lastR = traj[traj.length - 1][0];
+
+  let R_num = 0;
+  for (let i = 1; i < traj.length; i++) {
+    const [r1, p1] = traj[i - 1];
+    const [r2, p2] = traj[i];
+    if ((p1 - phiMid) * (p2 - phiMid) <= 0) {
+      const frac = p2 !== p1 ? (phiMid - p1) / (p2 - p1) : 0;
+      R_num = r1 + frac * (r2 - r1);
+      break;
+    }
+  }
+
+  const v_f = V_dw(phi_f, eps);
+  let S_E = 0.0;
+  for (let i = 1; i < traj.length; i++) {
+    const [r1, p1, v1] = traj[i - 1];
+    const [r2, p2, v2] = traj[i];
+    const f1 = r1 * r1 * r1 * (0.5 * v1 * v1 + (V_dw(p1, eps) - v_f));
+    const f2 = r2 * r2 * r2 * (0.5 * v2 * v2 + (V_dw(p2, eps) - v_f));
+    S_E += 0.5 * (f1 + f2) * (r2 - r1);
+  }
+  S_E *= 2.0 * PI * PI;
+
+  const sigma = (2.0 * Math.SQRT2) / 3.0;
+  const deltaV = v_f - V_dw(phi_t, eps);
+  const R_thin = (3.0 * sigma) / deltaV;
+  const S_thin = (27.0 * PI * PI * Math.pow(sigma, 4)) / (2.0 * Math.pow(deltaV, 3));
+
+  // Downsample trajectory for smooth fast canvas rendering (~260 pts)
+  const stride = Math.max(1, Math.floor(traj.length / 260));
+  const profile = [];
+  for (let i = 0; i < traj.length; i += stride) profile.push([traj[i][0], traj[i][1]]);
+  if (profile[profile.length - 1][0] !== lastR) profile.push([lastR, traj[traj.length - 1][1]]);
+
+  const res = {
+    eps, phi_f, phi_b, phi_t, phi0, u0,
+    R_num, R_thin, R_ratio: R_num / R_thin,
+    S_E, S_thin, S_ratio: S_E / S_thin,
+    R_err_pct: (1.0 - R_num / R_thin) * 100.0,
+    S_err_pct: (1.0 - S_E / S_thin) * 100.0,
+    profile
+  };
+  colemanCache.set(eps, res);
+  return res;
+}
+
+// =========================================================================
+// 2. UI State & DOM Wiring
+// =========================================================================
+const $ = id => document.getElementById(id);
+const canvas = $('stage');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  tab: 'higgs',         // 'higgs' | 'coleman'
+  absLam: 0.014,
+  eps: 0.08,
+  colemanView: 'profile', // 'profile' | 'bubble'
+  playing: false,
+  bubbleT: 0.0,          // in units of R_c, from 0 to 8.0
+  lastTs: 0,
+  cliffRect: null,       // hit box for dragging directly on cliff chart
+};
+
+// Build ε buttons
+EPS_LIST.forEach(eps => {
+  const b = document.createElement('button');
+  b.textContent = eps.toFixed(2);
+  b.dataset.eps = String(eps);
+  b.onclick = () => {
+    state.eps = eps;
+    state.bubbleT = 0;
+    updateColemanUI();
+    draw();
+  };
+  $('epsBtns').append(b);
+});
+
+function formatAction(s) {
+  if (s >= 10000) return Math.round(s).toLocaleString('en-US');
+  if (s >= 1000) return s.toFixed(0);
+  return s.toFixed(1);
+}
+function formatSci(x) {
+  if (x === 0) return '0';
+  if (x < 1e-4) {
+    const exp = Math.floor(Math.log10(x));
+    const mant = x / Math.pow(10, exp);
+    return `${mant.toFixed(2)}e${exp}`;
+  }
+  return x.toFixed(4);
+}
+function signed(x, d = 1) {
+  return (x >= 0 ? '+' : '') + x.toFixed(d);
+}
+
+function setTrack(el, color) {
+  const u = ((+el.value - +el.min) / (+el.max - +el.min)) * 100;
+  el.style.setProperty('--u', u.toFixed(2) + '%');
+  el.style.setProperty('--track', color);
+}
+
+function updateHiggsUI() {
+  const m = higgsMetrics(state.absLam);
+  const sl = $('lamSlider');
+  sl.value = state.absLam.toFixed(3);
+  $('lamOut').textContent = state.absLam.toFixed(3);
+  setTrack(sl, m.crossed ? '#fb7185' : '#5eead4');
+
+  $('btnSM').setAttribute('aria-pressed', String(Math.abs(state.absLam - 0.014) < 1e-4));
+  $('btnCliff').setAttribute('aria-pressed', String(Math.abs(state.absLam - 0.050) < 1e-4));
+
+  const badge = $('higgsBadge');
+  const mSE = $('mSE'), mLogP = $('mLogP'), mLogTau = $('mLogTau');
+  mSE.textContent = m.S_E.toFixed(1);
+  mLogP.textContent = signed(m.log10P, 1);
+  mLogTau.textContent = signed(m.log10Tau, 1);
+
+  if (m.crossed) {
+    badge.className = 'badge danger';
+    badge.textContent = '已越过 P=1 悬崖';
+    mSE.className = 'm-val warn';
+    mLogP.className = 'm-val warn';
+    mLogTau.className = 'm-val warn';
+    $('higgsInsight').innerHTML =
+      `S_E = <b class="warn">${m.S_E.toFixed(1)}</b> 已跌破临界值 541.8，过去光锥内衰变概率跃升至 <b class="warn">P ≫ 1</b>，真空寿命短于当前宇宙年龄。`;
+  } else {
+    badge.className = 'badge safe';
+    badge.textContent = '极度安全';
+    mSE.className = 'm-val ice';
+    mLogP.className = 'm-val ice';
+    mLogTau.className = 'm-val gold';
+    if (m.log10P > -40) {
+      $('higgsInsight').innerHTML =
+        `已逼近 <b>|λ|_crit ≈ 0.0486</b> 悬崖：再增大一点点 |λ|，指数因子 e<sup>−S_E</sup> 就会把衰变概率瞬间推过 P = 1。`;
+    } else {
+      $('higgsInsight').innerHTML =
+        `亚稳态但寿命远超宇宙年龄 <b class="ice">10<sup>${m.log10Tau.toFixed(1)}</sup></b> 倍，过去光锥内衰变概率仅 <b>10<sup>${m.log10P.toFixed(0)}</sup></b>。`;
+    }
+  }
+}
+
+function updateColemanUI() {
+  const c = solveColeman(state.eps);
+  Array.from($('epsBtns').children).forEach(b => {
+    const on = Math.abs(Number(b.dataset.eps) - state.eps) < 1e-6;
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('is-active', on);
+  });
+  $('subProfile').setAttribute('aria-pressed', String(state.colemanView === 'profile'));
+  $('subBubble').setAttribute('aria-pressed', String(state.colemanView === 'bubble'));
+
+  const playBtn = $('playBtn');
+  playBtn.textContent = state.playing ? 'Ⅱ 暂停' : '▶ 膨胀';
+  playBtn.classList.toggle('playing', state.playing);
+
+  $('mRnum').textContent = c.R_num.toFixed(2);
+  $('mRthin').textContent = c.R_thin.toFixed(2);
+  $('mRerr').textContent = `比值 ${c.R_ratio.toFixed(3)} · 误差 ${Math.abs(c.R_err_pct).toFixed(1)}%`;
+  $('mPhi0').textContent = `φ_t−φ₀ = ${formatSci(c.u0)}`;
+
+  $('mCSe').textContent = formatAction(c.S_E);
+  $('mSthin').textContent = formatAction(c.S_thin);
+  $('mSerr').textContent = `比值 ${c.S_ratio.toFixed(3)} · 高估 ${Math.abs(c.S_err_pct).toFixed(1)}%`;
+
+  const tPhys = state.bubbleT * c.R_num;
+  const rPhys = Math.hypot(c.R_num, tPhys);
+  const vOverC = tPhys / rPhys;
+  $('mVel').textContent = state.colemanView === 'bubble'
+    ? `壁速 v/c = ${vOverC.toFixed(4)}`
+    : `临界气泡 R_c = ${c.R_num.toFixed(2)}`;
+
+  const badge = $('colemanBadge');
+  if (c.S_err_pct < 5) {
+    badge.className = 'badge safe';
+    badge.textContent = `薄壁精准 · 误差 ${c.R_err_pct.toFixed(1)}%`;
+  } else if (c.S_err_pct < 20) {
+    badge.className = 'badge gold';
+    badge.textContent = `厚壁偏离 · 高估 ${c.S_err_pct.toFixed(1)}%`;
+  } else {
+    badge.className = 'badge danger';
+    badge.textContent = `薄壁失效 · 高估 ${c.S_err_pct.toFixed(1)}%`;
+  }
+  $('colemanSpeed').textContent = state.colemanView === 'bubble'
+    ? `t/R_c=${state.bubbleT.toFixed(2)} · v/c=${vOverC.toFixed(3)}`
+    : `ε = ${state.eps.toFixed(2)} · d = 4`;
+
+  if (state.eps <= 0.06) {
+    $('colemanInsight').innerHTML =
+      `势阱落差极小，气泡极大（R=<b class="ice">${c.R_num.toFixed(1)}</b>），泡壁极薄；薄壁近似半径误差仅 <b class="ice">${c.R_err_pct.toFixed(1)}%</b>，作用量偏差 ${c.S_err_pct.toFixed(1)}%。`;
+  } else if (state.eps >= 0.18) {
+    $('colemanInsight').innerHTML =
+      `大偏置下泡壁厚度已可比肩半径，中心未触底（φ_t−φ₀=${formatSci(c.u0)}），薄壁公式高估作用量 <b class="warn">${c.S_err_pct.toFixed(1)}%</b>。`;
+  } else {
+    $('colemanInsight').innerHTML =
+      `气泡一经量子隧穿成型即沿双曲线 <b>r(t)=√(R_c²+t²)</b> 膨胀，壁速迅速逼近光速 <b class="ice">v/c → 1.000</b>。`;
+  }
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  $('tabHiggs').setAttribute('aria-pressed', String(tab === 'higgs'));
+  $('tabColeman').setAttribute('aria-pressed', String(tab === 'coleman'));
+  $('panelHiggs').hidden = tab !== 'higgs';
+  $('panelColeman').hidden = tab !== 'coleman';
+  if (tab === 'higgs') {
+    state.playing = false;
+    updateHiggsUI();
+  } else {
+    updateColemanUI();
+  }
+  draw();
+}
+
+$('tabHiggs').onclick = () => setTab('higgs');
+$('tabColeman').onclick = () => setTab('coleman');
+
+$('lamSlider').oninput = e => {
+  state.absLam = +e.target.value;
+  updateHiggsUI();
+  draw();
+};
+$('btnSM').onclick = () => { state.absLam = 0.014; updateHiggsUI(); draw(); };
+$('btnCliff').onclick = () => { state.absLam = 0.050; updateHiggsUI(); draw(); };
+
+$('subProfile').onclick = () => {
+  state.colemanView = 'profile';
+  state.playing = false;
+  updateColemanUI();
+  draw();
+};
+$('subBubble').onclick = () => {
+  state.colemanView = 'bubble';
+  updateColemanUI();
+  draw();
+};
+$('playBtn').onclick = () => {
+  if (state.colemanView !== 'bubble') state.colemanView = 'bubble';
+  state.playing = !state.playing;
+  if (state.playing && state.bubbleT >= 7.8) state.bubbleT = 0;
+  state.lastTs = performance.now();
+  updateColemanUI();
+  draw();
+};
+
+// =========================================================================
+// 3. High-DPR Canvas Rendering
+// =========================================================================
+let W = 0, H = 0, DPR = 2;
+
+function resize() {
+  W = canvas.clientWidth;
+  H = canvas.clientHeight;
+  DPR = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+  canvas.width = Math.round(W * DPR);
+  canvas.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  draw();
+}
+
+function drawRoundedPill(x, y, w, h, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+
+function drawHiggs() {
+  const padL = W < 420 ? 44 : 56;
+  const padR = W < 420 ? 14 : 22;
+  const padT = 24;
+  const padB = 18;
+  const gap = W < 420 ? 28 : 34;
+  const upperH = Math.round((H - padT - padB - gap) * 0.56);
+  const lowerY = padT + upperH + gap;
+  const lowerH = H - lowerY - padB;
+  const plotW = W - padL - padR;
+
+  state.cliffRect = { x: padL, y: padT, w: plotW, h: upperH };
+
+  // --- UPPER PANEL: log10(P) Cliff Curve ---
+  const yMin = -1100, yMax = 150;
+  const xMap = lam => padL + ((lam - LAM_MIN) / (LAM_MAX - LAM_MIN)) * plotW;
+  const yMap = lp => padT + upperH - ((lp - yMin) / (yMax - yMin)) * upperH;
+
+  // Panel title
+  ctx.font = `600 ${W < 420 ? 11 : 12}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.fillStyle = '#c5d4e4';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('希格斯衰变概率悬崖 · log₁₀(P) vs |λ|', padL, padT - 9);
+
+  // Shaded danger region (P > 1)
+  const yZero = yMap(0);
+  const dangerGrad = ctx.createLinearGradient(0, padT, 0, yZero);
+  dangerGrad.addColorStop(0, 'rgba(251,113,133,0.22)');
+  dangerGrad.addColorStop(1, 'rgba(251,191,36,0.06)');
+  ctx.fillStyle = dangerGrad;
+  ctx.fillRect(padL, padT, plotW, Math.max(0, yZero - padT));
+
+  // Shaded safe region (P < 1)
+  const safeGrad = ctx.createLinearGradient(0, yZero, 0, padT + upperH);
+  safeGrad.addColorStop(0, 'rgba(94,234,212,0.05)');
+  safeGrad.addColorStop(1, 'rgba(7,9,14,0.0)');
+  ctx.fillStyle = safeGrad;
+  ctx.fillRect(padL, yZero, plotW, padT + upperH - yZero);
+
+  // Horizontal grid lines
+  ctx.font = '10px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const v of [0, -300, -600, -900]) {
+    const yy = yMap(v);
+    ctx.beginPath();
+    ctx.moveTo(padL, yy);
+    ctx.lineTo(padL + plotW, yy);
+    ctx.strokeStyle = v === 0 ? 'rgba(251,191,36,0.75)' : 'rgba(148,166,186,0.14)';
+    ctx.lineWidth = v === 0 ? 1.4 : 1;
+    if (v === 0) ctx.setLineDash([5, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = v === 0 ? '#fbbf24' : '#7b90a6';
+    ctx.fillText(v === 0 ? '0' : String(v), padL - 6, yy);
+  }
+
+  // P = 1 threshold label
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = `600 ${W < 420 ? 10 : 11}px ui-monospace,SFMono-Regular,Menlo,monospace`;
+  ctx.fillText('P = 1 (S_crit = 541.8)', padL + 6, yZero - 8);
+
+  // Vertical markers for SM 0.014 and Critical 0.0486 (labels cleanly inside bottom of upper box)
+  const xSM = xMap(0.014);
+  const xCrit = xMap(LAM_CRIT);
+  for (const [xx, col, lbl, align, dx] of [
+    [xSM, 'rgba(94,234,212,0.40)', 'SM 0.014', 'left', 4],
+    [xCrit, 'rgba(251,191,36,0.48)', '|λ|_c 0.049', 'right', -4]
+  ]) {
+    ctx.beginPath();
+    ctx.setLineDash([3, 4]);
+    ctx.moveTo(xx, padT);
+    ctx.lineTo(xx, padT + upperH);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = col.replace('0.40', '0.9').replace('0.48', '0.95');
+    ctx.font = '9.5px ui-monospace,SFMono-Regular,Menlo,monospace';
+    ctx.textAlign = align;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(lbl, xx + dx, padT + upperH - 5);
+  }
+
+  // Frame border
+  ctx.strokeStyle = 'rgba(148,166,186,0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, padT, plotW, upperH);
+
+  // Cliff curve split into safe (cyan) and danger (rose-gold)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, plotW, upperH);
+  ctx.clip();
+
+  const N = 220;
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= N; i++) {
+      const lam = LAM_MIN + (i / N) * (LAM_MAX - LAM_MIN);
+      const { log10P } = higgsMetrics(lam);
+      const isDanger = log10P >= 0;
+      if ((pass === 0 && !isDanger) || (pass === 1 && isDanger)) {
+        const px = xMap(lam), py = yMap(log10P);
+        if (!started) { ctx.moveTo(px, py); started = true; }
+        else ctx.lineTo(px, py);
+      } else if (pass === 1 && !started && i > 0) {
+        // Connect cleanly at P=1 crossing
+        const prevLam = LAM_MIN + ((i - 1) / N) * (LAM_MAX - LAM_MIN);
+        if (higgsMetrics(prevLam).log10P < 0 && log10P >= 0) {
+          ctx.moveTo(xCrit, yZero);
+          started = true;
+        }
+      }
+    }
+    ctx.strokeStyle = pass === 0 ? '#5eead4' : '#fb7185';
+    ctx.lineWidth = 2.4;
+    ctx.shadowColor = pass === 0 ? '#5eead4' : '#fb7185';
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // Active point + crosshair
+  const cur = higgsMetrics(state.absLam);
+  const cx = xMap(state.absLam);
+  const cy = Math.max(padT + 4, Math.min(padT + upperH - 4, yMap(cur.log10P)));
+  const ptColor = cur.crossed ? '#fb7185' : '#5eead4';
+
+  ctx.beginPath();
+  ctx.setLineDash([2, 3]);
+  ctx.moveTo(cx, padT + upperH);
+  ctx.lineTo(cx, cy);
+  ctx.lineTo(padL, cy);
+  ctx.strokeStyle = cur.crossed ? 'rgba(251,113,133,0.55)' : 'rgba(94,234,212,0.5)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Glowing marker
+  ctx.beginPath();
+  ctx.arc(cx, cy, 8, 0, 2 * PI);
+  ctx.fillStyle = cur.crossed ? 'rgba(251,113,133,0.26)' : 'rgba(94,234,212,0.24)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 4.3, 0, 2 * PI);
+  ctx.fillStyle = ptColor;
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Floating pill readout next to point (drops below when near P=1 line so it never covers P=1 label)
+  const tag = `S_E=${cur.S_E.toFixed(0)} · 10^(${signed(cur.log10P, 1)})`;
+  ctx.font = '600 10.5px ui-monospace,SFMono-Regular,Menlo,monospace';
+  const tw = ctx.measureText(tag).width + 12;
+  let tx = cx + 10;
+  if (tx + tw > padL + plotW - 4) tx = cx - tw - 10;
+  let ty = cy < padT + 48 ? cy + 14 : cy - 10;
+  if (ty + 20 > padT + upperH - 18) ty = cy - 26;
+  drawRoundedPill(tx, ty, tw, 20, 6, 'rgba(7,12,20,0.92)', ptColor);
+  ctx.fillStyle = '#eff5fc';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(tag, tx + 6, ty + 10.5);
+
+  ctx.restore();
+
+  // --- LOWER PANEL: Left = V(h) = -1/4 |λ| h^4, Right = Fubini-Lipatov h_B(ρ) ---
+  const subGap = W < 420 ? 14 : 22;
+  const leftW = Math.round((plotW - subGap) * 0.52);
+  const rightX = padL + leftW + subGap;
+  const rightW = plotW - leftW - subGap;
+
+  // Left: Unbounded Negative Quartic Potential V(h) = -0.25 |λ| h^4
+  ctx.font = `600 ${W < 420 ? 10.5 : 11.5}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.fillStyle = '#c5d4e4';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('无界负势 V(h) = −¼|λ|h⁴', padL, lowerY - 7);
+
+  ctx.strokeStyle = 'rgba(148,166,186,0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, lowerY, leftW, lowerH);
+
+  // V=0 axis near top of lower box
+  const vTopY = lowerY + 18;
+  ctx.beginPath();
+  ctx.moveTo(padL, vTopY);
+  ctx.lineTo(padL + leftW, vTopY);
+  ctx.strokeStyle = 'rgba(148,166,186,0.28)';
+  ctx.stroke();
+
+  // Scale h in [0, 35] (so h_B(0) = sqrt(8/|λ|) falls neatly in [10.7, 31.6]!)
+  const hMax = 34.0;
+  const vMin = -6200; // chosen so |λ|=0.014 drops cleanly and |λ|=0.050 plunges steeply!
+  const hx = h => padL + (h / hMax) * leftW;
+  const vy = v => vTopY + (Math.max(vMin, v) / vMin) * (lowerH - 22);
+
+  // Draw reference ghost curve for SM (0.014)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, lowerY, leftW, lowerH);
+  ctx.clip();
+
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const h = (i / 100) * hMax;
+    const v = -0.25 * 0.014 * Math.pow(h, 4);
+    const px = hx(h), py = vy(v);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = 'rgba(94,234,212,0.25)';
+  ctx.setLineDash([3, 3]);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Current V(h)
+  ctx.beginPath();
+  for (let i = 0; i <= 120; i++) {
+    const h = (i / 120) * hMax;
+    const v = -0.25 * state.absLam * Math.pow(h, 4);
+    const px = hx(h), py = vy(v);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = cur.crossed ? '#fb7185' : '#fbbf24';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Escape amplitude h0 = sqrt(8 / |λ|) for R=1
+  const h0 = Math.sqrt(8.0 / state.absLam);
+  const v0 = -0.25 * state.absLam * Math.pow(h0, 4);
+  const ex = hx(h0), ey = vy(v0);
+
+  // Tunneling arrow from h=0 along V=0 to h0, then down to V(h0)
+  ctx.beginPath();
+  ctx.setLineDash([3, 3]);
+  ctx.moveTo(hx(0) + 3, vTopY);
+  ctx.lineTo(ex, vTopY);
+  ctx.lineTo(ex, ey);
+  ctx.strokeStyle = 'rgba(251,191,36,0.7)';
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.arc(hx(0) + 4, vTopY, 3.2, 0, 2 * PI);
+  ctx.fillStyle = '#5eead4';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(ex, ey, 3.8, 0, 2 * PI);
+  ctx.fillStyle = cur.crossed ? '#fb7185' : '#fbbf24';
+  ctx.fill();
+
+  ctx.fillStyle = '#9bb0c6';
+  ctx.font = '9.5px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('h=0 伪真空', padL + 8, vTopY - 5);
+  ctx.fillStyle = cur.crossed ? '#fb7185' : '#fbbf24';
+  ctx.textAlign = 'right';
+  ctx.fillText(`h₀=${h0.toFixed(1)}`, Math.max(padL + 48, ex - 6), Math.min(lowerY + lowerH - 6, ey + 13));
+  ctx.restore();
+
+  // Right: Fubini-Lipatov Instanton Profile h_B(ρ) = sqrt(8/|λ|) * R / (ρ^2 + R^2)
+  ctx.font = `600 ${W < 420 ? 10.5 : 11.5}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.fillStyle = '#c5d4e4';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Fubini–Lipatov 瞬子 h_B(ρ)', rightX, lowerY - 7);
+
+  ctx.strokeStyle = 'rgba(148,166,186,0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(rightX, lowerY, rightW, lowerH);
+
+  const rhoMax = 4.2;
+  const hProfMax = 35.0;
+  const rx = rho => rightX + (rho / rhoMax) * rightW;
+  const hy = h => lowerY + lowerH - 12 - (h / hProfMax) * (lowerH - 22);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(rightX, lowerY, rightW, lowerH);
+  ctx.clip();
+
+  // Fill area under instanton profile
+  ctx.beginPath();
+  ctx.moveTo(rx(0), hy(0));
+  for (let i = 0; i <= 100; i++) {
+    const rho = (i / 100) * rhoMax;
+    const hb = h0 / (rho * rho + 1.0);
+    ctx.lineTo(rx(rho), hy(hb));
+  }
+  ctx.lineTo(rx(rhoMax), hy(0));
+  ctx.closePath();
+  const profGrad = ctx.createLinearGradient(0, lowerY, 0, lowerY + lowerH);
+  profGrad.addColorStop(0, cur.crossed ? 'rgba(251,113,133,0.34)' : 'rgba(94,234,212,0.30)');
+  profGrad.addColorStop(1, 'rgba(7,9,14,0.02)');
+  ctx.fillStyle = profGrad;
+  ctx.fill();
+
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const rho = (i / 100) * rhoMax;
+    const hb = h0 / (rho * rho + 1.0);
+    const px = rx(rho), py = hy(hb);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = cur.crossed ? '#fb7185' : '#5eead4';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Baseline
+  ctx.beginPath();
+  ctx.moveTo(rightX, hy(0));
+  ctx.lineTo(rightX + rightW, hy(0));
+  ctx.strokeStyle = 'rgba(148,166,186,0.25)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = '#9bb0c6';
+  ctx.font = '9.5px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('ρ / R →', rightX + rightW - 5, lowerY + lowerH - 3);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = cur.crossed ? '#fb7185' : '#5eead4';
+  ctx.fillText(`峰高 ${h0.toFixed(1)}`, rightX + 6, lowerY + 13);
+  ctx.restore();
+
+  // Subtle x-axis indicator inside upper box bottom-right
+  ctx.fillStyle = '#7f93a8';
+  ctx.font = '9.5px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('|λ| →', padL + plotW - 4, padT + upperH - 5);
+}
+
+function drawColeman() {
+  state.cliffRect = null;
+  const c = solveColeman(state.eps);
+  const padL = W < 420 ? 38 : 48;
+  const padR = W < 420 ? 14 : 22;
+  const padT = 26;
+  const padB = 24;
+  const gap = W < 420 ? 28 : 34;
+  const upperH = Math.round((H - padT - padB - gap) * 0.45);
+  const lowerY = padT + upperH + gap;
+  const lowerH = H - lowerY - padB;
+  const plotW = W - padL - padR;
+
+  // --- UPPER PANEL: Double-Well Potential V(phi) ---
+  ctx.font = `600 ${W < 420 ? 11 : 12}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.fillStyle = '#c5d4e4';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`双阱势 V(φ) = ¼(φ²−1)² − ε(φ+1)  (ε=${c.eps.toFixed(2)})`, padL, padT - 9);
+
+  const phiMin = -1.48, phiMax = 1.52;
+  const vTrue = V_dw(c.phi_t, c.eps);
+  const vFalse = V_dw(c.phi_f, c.eps);
+  const vBar = V_dw(c.phi_b, c.eps);
+  const yLo = Math.min(-0.62, vTrue - 0.24);
+  const yHi = Math.max(0.46, vBar + 0.18);
+
+  const px = p => padL + ((p - phiMin) / (phiMax - phiMin)) * plotW;
+  const py = v => padT + upperH - ((v - yLo) / (yHi - yLo)) * upperH;
+
+  ctx.strokeStyle = 'rgba(148,166,186,0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(padL, padT, plotW, upperH);
+
+  // V=0 reference
+  ctx.beginPath();
+  ctx.moveTo(padL, py(0));
+  ctx.lineTo(padL + plotW, py(0));
+  ctx.strokeStyle = 'rgba(148,166,186,0.16)';
+  ctx.stroke();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(padL, padT, plotW, upperH);
+  ctx.clip();
+
+  // Fill barrier region above V(phi_f)
+  ctx.beginPath();
+  let first = true;
+  for (let i = 0; i <= 180; i++) {
+    const phi = phiMin + (i / 180) * (phiMax - phiMin);
+    const v = V_dw(phi, c.eps);
+    const x = px(phi), y = py(v);
+    if (first) { ctx.moveTo(x, y); first = false; } else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = '#5eead4';
+  ctx.lineWidth = 2.3;
+  ctx.shadowColor = '#5eead4';
+  ctx.shadowBlur = 7;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Tunneling dashed arrow from phi_f across barrier to escape point (where V(phi)=V(phi_f))
+  // Find exit point phi_exit > phi_b where V(phi) == vFalse
+  let phiExit = c.phi_b + 0.2;
+  for (let i = 0; i < 30; i++) {
+    phiExit -= (V_dw(phiExit, c.eps) - vFalse) / dV_dw(phiExit, c.eps);
+  }
+  const xF = px(c.phi_f), yF = py(vFalse);
+  const xB = px(c.phi_b), yB = py(vBar);
+  const xT = px(c.phi_t), yT = py(vTrue);
+  const x0 = px(c.phi0), y0 = py(V_dw(c.phi0, c.eps));
+  const xEx = px(phiExit);
+
+  // Dashed horizontal tunneling line
+  ctx.beginPath();
+  ctx.setLineDash([4, 3]);
+  ctx.moveTo(xF + 5, yF);
+  ctx.lineTo(xEx - 4, yF);
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Arrow head at exit
+  ctx.beginPath();
+  ctx.moveTo(xEx - 2, yF);
+  ctx.lineTo(xEx - 9, yF - 4);
+  ctx.lineTo(xEx - 9, yF + 4);
+  ctx.closePath();
+  ctx.fillStyle = '#fbbf24';
+  ctx.fill();
+
+  // Dots for false vacuum, barrier, true vacuum, and bounce center phi0
+  const drawDot = (x, y, col, r = 4) => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 2 * PI);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.strokeStyle = '#07090e';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  };
+  drawDot(xF, yF, '#5eead4', 4.5);
+  drawDot(xB, yB, '#94a6ba', 3.2);
+  drawDot(xT, yT, '#fbbf24', 4.5);
+  if (Math.abs(x0 - xT) > 2.5) drawDot(x0, y0, '#fb7185', 3.6);
+
+  // Labels inside potential chart
+  ctx.font = `600 ${W < 420 ? 10 : 11}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#5eead4';
+  ctx.fillText('伪真空', xF, yF + 15);
+  ctx.fillStyle = '#9bb0c6';
+  ctx.fillText('势垒', xB, Math.max(padT + 13, yB - 9));
+  ctx.fillStyle = '#fbbf24';
+  const tunY = (yF - yB) < 22 ? yF + 13 : yF - 6;
+  ctx.fillText('隧穿', (xF + xEx) * 0.5, tunY);
+  ctx.fillText('真谷底', xT, Math.min(padT + upperH - 5, yT + 15));
+
+  ctx.restore();
+
+  // --- LOWER PANEL: Either O(4) Bounce Profile φ(ρ) OR Lorentzian Bubble Expansion ---
+  if (state.colemanView === 'profile') {
+    drawColemanProfile(c, padL, lowerY, plotW, lowerH);
+  } else {
+    drawLorentzianBubble(c, padL, lowerY, plotW, lowerH);
+  }
+}
+
+function drawColemanProfile(c, x0, y0, w, h) {
+  ctx.font = `600 ${W < 420 ? 11 : 12}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.fillStyle = '#c5d4e4';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('O(4) 欧几里得弹跳剖面 φ(ρ) · 数值 vs 薄壁', x0, y0 - 8);
+
+  ctx.strokeStyle = 'rgba(148,166,186,0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, w, h);
+
+  const rhoMax = Math.max(c.R_thin * 1.55, c.R_num + 9.0);
+  const pLo = c.phi_f - 0.22;
+  const pHi = c.phi_t + 0.22;
+  const rx = r => x0 + (r / rhoMax) * w;
+  const py = p => y0 + h - ((p - pLo) / (pHi - pLo)) * h;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, y0, w, h);
+  ctx.clip();
+
+  // Horizontal reference lines for phi_t and phi_f
+  for (const [val, col, lbl] of [
+    [c.phi_t, 'rgba(251,191,36,0.35)', '真谷底 φ_t'],
+    [c.phi_f, 'rgba(94,234,212,0.35)', '伪真空 φ_f']
+  ]) {
+    const yy = py(val);
+    ctx.beginPath();
+    ctx.setLineDash([3, 4]);
+    ctx.moveTo(x0, yy);
+    ctx.lineTo(x0 + w, yy);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = col.replace('0.35', '0.85');
+    ctx.font = '10px ui-monospace,SFMono-Regular,Menlo,monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(lbl, x0 + w - 6, yy + (val > 0 ? -4 : 11));
+  }
+
+  // Thin-wall step approximation (gold dashed)
+  const xThin = rx(c.R_thin);
+  ctx.beginPath();
+  ctx.setLineDash([5, 4]);
+  ctx.moveTo(x0, py(c.phi_t));
+  ctx.lineTo(xThin, py(c.phi_t));
+  ctx.lineTo(xThin, py(c.phi_f));
+  ctx.lineTo(x0 + w, py(c.phi_f));
+  ctx.strokeStyle = 'rgba(251,191,36,0.75)';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Filled numerical bounce profile
+  ctx.beginPath();
+  ctx.moveTo(rx(0), py(c.phi_f));
+  for (const [r, p] of c.profile) {
+    if (r > rhoMax) break;
+    ctx.lineTo(rx(r), py(p));
+  }
+  const lastPt = c.profile[c.profile.length - 1];
+  if (lastPt[0] < rhoMax) ctx.lineTo(rx(rhoMax), py(c.phi_f));
+  ctx.lineTo(rx(rhoMax), py(c.phi_f));
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(x0, y0, x0 + w, y0);
+  grad.addColorStop(0, 'rgba(251,191,36,0.22)');
+  grad.addColorStop(Math.min(0.95, c.R_num / rhoMax), 'rgba(94,234,212,0.18)');
+  grad.addColorStop(1, 'rgba(7,9,14,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Numerical curve
+  ctx.beginPath();
+  c.profile.forEach(([r, p], i) => {
+    const px = rx(r), yy = py(p);
+    if (i === 0) ctx.moveTo(px, yy); else ctx.lineTo(px, yy);
+  });
+  if (lastPt[0] < rhoMax) ctx.lineTo(rx(rhoMax), py(c.phi_f));
+  ctx.strokeStyle = '#5eead4';
+  ctx.lineWidth = 2.4;
+  ctx.shadowColor = '#5eead4';
+  ctx.shadowBlur = 7;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Vertical markers for R_num & R_thin
+  const xNum = rx(c.R_num);
+  ctx.beginPath();
+  ctx.moveTo(xNum, y0);
+  ctx.lineTo(xNum, y0 + h);
+  ctx.strokeStyle = 'rgba(94,234,212,0.65)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.font = '600 10px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#5eead4';
+  ctx.fillText(`R_num=${c.R_num.toFixed(1)}`, Math.min(x0 + w - 70, xNum + 4), y0 + 14);
+  if (Math.abs(xThin - xNum) > 16) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(`R_thin=${c.R_thin.toFixed(1)}`, Math.min(x0 + w - 74, xThin + 4), y0 + 27);
+  }
+  ctx.restore();
+
+  ctx.fillStyle = '#7f93a8';
+  ctx.font = '10px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`欧几里得半径 ρ (0 → ${rhoMax.toFixed(0)})`, x0 + w, y0 + h + 13);
+}
+
+function drawLorentzianBubble(c, x0, y0, w, h) {
+  const tUnit = state.bubbleT; // in units of R_c, 0..8
+  const rUnit = Math.hypot(1.0, tUnit); // r(t) / R_c
+  const vOverC = tUnit / rUnit;
+
+  ctx.font = `600 ${W < 420 ? 11 : 12}px -apple-system,"PingFang SC",sans-serif`;
+  ctx.fillStyle = '#c5d4e4';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`洛伦兹气泡膨胀 r(t)=√(R_c²+t²) · 壁速 v/c=${vOverC.toFixed(4)}`, x0, y0 - 8);
+
+  const subGap = W < 420 ? 10 : 16;
+  const leftW = Math.round((w - subGap) * 0.46);
+  const rightX = x0 + leftW + subGap;
+  const rightW = w - leftW - subGap;
+
+  // --- Left: 2D Expanding True-Vacuum Bubble ---
+  ctx.strokeStyle = 'rgba(148,166,186,0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, leftW, h);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, y0, leftW, h);
+  ctx.clip();
+
+  const cx = x0 + leftW * 0.5, cy = y0 + h * 0.5;
+  const maxRad = Math.min(leftW, h) * 0.44;
+  const maxRUnit = Math.hypot(1.0, 8.0);
+  const curRad = Math.max(5, (rUnit / maxRUnit) * maxRad);
+  const r0Rad = (1.0 / maxRUnit) * maxRad;
+
+  // Background false-vacuum rings
+  ctx.beginPath();
+  ctx.arc(cx, cy, maxRad, 0, 2 * PI);
+  ctx.strokeStyle = 'rgba(94,234,212,0.12)';
+  ctx.setLineDash([3, 3]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Critical nucleation ring R_c
+  ctx.beginPath();
+  ctx.arc(cx, cy, r0Rad, 0, 2 * PI);
+  ctx.strokeStyle = 'rgba(94,234,212,0.45)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Expanding true vacuum core
+  const bGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, curRad);
+  bGrad.addColorStop(0, 'rgba(251,191,36,0.22)');
+  bGrad.addColorStop(0.75, 'rgba(251,191,36,0.42)');
+  bGrad.addColorStop(1, 'rgba(251,113,133,0.92)');
+  ctx.beginPath();
+  ctx.arc(cx, cy, curRad, 0, 2 * PI);
+  ctx.fillStyle = bGrad;
+  ctx.fill();
+  ctx.strokeStyle = '#fde68a';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#fbbf24';
+  ctx.shadowBlur = 12;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = '#eff5fc';
+  ctx.font = '600 10px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`r=${(rUnit * c.R_num).toFixed(1)}`, x0 + 6, y0 + 14);
+  ctx.fillStyle = '#fbbf24';
+  ctx.textAlign = 'right';
+  ctx.fillText('真真空泡', x0 + leftW - 6, y0 + h - 6);
+  ctx.restore();
+
+  // --- Right: Spacetime Hyperbola (r/R_c, t/R_c) vs Light Cone ---
+  ctx.strokeStyle = 'rgba(148,166,186,0.22)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(rightX, y0, rightW, h);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(rightX, y0, rightW, h);
+  ctx.clip();
+
+  const mL = 10, mB = 14, mT = 10, mR = 10;
+  const maxAxis = 8.4;
+  const sx = ru => rightX + mL + (ru / maxAxis) * (rightW - mL - mR);
+  const sy = tu => y0 + h - mB - (tu / maxAxis) * (h - mT - mB);
+
+  // Light cone r = t (dashed white/cyan)
+  ctx.beginPath();
+  ctx.setLineDash([4, 4]);
+  ctx.moveTo(sx(0), sy(0));
+  ctx.lineTo(sx(maxAxis), sy(maxAxis));
+  ctx.strokeStyle = 'rgba(94,234,212,0.5)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Hyperbola r = sqrt(1 + t^2)
+  ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const tu = (i / 100) * 8.0;
+    const ru = Math.hypot(1.0, tu);
+    const px = sx(ru), py = sy(tu);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // Moving dot at current (rUnit, tUnit)
+  const dx = sx(rUnit), dy = sy(tUnit);
+  ctx.beginPath();
+  ctx.arc(dx, dy, 4.5, 0, 2 * PI);
+  ctx.fillStyle = '#fb7185';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.font = '10px ui-monospace,SFMono-Regular,Menlo,monospace';
+  ctx.fillStyle = '#5eead4';
+  ctx.textAlign = 'left';
+  ctx.fillText('光锥 v=c', rightX + 8, y0 + 14);
+  ctx.fillStyle = '#fbbf24';
+  ctx.textAlign = 'right';
+  ctx.fillText(`v/c=${vOverC.toFixed(3)}`, rightX + rightW - 6, y0 + h - 5);
+  ctx.restore();
+}
+
+function draw() {
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+  if (state.tab === 'higgs') drawHiggs();
+  else drawColeman();
+}
+
+// =========================================================================
+// 4. Direct Canvas Dragging on Cliff Chart + Animation Loop
+// =========================================================================
+let draggingCliff = false;
+function scrubCliff(clientX) {
+  if (!state.cliffRect) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const t = Math.max(0, Math.min(1, (x - state.cliffRect.x) / state.cliffRect.w));
+  const raw = LAM_MIN + t * (LAM_MAX - LAM_MIN);
+  state.absLam = Math.round(raw * 1000) / 1000;
+  updateHiggsUI();
+  draw();
+}
+
+canvas.onpointerdown = e => {
+  if (state.tab !== 'higgs' || !state.cliffRect) return;
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const r = state.cliffRect;
+  if (x >= r.x - 10 && x <= r.x + r.w + 10 && y >= r.y - 10 && y <= r.y + r.h + 15) {
+    draggingCliff = true;
+    canvas.setPointerCapture(e.pointerId);
+    scrubCliff(e.clientX);
+  }
+};
+canvas.onpointermove = e => {
+  if (draggingCliff) scrubCliff(e.clientX);
+};
+canvas.onpointerup = () => { draggingCliff = false; };
+canvas.onpointercancel = () => { draggingCliff = false; };
+
+function tick(ts) {
+  if (state.playing && state.tab === 'coleman' && state.colemanView === 'bubble') {
+    const dt = Math.min(0.05, (ts - (state.lastTs || ts)) / 1000);
+    state.lastTs = ts;
+    state.bubbleT += dt * 1.6;
+    if (state.bubbleT >= 8.0) state.bubbleT = 0.0;
+    updateColemanUI();
+    draw();
+  } else {
+    state.lastTs = ts;
+  }
+  requestAnimationFrame(tick);
+}
+
+// Expose read-only verification hook for automated numerical checks
+window.__S47__ = { higgsMetrics, solveColeman, S_CRIT, LAM_CRIT, EPS_LIST, state };
+
+updateHiggsUI();
+resize();
+new ResizeObserver(resize).observe(canvas);
+requestAnimationFrame(tick);
+</script>
+</html>
