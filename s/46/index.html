@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么千兆宽带也逃不过 100ms · 光纤光速与光锥定位</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07090d;color:#eff5fc;font:14px -apple-system,"PingFang SC",sans-serif;--ice:#4cd4e8;--gold:#f4b740;--line:#23303e;--dim:#9baaba}
+main{width:min(100%,1100px);margin:auto;padding:16px min(4.1vw,30px)}
+header,nav,.row,aside,.choices,section{display:flex;align-items:center;justify-content:space-between;gap:9px}
+header{font:600 11px monospace;color:var(--ice);letter-spacing:1.6px}
+header i{flex:1;height:1px;background:#23404b}
+h1{font-size:min(6.05vw,36px);margin:9px 0 2px;line-height:1.32}
+p,footer,aside,small{margin:0;color:var(--dim);font-size:12px}
+p{font-size:14px;letter-spacing:.6px}
+nav{margin:12px 0 10px;padding:4px;border-radius:30px;border:1px solid var(--line);gap:3px;background:#0c1017}
+button{font:inherit;color:#afbfce;background:#0d131c;border:1px solid var(--line);border-radius:24px;cursor:pointer;touch-action:manipulation;height:34px;padding:0 8px}
+nav button{flex:1;height:36px;background:none;border-color:transparent}
+[aria-pressed=true]{background:#103039;color:var(--ice);border-color:#27606b;font-weight:600}
+figure{margin:0;position:relative;height:clamp(275px,38svh,410px);border:1px solid var(--line);border-radius:17px;background:radial-gradient(ellipse,#122234,#090e16 80%);overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+aside{position:absolute;inset:9px 10px auto 12px;pointer-events:none;justify-content:start;color:#c5cfda;font-size:11px}
+#legend{white-space:nowrap;gap:7px;font-size:min(2.8vw,12px)}aside span:before{content:"";display:inline-block;width:13px;border-top:2px solid var(--c);margin:0 4px 3px 0}
+aside .vac:before{border-top:1px dashed #aaa}
+#reset{pointer-events:auto;margin-left:auto;width:32px;height:32px;padding:0;font-size:19px;color:#d5e3ee;background:#111b26}
+figcaption{position:absolute;bottom:10px;left:12px;right:12px;color:#91a5ba;font-size:11px;pointer-events:none}
+#route{font-size:13px;color:#e0ebf7;font-weight:600}
+.choices{gap:5px;margin:11px 0;flex-wrap:wrap}
+.choices button{font-size:12px;flex:auto;padding:0 5px;white-space:nowrap}
+section{gap:16px;margin:13px 0}
+section div{flex:1}
+output,b{font:600 15px monospace;color:var(--ice)}
+input{appearance:none;display:block;width:100%;height:30px;margin:2px 0 0;background:linear-gradient(to right,var(--c,var(--ice)) var(--u),#283644 var(--u)) center/100% 4px no-repeat;cursor:pointer;touch-action:pan-y}
+input::-webkit-slider-thumb{appearance:none;background:var(--c,var(--ice));border:3px solid #ffffffc9;width:20px;height:20px;border-radius:50%;box-shadow:0 0 12px #4cd4e84d}
+input::-moz-range-thumb{background:var(--c,var(--ice));border:3px solid white;width:15px;height:15px;border-radius:50%}
+small{font-size:11px}
+#send{background:var(--ice);color:#04181f;font-weight:bold;width:103px;height:45px;border-radius:13px}
+article{background:#0d131c;border:1px solid var(--line);border-radius:16px;display:grid;grid-template-columns:1fr 1fr;padding:12px 15px;gap:12px 18px;color:#afbfce;font-size:12px}
+strong{display:block;color:#eff5fc;font:600 26px monospace;margin-top:2px}
+strong:after{content:" ms";font:13px monospace}
+#distance:after{content:" km"}
+.gold{color:var(--gold)}.ice{color:var(--ice)}
+footer{line-height:1.65;margin-top:11px;color:#b3c1cf;font-size:13px}
+#sliders label{display:block;margin:7px 0}
+#sliders output{color:var(--c);margin-left:auto}
+#sliders small{width:105px;text-align:right}
+#result{border:1px solid var(--line);border-radius:13px;background:#0d131c;padding:8px 12px;line-height:1.6}
+#result b{font-family:inherit;font-weight:600}
+[hidden]{display:none}
+@media(min-width:800px){
+main{padding-top:6vh}h1{margin-top:18px}
+.grid{display:grid;grid-template-columns:1fr 370px;gap:0 26px;margin-top:26px;grid-template-rows:auto 1fr}
+figure{grid-area:1/1/3/2;height:100%;min-height:clamp(480px,63vh,640px)}
+nav{margin:0 0 10px}section{margin:22px 0}article{padding:20px;row-gap:20px}strong{font-size:30px}footer{margin-top:18px}#sliders label{margin:21px 0}
+}
+</style>
+<main>
+<header>实验 046 <i></i> c / n · RTT</header>
+<h1>为什么千兆宽带也逃不过 100ms</h1>
+<p>光纤光速与光锥定位</p>
+<div class="grid">
+<nav><button id="raceTab">延迟赛跑</button><button id="coneTab">光锥定位</button></nav>
+<figure>
+<canvas id="earth" aria-label="拖动旋转地球，点击城市选择目的地"></canvas>
+<aside><div class="row" id="legend"></div><button id="reset" aria-label="复位视角">↺</button></aside>
+<figcaption class="row"><span id="route"></span>拖动旋转地球</figcaption>
+</figure>
+<div id="race">
+<div class="choices" id="cities"></div>
+<section><div><label class="row" for="factor">路由曲折系数<output id="multiple"></output></label>
+<input type="range" id="factor" min="1" max="1.6" step=".01" value="1.3">
+<small class="row">1.0× 最短大圆<span>1.6× 海缆绕路</span></small></div>
+<button id="send">↻ 再发一次</button></section>
+<article>
+<div>大圆距离<strong id="distance"></strong></div>
+<div>SMF-28 往返下限<strong class="gold" id="base"></strong></div>
+<div>绕路海缆往返<strong class="gold" id="cable"></strong></div>
+<div>空芯 HCF 省下 · 大圆<strong class="ice" id="saved"></strong></div>
+</article>
+<footer>千兆、万兆只是把管子变粗，单个光子的速度仍被玻璃折射率 <span class="gold">1.4682</span> 死死锁住。</footer>
+</div>
+<div id="cone" hidden>
+<div class="choices"><button id="real">真实上海跨洋</button><button id="proxy">透明代理假握手 0.4ms</button></div>
+<div id="sliders"></div>
+<div id="result" aria-live="polite"></div>
+<footer>硬边界半径 = RTT × 204.2 km/ms ÷ 2<br>绕路和处理耗时只会缩小可能范围。</footer>
+</div>
+</div></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), {sin,cos,acos,asin,PI,hypot,max,min}=Math,D=PI/180
+const C_KM_MS=299.792458,N_SMF28=1.4682,N_HCF=1.0003,R_EARTH=6371.0088
+const V_SMF=C_KM_MS/N_SMF28,V_HCF=C_KM_MS/N_HCF
+const ice='#4cd4e8',gold='#f4b740',colors=[ice,gold,'#c29bff']
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],add=(a,b,k=1)=>a.map((v,i)=>v+k*b[i])
+const scale=(a,k)=>a.map(v=>v*k),unit=a=>scale(a,1/hypot(...a))
+const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+const xyz=(lat,lon)=>[cos(lat*D)*cos(lon*D),cos(lat*D)*sin(lon*D),sin(lat*D)]
+const names=['上海','北京','东京','新加坡','法兰克福','伦敦','旧金山','纽约']
+const points=[[31.2304,121.4737],[39.9042,116.4074],[35.6762,139.6503],[1.3521,103.8198],[50.1109,8.6821],[51.5072,-.1276],[37.7749,-122.4194],[40.7128,-74.006]].map(p=>xyz(...p))
+const anchors=[2,3,6].map(i=>points[i]),presets=[[22,48,126],[.4,.4,.4]]
+const canvas=$('earth'),ctx=canvas.getContext('2d'),bg=document.createElement('canvas'),g=bg.getContext('2d')
+let W,H,R,X,Y,ratio,front,east,north,lat,lon,cone=false,target=6,start=0,hits=[],paths=[],limits=[],rings=[]
+const project=p=>[X+R*dot(p,east),Y-R*dot(p,north),dot(p,front)]
+const sample=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
+const grid=[],land=[],coasts=[]
+for(let i=-180;i<180;i+=15)grid.push(sample(90,t=>xyz(t*180-90,i)))
+for(let i=-75;i<=75;i+=15)grid.push(sample(180,t=>xyz(i,t*360)))
+// Simplified coastlines in longitude, latitude. Scan into a dotted land mask.
+for(const outline of [
+'-168,66 -162,66 -165,63 -161,63 -166,60 -158,58 -162,55 -168,53 -153,58 -148,61 -140,59 -134,55 -130,51 -124,48 -124,41 -122,37 -117,32 -110,23 -113,31 -105,21 -97,16 -92,15 -83,8 -78,8 -84,12 -83,16 -89,16 -87,22 -91,19 -96,19 -97,27 -94,30 -83,29 -81,25 -80,32 -75,35 -74,41 -66,45 -60,46 -65,50 -56,52 -61,57 -65,60 -71,62 -78,56 -82,52 -95,59 -93,65 -83,69 -99,71 -107,68 -116,69 -124,70 -136,69 -151,72 -164,69',
+'-10,36 -9,44 -1,44 -5,49 6,53 12,55 21,55 30,60 23,66 14,56 5,59 14,68 27,71 42,67 39,64 53,69 68,69 72,73 82,71 105,77 113,73 125,73 135,71 149,73 162,69 179,69 190,66 182,65 179,62 171,60 163,56 157,51 156,57 163,61 154,59 146,60 139,56 141,52 141,48 135,43 130,42 129,36 126,34 125,39 122,40 121,37 119,35 122,31 120,26 115,22 109,21 106,20 109,15 108,11 105,9 104,12 100,14 100,8 104,2 102,1 98,8 98,16 94,16 92,22 87,21 80,15 77,8 73,16 69,23 59,25 50,30 56,24 59,22 48,14 43,13 36,29 35,36 28,36 23,40 24,35 17,45 15,38 9,44 3,42',
+'-81,9 -68,12 -50,2 -35,-7 -45,-24 -55,-34 -68,-55 -74,-48 -71,-20 -81,-5',
+'-55,60 -73,78 -20,83 -19,70',
+'-17,15 -6,36 13,37 32,31 43,12 51,11 42,-2 35,-23 20,-35 12,-18 9,4 -11,5',
+'112,-22 114,-34 133,-32 146,-39 154,-28 144,-11 141,-17 130,-11',
+'95,6 106,-6 115,-8 105,-7','109,6 119,7 116,-4 109,-3','131,-2 141,-2 151,-10 136,-6','130,31 141,42 145,44 140,35','120,19 126,9 123,6','-8,50 -5,59 2,51','49,-12 47,-25 44,-21','166,-46 178,-36 174,-43'
+,'141,42 144,44 145,42 142,41','142,46 144,50 143,54 141,51','121,22 122,25 120,24','-80,63 -72,72 -61,66','-120,72 -115,78 -100,73','-96,75 -80,82 -65,81 -78,74'
+]){
+ const poly=outline.split(' ').map(p=>p.split(',').map(Number))
+ const line=[]
+ for(let y=-55;y<84;y+=1){
+  const cuts=[]
+  poly.forEach(([a,b],i)=>{
+   const [d,e]=poly[(i+1)%poly.length]
+   if((b>y)!=(e>y))cuts.push(a+(d-a)*(y-b)/(e-b))
+  })
+  cuts.sort((a,b)=>a-b)
+  for(let i=0;i<cuts.length;i+=2)for(let x=Math.ceil(cuts[i]);x<cuts[i+1];x++)land.push(xyz(y,x))
+ }
+ poly.forEach(([a,b],i)=>{
+  const [d,e]=poly[(i+1)%poly.length]
+  line.push(...sample(Math.ceil(hypot(d-a,e-b)),t=>xyz(b+t*(e-b),a+t*(d-a))))
+ })
+ coasts.push(line)
+}
+function circle(c,x,y,r,color,width=0){
+ c.beginPath();c.arc(x,y,r,0,2*PI)
+ if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke()}else{c.fillStyle=color;c.fill()}
+}
+function stroke(line,color,w){
+ g.beginPath()
+ let down=false
+ for(const [x,y,z] of line){
+  if(z>=0)down?g.lineTo(x,y):g.moveTo(x,y)
+  down=z>=0
+ }
+ g.strokeStyle=color;g.lineWidth=w;g.stroke()
+}
+function globe(){
+ front=xyz(lat,lon);east=xyz(0,lon+90);north=cross(front,east)
+ g.clearRect(0,0,W,H)
+ for(let i=1;i<280;i++)circle(g,W*((sin(i*532)*43758.54%1)*.5+.5),H*((sin(i*59)*1729.71%1)*.5+.5),i%5?.45:.85,'#9fcaff55')
+ let fill=g.createRadialGradient(X-R*.32,Y-R*.38,0,X,Y,R)
+ ;['#153957','#0b2239','#071625','#103451'].forEach((c,i)=>fill.addColorStop([0,.65,.95,1][i],c))
+ g.shadowBlur=24*ratio;g.shadowColor='#3099ee55';circle(g,X,Y,R,fill);g.shadowBlur=0
+ g.save();g.beginPath();g.arc(X,Y,R,0,PI*2);g.clip()
+ g.fillStyle='#5093a9'
+ for(const p of land){
+  let [x,y,z]=project(p)
+  if(z>0){let s=R*.0078;g.fillRect(x-s/2,y-s/2,s,s)}
+ }
+ grid.forEach(l=>stroke(l.map(project),'#64baf536',.7))
+ coasts.forEach(l=>stroke(l.map(project),'#73cce6aa',.85))
+ if(cone)drawCaps()
+ g.restore()
+ circle(g,X,Y,R,'#69c8ff99',1)
+ if(!cone){
+  const a=points[0],b=points[target],n=unit(cross(a,b)),angle=acos(dot(a,b))
+  paths=[0,1,-1].map(k=>sample(180,t=>{
+   const p=unit(add(scale(a,sin((1-t)*angle)),b,sin(t*angle)))
+   return project(unit(add(p,n,k*sin(PI*t)*min(.05,8/R,angle*.18))))
+  }))
+  g.setLineDash([3,4]);stroke(paths[0],'#deedf59a',1);g.setLineDash([])
+  stroke(paths[1],ice,1.9);stroke(paths[2],gold,1.9)
+ }
+ labels()
+ ctx.clearRect(0,0,W,H);ctx.drawImage(bg,0,0,W,H)
+}
+function labels(){
+ hits=[]
+ const used=[],size=W>460?15:12
+ const order=cone?[0,2,3,6]:[0,target,...[1,2,3,4,5,6,7].filter(i=>i!==target)]
+ for(const i of order){
+  const [x,y,z]=project(points[i])
+  if(z<0)continue
+  const main=cone||!i||i===target,c=cone&&i?colors[[2,3,6].indexOf(i)]:main?'#fff':'#96bfd6'
+  circle(g,x,y,main?5:3,'#05131e')
+  circle(g,x,y,main?3.4:2.2,c)
+  if(main)circle(g,x,y,7,c+'88',1)
+  hits.push({i,x,y})
+  if(!main)continue
+  const w=size*names[i].length+10
+  let bx,by
+  for(const [dx,dy] of [[0,20],[0,-21],[1,0],[-1,0],[0,37]]){
+   bx=max(3,min(W-w-3,x-w/2+dx*(w/2+10)));by=y+dy
+   if(by>42&&by<H-33&&!used.some(([a,b,l])=>bx<a+l&&bx+w>a&&Math.abs(by-b)<21)&&!order.some(j=>{
+    const [u,v,d]=project(points[j]);return d>=0&&u>bx-5&&u<bx+w+5&&Math.abs(v-by)<13
+   }))break
+  }
+  by=max(45,min(H-37,by))
+  used.push([bx,by,w]);hits.push({i,x:bx+w/2,y:by,w})
+  g.fillStyle='#06101ee6';g.beginPath();g.roundRect(bx,by-10,w,20,5);g.fill()
+  g.fillStyle=c;g.font='600 '+size+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(names[i],bx+w/2,by+1)
+ }
+}
+function animate(now){
+ if(!cone&&W){
+  ctx.clearRect(0,0,W,H);ctx.drawImage(bg,0,0,W,H)
+  const time=((now-start)/4300)%1.13
+  ;[V_HCF,V_SMF].forEach((v,i)=>{
+   let f=time*v/V_SMF
+   if(f<0||f>1)return
+   for(let j=20;j>=0;j--){
+    const t=(f-j*.002)*2
+    if(t<0)continue
+    const path=paths[i+1],u=(1-Math.abs(t-1))*180,k=min(179,Math.floor(u))
+    const [x,y,z]=add(scale(path[k],1-u+k),path[k+1],u-k)
+    if(z<0)continue
+    ctx.globalAlpha=1-j/21
+    ctx.shadowColor=i?gold:ice;ctx.shadowBlur=j?0:12*ratio
+    circle(ctx,x,y,j?3-j*.12:4,i?gold:ice)
+    if(!j)circle(ctx,x,y,2.4,'white')
+   }
+   ctx.globalAlpha=1;ctx.shadowBlur=0
+  })
+ }
+ requestAnimationFrame(animate)
+}
+function drawCaps(){
+ // Inverse orthographic projection. Test each visible surface point against all three caps.
+ const step=R<190?1:1.5
+ const axes=anchors.map(a=>[dot(a,east),dot(a,north),dot(a,front)])
+ for(let y=-R;y<R;y+=step)for(let x=-R;x<R;x+=step){
+  const z=R*R-x*x-y*y
+  if(z<0)continue
+  let mask=0
+  for(let i=0;i<3;i++){
+   const a=axes[i]
+   if(x*a[0]-y*a[1]+Math.sqrt(z)*a[2]>=R*limits[i])mask|=1<<i
+  }
+  if(mask){
+   g.fillStyle=['','#4cd4e81c','#f4b7401c','#99eeec35','#c29bff17','#86bfff37','#efbb9937','#62fff799'][mask]
+   g.fillRect(X+x,Y+y,step+.15,step+.15)
+  }
+ }
+ rings.forEach((line,i)=>stroke(line.map(project),colors[i],1.7))
+}
+const within=p=>anchors.every((a,i)=>dot(p,a)>=limits[i]-1e-10)
+function overlap(){
+ if(anchors.some(within))return true
+ // Intersect pairs of boundary planes with the unit sphere.
+ for(let i=0;i<3;i++)for(let j=0;j<i;j++){
+  const a=anchors[i],b=anchors[j],d=dot(a,b)
+  const v=add(scale(a,(limits[i]-d*limits[j])/(1-d*d)),b,(limits[j]-d*limits[i])/(1-d*d))
+  const h=1-dot(v,v)
+  if(h>=0){
+   const n=scale(unit(cross(a,b)),Math.sqrt(h))
+   if(within(add(v,n))||within(add(v,n,-1)))return true
+  }
+ }
+ return false
+}
+function pressed(el,on){el.setAttribute('aria-pressed',on)}
+function track(el){el.style.setProperty('--u',100*(el.value-el.min)/(el.max-el.min)+'%')}
+const inputs=anchors.map((a,i)=>{
+ const label=document.createElement('label')
+ label.style.setProperty('--c',colors[i])
+ label.innerHTML='<span class="row">'+['东京','新加坡','旧金山'][i]+' RTT<output></output><small></small></span><input type="range" min="0.4" max="190" step=".1">'
+ $('sliders').append(label)
+ const input=label.lastChild
+ input.oninput=updateCone
+ input.value=presets[0][i]
+ return input
+})
+function updateCone(){
+ const times=inputs.map(el=>+el.value)
+ const active=presets.findIndex(p=>p.every((v,i)=>times[i]===v))
+ pressed($('real'),active===0);pressed($('proxy'),active===1)
+ rings=anchors.map((a,i)=>{
+  const el=inputs[i],r=times[i]*V_SMF/2,t=r/R_EARTH
+  track(el)
+  el.parentNode.querySelector('output').textContent=times[i]+' ms'
+  el.parentNode.querySelector('small').textContent='≤ '+r.toFixed(1)+' km'
+  limits[i]=cos(t)
+  const u=unit(cross(a,[0,0,1])),v=cross(a,u)
+  return sample(360,f=>add(scale(a,cos(t)),add(scale(u,cos(f*2*PI)),v,sin(f*2*PI)),sin(t)))
+ })
+ const ok=overlap()
+ $('route').textContent=ok?'三圈交集 · 高亮区域':'三圈无交集'
+ $('result').innerHTML='<b class="'+(ok?'ice':'gold')+'">'+(ok?'有交集':'无交集')+'</b>　'+(active===1?'测出 0.4 ms 不是住在机房隔壁，是有代理在约 40 km 内替它应答了。':active===0?'范围锁在东亚，上海就在交集内。':within(points[0])?'上海仍在三个锚点的允许范围内。':ok?'三个范围仍有重叠，但已排除上海。':'同一地点无法满足这三组往返时间。')
+ globe()
+}
+function readings(){
+ const d=R_EARTH*acos(dot(points[0],points[target])),ms=2*d/V_SMF,f=+$('factor').value
+ $('distance').textContent=d.toFixed(1)
+ $('base').textContent=ms.toFixed(1)
+ $('cable').textContent=(ms*f).toFixed(1)
+ $('saved').textContent=(ms-2*d/V_HCF).toFixed(1)
+ $('multiple').textContent=Number(f.toFixed(2)).toFixed(Number.isInteger(f*10)?1:2)+'×'
+ track($('factor'))
+ start=performance.now()
+}
+function reset(){
+ if(cone){lat=30;lon=154}
+ else{
+  const mid=unit(add(points[0],points[target]))
+  lat=asin(mid[2])/D-(target===6?26:12);lon=Math.atan2(mid[1],mid[0])/D
+ }
+ globe()
+}
+function mode(value){
+ cone=value
+ pressed($('raceTab'),!cone);pressed($('coneTab'),cone)
+ $('race').hidden=cone;$('cone').hidden=!cone
+ $('legend').innerHTML=(cone?['东京','新加坡','旧金山']:['玻璃 204.2','空芯 299.7','真空极限']).map((s,i)=>'<span class="'+(!cone&&i===2?'vac':'')+'" style="--c:'+(cone?colors[i]:[gold,ice,'white'][i])+'">'+s+'</span>').join('')+(cone?'':' km/ms')
+ if(!cone){
+  $('route').textContent='上海 ⇄ '+names[target]+' · 慢放'
+  Array.from($('cities').children).forEach((b,i)=>pressed(b,target===i+1))
+  readings()
+ }else updateCone()
+ reset()
+}
+names.slice(1).forEach((s,i)=>{
+ const b=document.createElement('button');b.textContent=s
+ b.onclick=()=>{target=i+1;mode(false)}
+ $('cities').append(b)
+})
+;['real','proxy'].forEach((id,i)=>$(id).onclick=()=>{
+ inputs.forEach((el,j)=>el.value=presets[i][j]);mode(true)
+})
+$('raceTab').onclick=()=>mode(false);$('coneTab').onclick=()=>mode(true)
+$('reset').onclick=reset;$('factor').oninput=readings
+$('send').onclick=()=>{reset();readings()}
+let drag
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,lon,lat]
+}
+canvas.onpointermove=e=>{
+ if(!drag)return
+ const [x,y,l,t]=drag
+ lon=l-(e.clientX-x)*70/R;lat=min(89,max(-89,t+(e.clientY-y)*70/R));globe()
+}
+canvas.onpointerup=e=>{
+ if(drag&&!cone&&hypot(e.clientX-drag[0],e.clientY-drag[1])<6){
+  const dist=h=>hypot(max(0,Math.abs(h.x-e.offsetX)-(h.w||0)/2),h.y-e.offsetY)
+  const hit=hits.filter(h=>h.i&&dist(h)<15).sort((a,b)=>dist(a)-dist(b))[0]
+  if(hit){target=hit.i;mode(false)}
+ }
+ drag=null
+}
+canvas.onpointercancel=()=>drag=null
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight;ratio=min(devicePixelRatio,3)
+ X=W/2;Y=H/2+4;R=min(W*.465,(H-62)*.5)
+ for(const c of [canvas,bg]){
+  c.width=W*ratio;c.height=H*ratio;c.getContext('2d').scale(ratio,ratio)
+ }
+}
+resize();mode(false)
+new ResizeObserver(()=>{resize();globe()}).observe(canvas)
+requestAnimationFrame(animate)
+</script></html>
