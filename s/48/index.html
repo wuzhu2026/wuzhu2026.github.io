@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纠缠不是魔法 · Bloch 球面与 3 比特 Quantum Magic 实时计算器</title>
+<style>
+*{box-sizing:border-box}
+:root{--ice:#5eead4;--gold:#fbbf24;--line:#223043;--dim:#9caec3}
+body{margin:0;background:#07090e;color:#eff5fc;font:14px/1.45 -apple-system,"PingFang SC",sans-serif}
+main{max-width:1110px;margin:auto;padding:15px min(4vw,25px)}
+header,h2,.row,nav,.read{display:flex;align-items:center;justify-content:space-between;gap:7px}
+header,small,output,b,.coord{font:600 11px ui-monospace,Menlo,monospace}
+header{color:var(--ice);letter-spacing:1.6px}
+header i{height:1px;flex:1;background:linear-gradient(90deg,#275253,#1a2332)}
+h1{font-size:28px;margin:6px 0 12px;letter-spacing:1px}
+h1 span{color:var(--gold)}
+article{display:grid;gap:12px}
+section{border:1px solid var(--line);background:#0c111b;border-radius:18px;padding:13px;min-width:0}
+h2{font-size:16px;margin:0;justify-content:start}
+h2 b{color:var(--ice);font-size:13px}
+small{margin-left:auto;color:var(--dim);font-weight:400}
+figure{position:relative;margin:4px -12px;background:radial-gradient(#7094ac22 .8px,transparent 1px) center/16px 16px,radial-gradient(ellipse closest-side,#193246,transparent)}
+canvas{display:block;width:100%;height:clamp(226px,28svh,310px);touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+figure div{position:absolute;pointer-events:none;font-size:11px;color:var(--dim)}
+#value{top:3px;left:13px}
+output{font-size:17px}
+#single{display:block;font-size:19px;color:var(--gold)}
+#scale{right:12px;bottom:6px;text-align:right;font:10px monospace}
+#scale i{display:block;margin:5px 2px 5px auto;width:5px;height:65px;border-radius:3px;background:linear-gradient(#ffe396,#de8628,#37bcbf,#113461)}
+.coord{text-align:center;color:#bed0e1;margin:5px 0 11px;font-size:12px}
+button{cursor:pointer;touch-action:manipulation;background:#111a28;border:1px solid #253347;color:#dbe6f5;border-radius:10px;min-height:37px;font-weight:500;font-family:inherit;font-size:14px;padding:0;flex:1}
+button:hover{border-color:#5d7389}
+button:active{transform:scale(.97)}
+[aria-pressed=true],#random{color:var(--ice);background:#10302f;border-color:#28615e}
+#inject,#one [aria-pressed=true]{color:var(--gold);background:#302512;border-color:#765820}
+p,footer{margin:10px 0 0;font-size:12px;color:var(--dim)}
+#three{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px}
+.read{gap:6%;margin:15px 0}
+.metrics{flex:1}
+.row{color:var(--ice);font-size:13px}
+.gold{color:var(--gold)}
+.track{height:7px;border-radius:5px;background:#1c293a;margin:7px 0}
+.track i{display:block;height:100%;background:var(--ice);border-radius:inherit;transition:width .22s}
+#mb{background:var(--gold)}
+#cells{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:96px;aspect-ratio:1}
+#cells i{border-radius:2px;background:#1c293a}
+#history{font-size:12px;color:#bed0e1;margin-top:10px;text-align:center}
+footer{line-height:1.65}
+@media(min-width:800px){
+main{padding-top:4vh}h1{font-size:36px;margin:10px 0 20px}
+article{grid-template-columns:1fr 1fr;gap:20px}
+section{padding:20px;display:flex;flex-direction:column;justify-content:space-between}
+canvas{height:clamp(315px,44vh,420px)}
+#cells{width:142px;gap:4px}
+button{min-height:44px}h2{font-size:19px}output,#single{font-size:23px}
+p,footer,#history,.row{font-size:14px}footer{margin-top:18px}
+}
+@media(max-width:360px){button,.coord{font-size:11px}#cells{width:80px}small{font-size:10px}}
+</style>
+<main>
+<header>QUANTUM MAGIC <i></i> LAB / 48</header>
+<h1>纠缠<span>不是</span>魔法</h1>
+<article>
+<section>
+<h2><b>01</b> Bloch 球面 <small>拖动旋转 · 拖白点改态</small></h2>
+<figure>
+<canvas aria-label="单比特 Magic 热力球"></canvas>
+<div id="value">Magic M₂<output id="single"></output></div>
+<div id="scale">0.4055<i></i>0</div>
+</figure>
+<div class="coord"></div>
+<nav id="one"><button>|0⟩</button><button>|+⟩</button><button>|T⟩</button><button>|F⟩</button></nav>
+<p>6 个轴端都是稳定态，M₂ 为 0。峰值在 8 个金色斜角，赤道上的 |T⟩ 还没到顶。</p>
+</section>
+<section>
+<h2><b>02</b> 3 比特实验台 <small>q₀ ↔ q₁q₂ · nats</small></h2>
+<nav id="three"><button>GHZ</button><button>Bell⊗|0⟩</button><button>|T⟩⊗³</button><button>W 态</button><button>CCZ|+++⟩</button><button>|000⟩</button></nav>
+<div class="read">
+<div class="metrics">
+<div class="row">纠缠 Sᵥₙ <output id="entropy"></output></div>
+<div class="track" title="上限 ln 2"><i id="sb"></i></div>
+<div class="row gold">Magic M₂ <output id="magic"></output></div>
+<div class="track" title="刻度上限 ln 8"><i id="mb"></i></div>
+<div class="row" style="color:#bdccdf">非零 Pauli <b id="count"></b></div>
+</div>
+<div id="cells" aria-label="Pauli 期望值绝对值，按 I X Y Z 字典序排列"></div>
+</div>
+<nav><button id="inject">+1 T 门</button><button id="random">⇄　随机 Clifford</button></nav>
+<div id="history" aria-live="polite"></div>
+<p>先加 T 门，再试几次 Clifford。纠缠可以变，Magic 和亮格数保持不变。</p>
+</section>
+</article>
+<footer>按 Gottesman–Knill 定理，Bell、GHZ 等稳定态的 Clifford 电路可被经典计算机高效模拟。Magic 是超越这类模拟的资源，也受到全息时空与量子混沌研究的关注。仅有 Magic 并不保证量子加速。</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), fmt=x=>x.toFixed(4)
+function select(id,index){
+  $(id).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+}
+const A=Math.SQRT1_2,B=1/Math.sqrt(3),peak=Math.log(1.5)
+const presets=[[0,0,1],[1,0,0],[A,A,0],[B,B,B]]
+function heat(x,y,z){return -Math.log((1+x*x*x*x+y*y*y*y+z*z*z*z)/2)}
+const canvas=$('canvas'),ctx=canvas.getContext('2d')
+let yaw=.14,pitch=.39,n=presets[2],r,cx,cy,ex,ey,ez,drag
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+function project(v){return [cx+r*dot(v,ex),cy-r*dot(v,ey),dot(v,ez)]}
+function world(u,v,w){return ex.map((a,i)=>a*u+ey[i]*v+ez[i]*w)}
+// Inverse orthographic projection. Cache the surface while the state moves.
+const layer=document.createElement('canvas'),g=layer.getContext('2d')
+const colors=[[7,19,47],[14,57,100],[18,118,146],[51,189,185],[201,119,39],[255,192,37],[255,241,152]]
+function surface(){
+  const s=Math.sin(yaw),c=Math.cos(yaw),h=Math.sin(pitch),k=Math.cos(pitch)
+  ex=[-s,c,0];ey=[-c*h,-s*h,k];ez=[c*k,s*k,h]
+  const D=2*r+1
+  layer.width=layer.height=D
+  const img=g.createImageData(D,D)
+  for(let j=0;j<D;j++)for(let i=0;i<D;i++){
+    const u=(i-r)/r,v=(r-j)/r,w2=1-u*u-v*v
+    if(w2<0)continue
+    const w=Math.sqrt(w2),x=ex[0]*u+ey[0]*v+ez[0]*w,y=ex[1]*u+ey[1]*v+ez[1]*w,z=ey[2]*v+ez[2]*w
+    const t=Math.min(5.999999,6*heat(x,y,z)/peak),a=Math.floor(t),f=t-a
+    const shade=(.53+.43*w+.12*v)*(1-.14*(f*3%1<.085))
+    const p=(j*D+i)*4
+    for(let m=0;m<3;m++)img.data[p+m]=(colors[a][m]*(1-f)+colors[a+1][m]*f)*shade+65*w2**0.1*(1-w)**8
+    img.data[p+3]=255
+  }
+  g.putImageData(img,0,0)
+  // Latitude and longitude lines on the visible hemisphere.
+  g.translate(r,r);g.strokeStyle='#d6fbff52';g.lineWidth=.005*r
+  for(let l=0;l<23;l++){
+    const angle=(l-5)*Math.PI/12
+    g.beginPath()
+    for(let j=0;j<=240;j++){
+      const t=j*Math.PI/120,lat=l<11?angle:t,lon=l<11?t:angle
+      const p=[Math.cos(lat)*Math.cos(lon),Math.cos(lat)*Math.sin(lon),Math.sin(lat)]
+      if(dot(p,ez)>=0)g.lineTo(r*dot(p,ex),-r*dot(p,ey))
+      else g.moveTo(r*dot(p,ex),-r*dot(p,ey))
+    }
+    g.stroke()
+  }
+  draw()
+}
+function circle(x,y,r,fill,line){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()
+  ctx.strokeStyle=line;ctx.stroke()
+}
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(layer,cx-r,cy-r)
+  const d=canvas.height/canvas.clientHeight
+  ctx.lineWidth=d
+  circle(cx,cy,r,'transparent','#80d9ff99')
+  ctx.font='600 '+12*d+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
+  for(let i=0;i<6;i++){
+    const p=[0,0,0];p[i>>1]=i%2?-1:1
+    const [x,y,w]=project(p)
+    ctx.setLineDash([3*d,4*d]);ctx.strokeStyle='#dffcff88';ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([])
+    circle(x,y,3.6*d,'#081633',w<0?'#688ca6':'#67efff')
+    ctx.fillStyle=w<0?'#b0bfd2':'white';ctx.shadowColor='#000';ctx.shadowBlur=d*4
+    const label=['|+⟩','|−⟩','|+i⟩','|−i⟩','|0⟩','|1⟩'][i]
+    const tx=x+(i<4?19*d*Math.sign(x-cx||1):0),ty=y+(i>=4?13*d*Math.sign(y-cy||1):0)
+    ctx.strokeStyle='#071225bb';ctx.lineWidth=2.5*d;ctx.strokeText(label,tx,ty)
+    ctx.lineWidth=d;ctx.fillText(label,tx,ty)
+    ctx.shadowBlur=0
+  }
+  for(let i=0;i<8;i++){
+    const [x,y,w]=project([1,2,4].map(mask=>i&mask?B:-B))
+    if(w>0){ctx.shadowBlur=9*d;ctx.shadowColor='#ffd039';circle(x,y,3*d,'#ffffcc','#fbbf24');ctx.shadowBlur=0}
+  }
+  const [x,y,w]=project(n)
+  ctx.lineWidth=2*d;ctx.strokeStyle='white';ctx.shadowBlur=5*d;ctx.shadowColor='#030916'
+  if(w<0)ctx.setLineDash([4*d,3*d])
+  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke()
+  circle(x,y,9*d,'#08142066','white');ctx.setLineDash([])
+  circle(x,y,4*d,'white','white');ctx.shadowBlur=0
+  $('#single').textContent=fmt(heat(...n))
+  $('.coord').textContent='n = ('+n.map(x=>x.toFixed(3)).join(', ')+')'
+}
+new ResizeObserver(()=>{
+  canvas.width=canvas.clientWidth*2;canvas.height=canvas.clientHeight*2
+  cx=canvas.width/2;cy=canvas.height/2;r=Math.floor(Math.min(cx*.71,cy-28))
+  surface()
+}).observe(canvas)
+function pos(e){const b=canvas.getBoundingClientRect();return [(e.clientX-b.left)*2,(e.clientY-b.top)*2]}
+canvas.onpointerdown=e=>{
+  const [x,y]=pos(e),[a,b,w]=project(n)
+  drag={x,y,state:Math.hypot(x-a,y-b)<40,sign:w<0?-1:1}
+  canvas.setPointerCapture(e.pointerId)
+}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onpointermove=e=>{
+  if(!drag)return
+  const [x,y]=pos(e)
+  if(drag.state){
+    let u=(x-cx)/r,v=(cy-y)/r,t=Math.max(1,Math.hypot(u,v))
+    n=world(u/t,v/t,drag.sign*Math.sqrt(Math.max(0,1-u*u-v*v)))
+    select('#one',-1);draw()
+  }else{
+    yaw-=(x-drag.x)/r;pitch=Math.max(-1.57,Math.min(1.57,pitch+(y-drag.y)/r))
+    drag.x=x;drag.y=y;surface()
+  }
+}
+$('#one').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{n=presets[i];select('#one',i);draw()})
+select('#one',2)
+// Each amplitude is [real, imaginary]. q0 is the most significant bit.
+function normalize(v){
+  const norm=Math.hypot(...v.flat())
+  return v.map(z=>z.map(x=>x/norm))
+}
+function gate(v,op,q,target){
+  const bit=4>>q
+  return v.map(([a,b],i)=>{
+    if(op==='CX')return v[i&bit?i^(4>>target):i]
+    if(op==='H'){
+      const [c,d]=v[i^bit],s=i&bit?-1:1
+      return [(c+s*a)*A,(d+s*b)*A]
+    }
+    if(!(i&bit))return [a,b]
+    return op==='T'?[(a-b)*A,(a+b)*A]:[-b,a]
+  })
+}
+function initial(id){
+  let v=Array.from({length:8},(_,i)=>[
+    +[i===0||i===7,i===0||i===6,true,[1,2,4].includes(i),i===7?-1:1,i===0][id],0])
+  if(id===2)for(let q=0;q<3;q++)v=gate(v,'T',q)
+  return normalize(v)
+}
+const strings=Array.from({length:64},(_,i)=>[4,2,0].map(k=>'IXYZ'[(i>>k)&3]).join(''))
+function expectation(v,p){
+  let sum=0
+  for(let i=0;i<8;i++){
+    let [a,b]=v[i],j=i
+    for(let q=0;q<3;q++){
+      const bit=4>>q,s=i&bit?-1:1
+      if(p[q]==='X'||p[q]==='Y')j^=bit
+      if(p[q]==='Y')[a,b]=[-s*b,s*a]
+      if(p[q]==='Z'){a*=s;b*=s}
+    }
+    sum+=v[j][0]*a+v[j][1]*b
+  }
+  return sum
+}
+function measure(v){
+  const values=strings.map(p=>expectation(v,p))
+  const m=Math.max(0,-Math.log(values.reduce((t,x)=>t+x**4,0)/8))
+  const count=values.filter(x=>x*x>1e-12).length
+  // XII, YII, ZII form the Bloch vector of the reduced density matrix.
+  const length=Math.min(1,Math.hypot(values[16],values[32],values[48]))
+  const s=[(1+length)/2,(1-length)/2].reduce((t,x)=>x>1e-15?t-x*Math.log(x):t,0)
+  return {s,m,count,values}
+}
+function clifford(v){
+  const pick=()=>Math.floor(Math.random()*3)
+  for(let i=0;i<40;i++){
+    const q=pick()
+    v=gate(v,['H','S','CX'][pick()],q,(q+1+Math.floor(Math.random()*2))%3)
+  }
+  return normalize(v)
+}
+let state,last,turn,round
+const cells=strings.map(()=>$('#cells').appendChild(document.createElement('i')))
+function render(action){
+  const cur=measure(state)
+  $('#entropy').textContent=fmt(cur.s)
+  $('#magic').textContent=fmt(cur.m)
+  $('#sb').style.width=100*cur.s/Math.LN2+'%'
+  $('#mb').style.width=100*cur.m/Math.log(8)+'%'
+  $('#count').textContent=cur.count+' / 64'
+  cells.forEach((el,i)=>{
+    const x=cur.values[i]
+    el.style.background=x*x>1e-12?'rgba(251,191,36,'+(.16+.84*Math.abs(x))+')':''
+    el.title=strings[i]+'  '+fmt(x)
+  })
+  if(typeof action==='string')select('#three',-1)
+  $('#history').textContent=action==='C'?
+    '第 '+round+' 轮 · S '+fmt(last.s)+' → '+fmt(cur.s)+' · ΔM₂ '+fmt(Math.abs(cur.m-last.m)):
+    action==='T'?'T(q'+((turn-1)%3)+') · M₂ '+fmt(last.m)+' → '+fmt(cur.m):
+    ['GHZ 的纠缠达到上限，Magic 却为零。','第三个比特独立，前两个比特最大纠缠。','三个独立的 T 态，没有纠缠也有 Magic。','W 态同时拥有纠缠和 Magic。','只翻转 |111⟩ 的符号，就点亮了 29 格。','此时 T 门无效，先试试随机 Clifford。'][action??0]
+  last=cur
+}
+function reset(i){
+  state=initial(i);turn=round=0;render(i);select('#three',i)
+}
+$('#three').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>reset(i))
+$('#inject').onclick=()=>{state=normalize(gate(state,'T',turn++%3));round=0;render('T')}
+$('#random').onclick=()=>{state=clifford(state);round++;render('C')}
+reset(0)
+</script>
+</html>
