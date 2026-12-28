@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第三粒子悖论：坐在 A 上无关紧要，换到 B 上突然变成镜像？</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --bg:#080a0e;
+  --card:#0c1119;
+  --ice:#5ce1e6;
+  --gold:#f0b860;
+  --lav:#c6d4f2;
+  --ink:#e8edf5;
+  --dim:#96a4b8;
+  --line:#202c3d;
+  --red:#ff856e;
+}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;overflow-x:hidden}
+main{max-width:1120px;margin:auto;padding:22px min(4vw,24px) 28px}
+header,h2,footer,#syncToggle,.row-head,.bcr-head{display:flex;align-items:center;gap:10px}
+header,output,code,small,.mono,.formula-line{font-family:ui-monospace,Menlo,Monaco,monospace}
+header{letter-spacing:1.5px;font-size:11px;color:var(--ice);font-weight:500}
+header i{flex:1;height:1px;background:linear-gradient(90deg,#2e6268,#161f2c)}
+h1{font-size:32px;letter-spacing:.6px;line-height:1.28;margin:10px 0 6px;color:var(--ink);font-weight:700}
+h1 span{display:inline-block}
+.hook{color:var(--dim);margin:0;font-size:14.5px;max-width:740px}
+article{display:grid;grid-template-columns:1.18fr 1fr;gap:16px;margin:16px 0 14px;align-items:start}
+section{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:16px;min-width:0}
+#plot{padding:0;overflow:hidden;display:flex;flex-direction:column}
+figure{margin:0;position:relative;background:#05070b;width:100%;height:468px}
+canvas{display:block;width:100%;height:100%}
+.metrics{display:grid;grid-template-columns:1fr 1.15fr 1.1fr;text-align:center;padding:12px 6px;background:var(--card);border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
+.metrics div+div{border-left:1px solid var(--line)}
+.metrics output{display:block;font-size:21px;font-weight:600;margin-top:3px;color:var(--gold);line-height:1.2}
+.metrics output.ice{color:var(--ice)}
+.metrics output.lav{color:var(--lav)}
+.metrics output.gold{color:var(--gold)}
+.metrics small{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+.controls-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+h2{font-size:15px;margin:0 0 10px;font-weight:600;color:var(--ink)}
+h2 small{margin-left:auto;font-size:11px;color:var(--dim);font-weight:400}
+.frame-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+button{
+  cursor:pointer;touch-action:manipulation;
+  background:#111a26;border:1px solid #263449;color:#d6e1ee;
+  border-radius:10px;min-height:42px;font-size:13.5px;font-weight:500;
+  padding:0 8px;font-family:inherit;transition:border-color .15s,background .15s,color .15s
+}
+button:hover{border-color:#536680}
+button:active{transform:scale(.985)}
+.frame-btns button{display:flex;align-items:center;justify-content:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot-a{background:var(--ice);box-shadow:0 0 7px var(--ice)}
+.dot-b{background:var(--gold);box-shadow:0 0 7px var(--gold)}
+.dot-c{background:var(--lav);box-shadow:0 0 7px var(--lav)}
+.frame-btns button[data-frame="A"][aria-pressed="true"]{color:var(--ice);background:#0f2a30;border-color:#2f7882}
+.frame-btns button[data-frame="B"][aria-pressed="true"]{color:var(--gold);background:#282012;border-color:#7d5e2c}
+.frame-btns button[data-frame="C"][aria-pressed="true"]{color:var(--lav);background:#1b2235;border-color:#5d6e96}
+
+.slider-block{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.row-head{justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--ink)}
+.row-head .val{font:600 15px ui-monospace,Menlo,monospace;color:var(--lav)}
+.row-head .fixed{font:500 11px ui-monospace,Menlo,monospace;color:var(--dim);margin-left:auto;margin-right:8px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:99px;
+  background:#1b2636;outline:none;margin:4px 0 8px;cursor:pointer
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--lav);border:2px solid #080a0e;box-shadow:0 0 0 2px #475878;cursor:pointer
+}
+input[type=range]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:var(--lav);border:2px solid #080a0e;box-shadow:0 0 0 2px #475878;cursor:pointer
+}
+.ticks{display:flex;justify-content:space-between;font:500 10.5px ui-monospace,Menlo,monospace;color:var(--dim);margin-bottom:10px}
+.formula-grid{display:grid;grid-template-columns:1fr;gap:5px;background:#080c12;border:1px solid #182230;border-radius:10px;padding:9px 10px}
+.formula-line{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--dim);padding:2px 4px;border-radius:6px}
+.formula-line.active-A{background:#0d2328;color:var(--ice)}
+.formula-line.active-B{background:#241c10;color:var(--gold)}
+.formula-line.active-C{background:#182032;color:var(--lav)}
+.formula-line b{font-weight:600}
+
+.playback{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+.playback button{min-height:38px;font-size:13px}
+#btnPause[aria-pressed="true"]{color:var(--gold);border-color:#694e2e;background:#211a10}
+
+/* Brukner-Castro-Ruiz verification strip */
+#bcrSection{padding:14px 16px}
+#syncToggle{
+  background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;
+  width:100%;min-height:42px;padding:0 0 11px;margin:0 0 10px;
+  font-size:14px;font-weight:600;color:var(--ink);text-align:left;justify-content:space-between
+}
+#syncToggle:hover{border-color:var(--line)}
+#syncToggle:active{transform:none}
+#syncToggle span{display:block}
+#syncToggle small{display:block;font-size:11px;color:var(--dim);font-weight:400;margin-top:2px}
+#syncToggle i{flex-shrink:0;background:#364354;border-radius:24px;width:42px;height:24px;padding:3px;transition:background .18s;display:flex;align-items:center}
+#syncToggle i:before{content:"";display:block;background:#fff;width:18px;height:18px;border-radius:50%;transition:transform .18s}
+#syncToggle[aria-checked="true"] i{background:var(--ice)}
+#syncToggle[aria-checked="true"] i:before{transform:translateX(18px);background:#080a0e}
+
+.bcr-sub{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-bottom:8px}
+.bcr-sub code{color:var(--gold);font-size:12px}
+.bcr-rows{display:grid;gap:6px}
+.bcr-row{
+  display:grid;grid-template-columns:46px 104px 1fr 94px;align-items:center;gap:7px;
+  background:#080c12;border:1px solid #182230;border-radius:9px;padding:6px 8px;
+  font:500 11px ui-monospace,Menlo,monospace
+}
+.bcr-row.cur{border-color:#3a4f6b;background:#0e1622}
+.bcr-row.err{border-color:#5e2d28;background:#190e10}
+.bcr-tag{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--ink)}
+.bcr-expr{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcr-row.err .bcr-expr{color:var(--red)}
+.bcr-bar-wrap{position:relative;height:16px;background:#05080d;border-radius:4px;border:1px solid #17202d;overflow:hidden}
+.bcr-zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#2f3f54}
+.bcr-span{position:absolute;top:4px;height:8px;border-radius:3px;opacity:.85;transition:left .2s,width .2s}
+.bcr-mean{position:absolute;top:2px;width:3px;height:12px;border-radius:2px;background:#fff;transform:translateX(-1.5px);transition:left .2s}
+.bcr-stats{text-align:right;color:var(--ink);line-height:1.25;font-size:10.5px}
+.bcr-stats span{display:block;color:var(--dim);font-size:10px}
+.bcr-row.err .bcr-stats span{color:var(--red)}
+
+.bcr-verdict{
+  margin-top:9px;padding:7px 10px;border-radius:9px;font-size:12px;text-align:center;
+  background:#0a2226;border:1px solid #1f555c;color:var(--ice);font-weight:500
+}
+.bcr-verdict.warn{background:#221011;border-color:#69302c;color:var(--red)}
+
+.note{font-size:13px;color:var(--dim);line-height:1.65}
+.note p{margin:0 0 8px}
+.note p:last-child{margin-bottom:0}
+.note strong{color:var(--ink);font-weight:600}
+.note code{color:var(--gold);background:#080c12;border:1px solid #1b2636;padding:1px 5px;border-radius:5px;font-size:12px}
+footer{justify-content:space-between;flex-wrap:wrap;font-size:12px;margin-top:14px;color:var(--dim)}
+a{color:var(--ice);text-underline-offset:3px}
+
+@media(max-width:899px){
+  main{max-width:560px;padding:12px 12px 22px}
+  header{font-size:10px;letter-spacing:.7px}
+  h1{font-size:clamp(20px,6vw,25px);margin:6px 0 4px}
+  .hook{font-size:12.5px;line-height:1.45}
+  article{grid-template-columns:1fr;gap:10px;margin:10px 0}
+  section{padding:12px;border-radius:14px}
+  figure{height:352px}
+  .metrics{padding:9px 2px;font-size:11px}
+  .metrics output{font-size:17px}
+  .metrics small{font-size:10px}
+  h2{font-size:14px;margin-bottom:8px}
+  .frame-btns{gap:5px}
+  button{min-height:38px;font-size:12.5px;padding:0 5px}
+  .slider-block{margin-top:11px;padding-top:10px}
+  .formula-line{font-size:11px}
+  .playback{margin-top:10px}
+  #bcrSection{padding:12px}
+  #syncToggle{font-size:13px;min-height:38px;padding-bottom:9px;margin-bottom:8px}
+  .bcr-row{grid-template-columns:40px 94px 1fr 84px;gap:5px;padding:5px 6px;font-size:10px}
+  .bcr-stats{font-size:10px}
+  .bcr-verdict{font-size:11.5px;padding:6px 8px}
+  .note{font-size:12px}
+  footer{font-size:11px;gap:6px}
+}
+@media(max-width:365px){
+  button{font-size:11.5px}
+  .metrics output{font-size:15px}
+  .bcr-row{grid-template-columns:36px 84px 1fr 78px}
+}
+</style>
+<main>
+<header>SIM 53 · ARXIV:2607.15351 &amp; 2607.20815<i></i></header>
+<h1>第三粒子悖论：坐在 A 上无关紧要，<span>换到 B 上突然变成镜像？</span></h1>
+<p class="hook">在 A 眼里，C 越是死死不动、像个无关背景；切到 B 眼里，C 越是和 A 完美同步。</p>
+
+<article>
+  <section id="plot">
+    <figure><canvas id="stage" aria-label="三粒子相对坐标轨道与二维联合散点图"></canvas></figure>
+    <div class="metrics" aria-live="polite">
+      <div>当前参考系<output id="mFrame" class="ice">A 系</output><small id="mFrameSub">x_A ≡ 0</small></div>
+      <div>解析相关 ρ<output id="mRho" class="gold">0.000</output><small id="mEmpR">实测 r = 0.000</small></div>
+      <div>C 相对离散 σ<output id="mSigC" class="lav">0.150</output><small id="mSigSub">实测 s = 0.152</small></div>
+    </div>
+  </section>
+
+  <div class="controls-col">
+    <section>
+      <h2>选择参考系 <small>平滑插值切换视角</small></h2>
+      <div class="frame-btns" role="group" aria-label="参考系切换">
+        <button type="button" data-frame="A" aria-pressed="true"><i class="dot dot-a"></i>坐在 A 上看</button>
+        <button type="button" data-frame="B" aria-pressed="false"><i class="dot dot-b"></i>坐在 B 上看</button>
+        <button type="button" data-frame="C" aria-pressed="false"><i class="dot dot-c"></i>坐在 C 上看</button>
+      </div>
+
+      <div class="slider-block">
+        <div class="row-head">
+          <label for="sigCSlider">C 的独立抖动 σ<sub>C</sub></label>
+          <span class="fixed">σ<sub>B</sub> = 1.00 固定</span>
+          <span class="val" id="sigCVal">0.15</span>
+        </div>
+        <input id="sigCSlider" type="range" min="0.01" max="2.50" step="0.01" value="0.15" aria-label="C 的独立抖动 σ_C">
+        <div class="ticks"><span>0.01 几乎静止</span><span>1.00 与 B 同等</span><span>2.50 剧烈抖动</span></div>
+        <div class="formula-grid">
+          <div class="formula-line" id="fLineA"><span>A 系 ρ<sub>A</sub>(B, C) = 0</span><b id="fValA">0.000</b></div>
+          <div class="formula-line" id="fLineB"><span>B 系 ρ<sub>B</sub>(A, C) = σ<sub>B</sub> / √(σ<sub>B</sub>²+σ<sub>C</sub>²)</span><b id="fValB">0.989</b></div>
+          <div class="formula-line" id="fLineC"><span>C 系 ρ<sub>C</sub>(A, B) = σ<sub>C</sub> / √(σ<sub>B</sub>²+σ<sub>C</sub>²)</span><b id="fValC">0.148</b></div>
+        </div>
+      </div>
+
+      <div class="playback">
+        <button type="button" id="btnPause" aria-pressed="false">暂停播放</button>
+        <button type="button" id="btnResample">重新采样 120 点</button>
+      </div>
+    </section>
+
+    <section id="bcrSection">
+      <button type="button" id="syncToggle" role="switch" aria-checked="true">
+        <span>同步变换测量尺（Brukner–Castro-Ruiz）<small>测量可观测量：A 与 B 的距离 u = x<sub>B</sub> − x<sub>A</sub></small></span>
+        <i></i>
+      </button>
+      <div class="bcr-sub">
+        <span>三系分布对比（均值 μ 与 ±1σ 区间）</span>
+        <code id="bcrModeTag">同步变换 ON</code>
+      </div>
+      <div class="bcr-rows" id="bcrRows">
+        <div class="bcr-row" id="bcrRowA">
+          <span class="bcr-tag"><i class="dot dot-a"></i>A 系</span>
+          <span class="bcr-expr" id="bcrExprA">x_B^(A)</span>
+          <div class="bcr-bar-wrap"><div class="bcr-zero"></div><div class="bcr-span" id="bcrSpanA"></div><div class="bcr-mean" id="bcrMeanA"></div></div>
+          <div class="bcr-stats" id="bcrStatA"></div>
+        </div>
+        <div class="bcr-row" id="bcrRowB">
+          <span class="bcr-tag"><i class="dot dot-b"></i>B 系</span>
+          <span class="bcr-expr" id="bcrExprB">−x_A^(B)</span>
+          <div class="bcr-bar-wrap"><div class="bcr-zero"></div><div class="bcr-span" id="bcrSpanB"></div><div class="bcr-mean" id="bcrMeanB"></div></div>
+          <div class="bcr-stats" id="bcrStatB"></div>
+        </div>
+        <div class="bcr-row" id="bcrRowC">
+          <span class="bcr-tag"><i class="dot dot-c"></i>C 系</span>
+          <span class="bcr-expr" id="bcrExprC">x_B^(C)−x_A^(C)</span>
+          <div class="bcr-bar-wrap"><div class="bcr-zero"></div><div class="bcr-span" id="bcrSpanC"></div><div class="bcr-mean" id="bcrMeanC"></div></div>
+          <div class="bcr-stats" id="bcrStatC"></div>
+        </div>
+      </div>
+      <div class="bcr-verdict" id="bcrVerdict" aria-live="polite"></div>
+    </section>
+  </div>
+</article>
+
+<section class="note">
+  <h2>诚实注记 · 经典 1D 高斯关系参考系玩具模型</h2>
+  <p>本演示受 <strong>Hausmann &amp; Renner (arXiv:2607.15351, 2026)</strong> 与 <strong>Brukner &amp; Castro-Ruiz (arXiv:2607.20815, 2026)</strong> 启发，仅使用<strong>一维经典高斯相对坐标玩具模型</strong>直观展现“第三粒子相关性是参考系相对的”与“测量尺须随参考系同步变换”，并非量子实验，亦非论文全文 no-go 定理证明。</p>
+  <p>精确生成模型：在 A 系中设两独立正态相对坐标 <code>u = x_B − x_A ~ N(0, σ_B²)</code> 与 <code>v = x_C − x_A ~ N(0, σ_C²)</code>（固定 <code>σ_B = 1.00</code>，默认 <code>N = 120</code> 个独立样本）。切换参考系是保信息双射：B 系为 <code>(x_A^(B), x_C^(B)) = (−u, v − u)</code>，故 <code>ρ_B(A, C) = σ_B / √(σ_B² + σ_C²)</code>；C 系为 <code>(x_A^(C), x_B^(C)) = (−v, u − v)</code>，故 <code>ρ_C(A, B) = σ_C / √(σ_B² + σ_C²)</code>。当 <code>σ_C → 0</code> 时，C 在 A 眼里几乎静止且独立，但在 B 眼里几乎与 A 完美重合（<code>ρ_B → 1</code>）。</p>
+  <p>操作消解（Brukner–Castro-Ruiz）：物理预测的一致性要求“状态与测量尺同步变换”。欲在任意参考系测量 <code>u = x_B − x_A</code>，B 系必须读 <code>−x_A^(B)</code>、C 系必须读 <code>x_B^(C) − x_A^(C)</code>（显式依赖 A 与 B 两者）；若偷懒只读第一位坐标（Naive），B 系立即镜像反号（<code>−u</code>），C 系彻底偏离为 <code>−v</code>。</p>
+</section>
+
+<footer>
+  <span>Inspired by <a href="https://arxiv.org/abs/2607.15351">arXiv:2607.15351</a> &amp; <a href="https://arxiv.org/abs/2607.20815">arXiv:2607.20815</a> · 经典 1D 高斯模型</span>
+  <a href="../../">← 返回无住实验室</a>
+</footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const N = 120;
+  const SIGMA_B = 1.0;
+  const COLORS = { A: '#5ce1e6', B: '#f0b860', C: '#c6d4f2' };
+  const FRAMES = ['A', 'B', 'C'];
+  const INITIAL_SEED = 913;
+
+  // Seeded Mulberry32 PRNG + Box-Muller Gaussian sampler
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function generateNormals(seed) {
+    const rng = mulberry32(seed);
+    const zB = new Float64Array(N);
+    const zC = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      const u1 = Math.max(1e-12, rng());
+      const u2 = rng();
+      const u3 = Math.max(1e-12, rng());
+      const u4 = rng();
+      zB[i] = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      zC[i] = Math.sqrt(-2 * Math.log(u3)) * Math.cos(2 * Math.PI * u4);
+    }
+    return { zB, zC };
+  }
+
+  // Exact analytical quantities for (sigma_B, sigma_C)
+  function analytical(frame, sigC) {
+    const sB = SIGMA_B;
+    const hyp = Math.hypot(sB, sigC);
+    const rhoA = 0;
+    const rhoB = sB / hyp;
+    const rhoC = sigC / hyp;
+    if (frame === 'A') return { rho: rhoA, rhoA, rhoB, rhoC, sigCView: sigC, slope: 0 };
+    if (frame === 'B') return { rho: rhoB, rhoA, rhoB, rhoC, sigCView: hyp, slope: 1 };
+    return { rho: rhoC, rhoA, rhoB, rhoC, sigCView: 0, slope: 1 };
+  }
+
+  // Relative coordinates in a chosen reference frame
+  function coordsInFrame(frame, u, v) {
+    if (frame === 'A') return { a: 0, b: u, c: v, sx: u, sy: v };
+    if (frame === 'B') return { a: -u, b: 0, c: v - u, sx: -u, sy: v - u };
+    return { a: -v, b: u - v, c: 0, sx: -v, sy: u - v };
+  }
+
+  function stats1D(arr) {
+    let sum = 0;
+    for (let i = 0; i < arr.length; i++) sum += arr[i];
+    const mean = sum / arr.length;
+    let sq = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const d = arr[i] - mean;
+      sq += d * d;
+    }
+    return { mean, std: Math.sqrt(sq / arr.length) };
+  }
+
+  function stats2D(xs, ys) {
+    const sx = stats1D(xs);
+    const sy = stats1D(ys);
+    let cov = 0;
+    for (let i = 0; i < xs.length; i++) {
+      cov += (xs[i] - sx.mean) * (ys[i] - sy.mean);
+    }
+    cov /= xs.length;
+    const r = (sx.std > 1e-12 && sy.std > 1e-12) ? cov / (sx.std * sy.std) : 0;
+    const slope = sx.std > 1e-12 ? cov / (sx.std * sx.std) : 0;
+    const intercept = sy.mean - slope * sx.mean;
+    return { mx: sx.mean, my: sy.mean, stdX: sx.std, stdY: sy.std, r, slope, intercept };
+  }
+
+  function rmse(a, b) {
+    let s = 0;
+    for (let i = 0; i < a.length; i++) {
+      const d = a[i] - b[i];
+      s += d * d;
+    }
+    return Math.sqrt(s / a.length);
+  }
+
+  // Application state
+  const state = {
+    seed: INITIAL_SEED,
+    zB: null,
+    zC: null,
+    sigC: 0.15,
+    frame: 'A',
+    prevFrame: 'A',
+    transT: 1,
+    transStart: 0,
+    transDur: 420,
+    syncRuler: true,
+    paused: false,
+    playIdx: 12,
+    lastStepMs: 0,
+    stepIntervalMs: 260
+  };
+
+  function resample(seed) {
+    state.seed = seed;
+    const g = generateNormals(seed);
+    state.zB = g.zB;
+    state.zC = g.zC;
+  }
+  resample(INITIAL_SEED);
+
+  // DOM refs
+  const $ = id => document.getElementById(id);
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d');
+  const frameBtns = Array.from(document.querySelectorAll('.frame-btns button'));
+  const sigCSlider = $('sigCSlider');
+  const sigCVal = $('sigCVal');
+  const btnPause = $('btnPause');
+  const btnResample = $('btnResample');
+  const syncToggle = $('syncToggle');
+
+  function getUV() {
+    const u = new Float64Array(N);
+    const v = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      u[i] = SIGMA_B * state.zB[i];
+      v[i] = state.sigC * state.zC[i];
+    }
+    return { u, v };
+  }
+
+  function getFrameDataset(frame, u, v) {
+    const ax = new Float64Array(N);
+    const bx = new Float64Array(N);
+    const cx = new Float64Array(N);
+    const sx = new Float64Array(N);
+    const sy = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      const p = coordsInFrame(frame, u[i], v[i]);
+      ax[i] = p.a; bx[i] = p.b; cx[i] = p.c;
+      sx[i] = p.sx; sy[i] = p.sy;
+    }
+    return { ax, bx, cx, sx, sy };
+  }
+
+  function computeBCR(u, v, synced) {
+    // True observable: u = x_B - x_A
+    const obsA = new Float64Array(N);
+    const obsB = new Float64Array(N);
+    const obsC = new Float64Array(N);
+    for (let i = 0; i < N; i++) {
+      obsA[i] = u[i];
+      if (synced) {
+        obsB[i] = -(-u[i]);             // -x_A^(B) = u
+        obsC[i] = (u[i] - v[i]) - (-v[i]); // x_B^(C) - x_A^(C) = u
+      } else {
+        obsB[i] = -u[i];                // naive first coord x_A^(B) = -u (sign flip!)
+        obsC[i] = -v[i];                // naive first coord x_A^(C) = -v (completely derailed!)
+      }
+    }
+    const stA = stats1D(obsA);
+    const stB = stats1D(obsB);
+    const stC = stats1D(obsC);
+    const errA = rmse(obsA, u);
+    const errB = rmse(obsB, u);
+    const errC = rmse(obsC, u);
+    return {
+      A: { ...stA, rmse: errA, expr: 'x_B^(A)' },
+      B: { ...stB, rmse: errB, expr: synced ? '−x_A^(B)' : 'x_A^(B) = −u' },
+      C: { ...stC, rmse: errC, expr: synced ? 'x_B^(C)−x_A^(C)' : 'x_A^(C) = −v' },
+      maxMeanDiff: Math.max(Math.abs(stB.mean - stA.mean), Math.abs(stC.mean - stA.mean)),
+      maxStdDiff: Math.max(Math.abs(stB.std - stA.std), Math.abs(stC.std - stA.std)),
+      maxRmse: Math.max(errA, errB, errC)
+    };
+  }
+
+  function fmtSigned(x) {
+    const s = Math.abs(x) < 0.0005 ? 0 : x;
+    return (s >= 0 ? '+' : '−') + Math.abs(s).toFixed(2);
+  }
+
+  function updateUI() {
+    const { u, v } = getUV();
+    const ana = analytical(state.frame, state.sigC);
+    const ds = getFrameDataset(state.frame, u, v);
+    const st2 = stats2D(ds.sx, ds.sy);
+    const stC = stats1D(ds.cx);
+
+    // Frame buttons
+    for (const b of frameBtns) {
+      b.setAttribute('aria-pressed', String(b.dataset.frame === state.frame));
+    }
+
+    // Slider & formulas
+    sigCVal.textContent = state.sigC.toFixed(2);
+    $('fValA').textContent = ana.rhoA.toFixed(3);
+    $('fValB').textContent = ana.rhoB.toFixed(3);
+    $('fValC').textContent = ana.rhoC.toFixed(3);
+    for (const f of FRAMES) {
+      $('fLine' + f).className = 'formula-line' + (f === state.frame ? ' active-' + f : '');
+    }
+
+    // Metrics strip
+    const frameClass = state.frame === 'A' ? 'ice' : state.frame === 'B' ? 'gold' : 'lav';
+    const mFrame = $('mFrame');
+    mFrame.textContent = state.frame + ' 系';
+    mFrame.className = frameClass;
+    $('mFrameSub').textContent = 'x_' + state.frame + ' ≡ 0';
+
+    const mRho = $('mRho');
+    mRho.textContent = ana.rho.toFixed(3);
+    mRho.className = ana.rho > 0.85 ? 'gold' : ana.rho < 0.05 ? 'ice' : 'lav';
+    $('mEmpR').textContent = '实测 r = ' + (st2.r >= 0 ? '' : '−') + Math.abs(st2.r).toFixed(3);
+
+    const mSigC = $('mSigC');
+    mSigC.textContent = ana.sigCView.toFixed(3);
+    mSigC.className = state.frame === 'B' ? 'gold' : 'lav';
+    $('mSigSub').textContent = state.frame === 'C'
+      ? '钉死在原点'
+      : '实测 s = ' + stC.std.toFixed(3);
+
+    // Pause button
+    btnPause.setAttribute('aria-pressed', String(state.paused));
+    btnPause.textContent = state.paused ? '继续播放' : '暂停播放';
+
+    // Brukner-Castro-Ruiz verification bar
+    syncToggle.setAttribute('aria-checked', String(state.syncRuler));
+    $('bcrModeTag').textContent = state.syncRuler ? '同步变换 ON' : 'Naive 未变换';
+    $('bcrModeTag').style.color = state.syncRuler ? 'var(--ice)' : 'var(--red)';
+
+    const bcr = computeBCR(u, v, state.syncRuler);
+    const barScale = Math.max(2.4, state.sigC * 1.45, 2.4);
+    const mapX = x => Math.max(2, Math.min(98, 50 + (x / barScale) * 46));
+
+    for (const f of FRAMES) {
+      const info = bcr[f];
+      const row = $('bcrRow' + f);
+      const isErr = !state.syncRuler && f !== 'A';
+      row.className = 'bcr-row' + (f === state.frame ? ' cur' : '') + (isErr ? ' err' : '');
+      $('bcrExpr' + f).textContent = info.expr;
+
+      const leftPct = mapX(info.mean - info.std);
+      const rightPct = mapX(info.mean + info.std);
+      const meanPct = mapX(info.mean);
+      const spanEl = $('bcrSpan' + f);
+      spanEl.style.left = leftPct.toFixed(1) + '%';
+      spanEl.style.width = Math.max(2, rightPct - leftPct).toFixed(1) + '%';
+      spanEl.style.background = isErr ? 'var(--red)' : COLORS[f];
+      $('bcrMean' + f).style.left = meanPct.toFixed(1) + '%';
+
+      const note = !state.syncRuler
+        ? (f === 'A' ? '基准 u' : f === 'B' ? '反号 Δ=' + info.rmse.toFixed(2) : '错位 Δ=' + info.rmse.toFixed(2))
+        : '重合 Δ=0.00';
+      $('bcrStat' + f).innerHTML = 'μ' + fmtSigned(info.mean) + ' σ' + info.std.toFixed(2) + '<span>' + note + '</span>';
+    }
+
+    const verdict = $('bcrVerdict');
+    if (state.syncRuler) {
+      verdict.className = 'bcr-verdict';
+      verdict.textContent = '✓ 三系分布完全重合 · 均值差 0.000 · 标准差差 0.000';
+    } else {
+      verdict.className = 'bcr-verdict warn';
+      verdict.textContent = '⚠ 仅换坐标未换尺 · B 系反号 (μ ' + fmtSigned(bcr.A.mean) + ' → ' + fmtSigned(bcr.B.mean) + ') · C 系错位 (σ ' + bcr.A.std.toFixed(2) + ' → ' + bcr.C.std.toFixed(2) + ')';
+    }
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+  }
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // Main Canvas Renderer (2x DPR sharp)
+  function draw(now) {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.max(2, window.devicePixelRatio || 1);
+    const pw = Math.round(w * dpr);
+    const ph = Math.round(h * dpr);
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Clear pure black museum stage
+    ctx.fillStyle = '#05070b';
+    ctx.fillRect(0, 0, w, h);
+
+    // Transition interpolation progress
+    const e = state.transT >= 1 ? 1 : easeOutCubic(state.transT);
+    const { u, v } = getUV();
+    const dsPrev = getFrameDataset(state.prevFrame, u, v);
+    const dsCur = getFrameDataset(state.frame, u, v);
+    const stPrev = stats2D(dsPrev.sx, dsPrev.sy);
+    const stCur = stats2D(dsCur.sx, dsCur.sy);
+    const anaCur = analytical(state.frame, state.sigC);
+
+    const isNarrow = w < 420;
+    const padX = isNarrow ? 14 : 20;
+    const trackH = Math.round(h * (isNarrow ? 0.335 : 0.315));
+    const scatterTop = trackH + 1;
+    const scatterH = h - scatterTop;
+
+    // Dynamic symmetric coordinate limit (keeps 1:1 square aspect ratio!)
+    const maxLim = Math.max(3.1, Math.min(6.2, 2.8 * Math.hypot(SIGMA_B, state.sigC)));
+    const trackLim = maxLim;
+
+    // ================= UPPER ZONE: 1D RELATIONAL TRACK =================
+    const trackLeft = padX + 26;
+    const trackRight = w - padX - 8;
+    const trackMidX = (trackLeft + trackRight) / 2;
+    const trackHalfW = (trackRight - trackLeft) / 2;
+    const mapTrackX = x => {
+      const clamped = Math.max(-trackLim, Math.min(trackLim, x));
+      return trackMidX + (clamped / trackLim) * trackHalfW;
+    };
+
+    // Subtle track header
+    ctx.font = '500 ' + (isNarrow ? 10 : 11) + 'px ui-monospace,Menlo,monospace';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#7e8fa6';
+    ctx.fillText('1D 相对坐标轨道 · 帧 #' + String(state.playIdx + 1).padStart(3, '0') + '/' + N, padX, 10);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = COLORS[state.frame];
+    ctx.fillText(state.frame + ' 钉死在 x = 0', w - padX, 10);
+
+    const laneTop = 34;
+    const laneBot = trackH - 22;
+    const laneYs = {
+      A: laneTop,
+      B: (laneTop + laneBot) / 2,
+      C: laneBot
+    };
+
+    // Axis ticks at bottom of track zone
+    const axisY = trackH - 9;
+    const tickStep = trackLim > 4.2 ? 2 : 1;
+    ctx.strokeStyle = '#192332';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(trackLeft, laneBot + 10);
+    ctx.lineTo(trackRight, laneBot + 10);
+    ctx.stroke();
+
+    ctx.font = '500 9.5px ui-monospace,Menlo,monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let tx = -Math.floor(trackLim); tx <= Math.floor(trackLim); tx += tickStep) {
+      const px = mapTrackX(tx);
+      ctx.strokeStyle = tx === 0 ? '#31455f' : '#182230';
+      ctx.beginPath();
+      ctx.moveTo(px, laneTop - 6);
+      ctx.lineTo(px, laneBot + 10);
+      ctx.stroke();
+      ctx.fillStyle = tx === 0 ? COLORS[state.frame] : '#5c6c82';
+      ctx.fillText(tx === 0 ? '0' : (tx > 0 ? '+' + tx : String(tx)), px, axisY);
+    }
+
+    // Dashed x = 0 anchor line
+    ctx.save();
+    ctx.strokeStyle = COLORS[state.frame] + 'aa';
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(trackMidX, laneTop - 8);
+    ctx.lineTo(trackMidX, laneBot + 10);
+    ctx.stroke();
+    ctx.restore();
+
+    // Horizontal micro-rails & particle lane badges
+    for (const p of FRAMES) {
+      const y = laneYs[p];
+      ctx.strokeStyle = '#151e2b';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(trackLeft, y);
+      ctx.lineTo(trackRight, y);
+      ctx.stroke();
+
+      ctx.font = '700 11px ui-monospace,Menlo,monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = COLORS[p];
+      ctx.fillText(p, padX + 2, y);
+    }
+
+    // Current particle x positions (interpolated across frame transition)
+    const idx = state.playIdx;
+    const curPos = {
+      A: lerp(dsPrev.ax[idx], dsCur.ax[idx], e),
+      B: lerp(dsPrev.bx[idx], dsCur.bx[idx], e),
+      C: lerp(dsPrev.cx[idx], dsCur.cx[idx], e)
+    };
+
+    // Draw fading history trails (last 14 samples)
+    const trailLen = 14;
+    for (let k = trailLen; k >= 1; k--) {
+      const hi = (idx - k + N) % N;
+      const alpha = (1 - k / (trailLen + 1)) * 0.34;
+      const rTrail = 2.0 + (1 - k / trailLen) * 2.2;
+      const hPos = {
+        A: lerp(dsPrev.ax[hi], dsCur.ax[hi], e),
+        B: lerp(dsPrev.bx[hi], dsCur.bx[hi], e),
+        C: lerp(dsPrev.cx[hi], dsCur.cx[hi], e)
+      };
+      for (const p of FRAMES) {
+        if (p === state.frame && e > 0.99) continue;
+        const px = mapTrackX(hPos[p]);
+        const py = laneYs[p];
+        ctx.beginPath();
+        ctx.arc(px, py, rTrail, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS[p];
+        ctx.globalAlpha = alpha;
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Mirror-sync visual connector between A and C when in B frame!
+    if (state.frame === 'B' && e > 0.4) {
+      const xA = mapTrackX(curPos.A);
+      const xC = mapTrackX(curPos.C);
+      const syncAlpha = Math.min(0.65, (e - 0.4) * 1.1 * Math.max(0.2, anaCur.rho));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(92,225,230,' + syncAlpha.toFixed(2) + ')';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(xA, laneYs.A + 6);
+      ctx.lineTo(xC, laneYs.C - 6);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Draw the 3 live glowing particles
+    for (const p of FRAMES) {
+      const px = mapTrackX(curPos[p]);
+      const py = laneYs[p];
+      const col = COLORS[p];
+      const isPinned = p === state.frame;
+
+      // Radial halo
+      const grad = ctx.createRadialGradient(px, py, 1, px, py, isPinned ? 15 : 13);
+      grad.addColorStop(0, col + '88');
+      grad.addColorStop(1, col + '00');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, isPinned ? 15 : 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pinned outer dashed ring
+      if (isPinned) {
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Solid glowing core
+      ctx.beginPath();
+      ctx.arc(px, py, isPinned ? 4.8 : 5.2, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Compact coordinate label next to particle
+      const valTxt = isPinned && e > 0.99 ? '0.00' : fmtSigned(curPos[p]);
+      const labelRight = px < trackRight - 42;
+      ctx.font = '500 9.5px ui-monospace,Menlo,monospace';
+      ctx.textAlign = labelRight ? 'left' : 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = col + 'cc';
+      ctx.fillText(valTxt, px + (labelRight ? 11 : -11), py);
+    }
+
+    // ================= DIVIDER =================
+    ctx.strokeStyle = '#1a2433';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, trackH + 0.5);
+    ctx.lineTo(w, trackH + 0.5);
+    ctx.stroke();
+
+    // ================= LOWER ZONE: 2D JOINT SCATTER PLOT =================
+    const axisMeta = {
+      A: { xl: 'x_B^(A)', yl: 'x_C^(A)', xc: COLORS.B, yc: COLORS.C, pair: '(x_B^(A), x_C^(A))' },
+      B: { xl: 'x_A^(B)', yl: 'x_C^(B)', xc: COLORS.A, yc: COLORS.C, pair: '(x_A^(B), x_C^(B))' },
+      C: { xl: 'x_A^(C)', yl: 'x_B^(C)', xc: COLORS.A, yc: COLORS.B, pair: '(x_A^(C), x_B^(C))' }
+    }[state.frame];
+
+    // Scatter zone header
+    ctx.font = '500 ' + (isNarrow ? 10 : 11) + 'px ui-monospace,Menlo,monospace';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#7e8fa6';
+    ctx.fillText('2D 联合散点 · ' + axisMeta.pair, padX, scatterTop + 9);
+
+    const interpSlope = lerp(stPrev.slope, stCur.slope, e);
+    const interpInt = lerp(stPrev.intercept, stCur.intercept, e);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = anaCur.rho > 0.85 ? COLORS.B : COLORS[state.frame];
+    ctx.fillText('ρ=' + anaCur.rho.toFixed(3) + ' · OLS k=' + interpSlope.toFixed(2), w - padX, scatterTop + 9);
+
+    // Compute strict 1:1 square scatter viewport
+    const plotTop = scatterTop + 30;
+    const plotBot = h - 22;
+    const availH = Math.max(120, plotBot - plotTop);
+    const availW = Math.max(120, w - padX * 2 - 22);
+    const side = Math.min(availH, availW);
+    const sqLeft = Math.round((w - side) / 2);
+    const sqTop = Math.round(plotTop + (availH - side) / 2);
+    const sqRight = sqLeft + side;
+    const sqBot = sqTop + side;
+    const sqCx = sqLeft + side / 2;
+    const sqCy = sqTop + side / 2;
+    const halfSide = side / 2;
+
+    const mapSX = x => sqCx + (x / maxLim) * halfSide;
+    const mapSY = y => sqCy - (y / maxLim) * halfSide;
+
+    // Plot square background + subtle border
+    ctx.fillStyle = '#080c12';
+    ctx.fillRect(sqLeft, sqTop, side, side);
+    ctx.strokeStyle = '#1b2636';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sqLeft + 0.5, sqTop + 0.5, side - 1, side - 1);
+
+    // Clip to square for grid, lines, and points
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(sqLeft + 1, sqTop + 1, side - 2, side - 2);
+    ctx.clip();
+
+    // Subtle integer grid
+    ctx.strokeStyle = '#121a26';
+    ctx.lineWidth = 1;
+    for (let g = -Math.floor(maxLim); g <= Math.floor(maxLim); g += tickStep) {
+      if (g === 0) continue;
+      const gx = mapSX(g);
+      const gy = mapSY(g);
+      ctx.beginPath(); ctx.moveTo(gx, sqTop); ctx.lineTo(gx, sqBot); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sqLeft, gy); ctx.lineTo(sqRight, gy); ctx.stroke();
+    }
+
+    // Center axes x=0, y=0
+    ctx.strokeStyle = '#253347';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(sqLeft, sqCy); ctx.lineTo(sqRight, sqCy);
+    ctx.moveTo(sqCx, sqTop); ctx.lineTo(sqCx, sqBot);
+    ctx.stroke();
+
+    // Faint 45-degree reference diagonal y = x
+    ctx.save();
+    ctx.strokeStyle = 'rgba(232,237,245,0.11)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 5]);
+    ctx.beginPath();
+    ctx.moveTo(sqLeft, sqBot);
+    ctx.lineTo(sqRight, sqTop);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.font = '500 9.5px ui-monospace,Menlo,monospace';
+    ctx.fillStyle = 'rgba(232,237,245,0.32)';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    ctx.fillText('45° y=x', sqRight - 6, sqTop + 52);
+
+    // OLS Regression dashed line (smoothly rotates during frame switch!)
+    const x1 = -maxLim, x2 = maxLim;
+    const y1 = interpInt + interpSlope * x1;
+    const y2 = interpInt + interpSlope * x2;
+    const regCol = state.frame === 'A' ? COLORS.A : state.frame === 'B' ? COLORS.B : COLORS.C;
+    ctx.save();
+    ctx.strokeStyle = regCol;
+    ctx.lineWidth = 1.9;
+    ctx.shadowColor = regCol;
+    ctx.shadowBlur = 8;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(mapSX(x1), mapSY(y1));
+    ctx.lineTo(mapSX(x2), mapSY(y2));
+    ctx.stroke();
+    ctx.restore();
+
+    // 120 scatter points (smoothly interpolated!)
+    const dotColor = state.frame === 'A' ? '#88dbe6' : state.frame === 'B' ? '#f3c677' : '#c6d4f2';
+    for (let i = 0; i < N; i++) {
+      if (i === idx) continue;
+      const px = mapSX(lerp(dsPrev.sx[i], dsCur.sx[i], e));
+      const py = mapSY(lerp(dsPrev.sy[i], dsCur.sy[i], e));
+      ctx.beginPath();
+      ctx.arc(px, py, isNarrow ? 2.3 : 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = dotColor;
+      ctx.globalAlpha = 0.68;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Active animated sample highlight point
+    const actX = mapSX(lerp(dsPrev.sx[idx], dsCur.sx[idx], e));
+    const actY = mapSY(lerp(dsPrev.sy[idx], dsCur.sy[idx], e));
+
+    // Subtle crosshairs to axes for active sample
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(actX, actY); ctx.lineTo(actX, sqCy);
+    ctx.moveTo(actX, actY); ctx.lineTo(sqCx, actY);
+    ctx.stroke();
+    ctx.restore();
+
+    const pulse = 8 + Math.sin((now || 0) * 0.006) * 1.8;
+    ctx.beginPath();
+    ctx.arc(actX, actY, pulse, 0, Math.PI * 2);
+    ctx.strokeStyle = regCol + '99';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(actX, actY, 4.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(actX, actY, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = regCol;
+    ctx.fill();
+
+    ctx.restore(); // end scatter clip
+
+    // Crisp axis labels outside/near square border
+    ctx.font = '600 10.5px ui-monospace,Menlo,monospace';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = axisMeta.xc;
+    ctx.fillText(axisMeta.xl + ' →', sqRight, sqBot + 5);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#5c6c82';
+    ctx.fillText('−' + maxLim.toFixed(1), sqLeft, sqBot + 5);
+
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = axisMeta.yc;
+    ctx.fillText('↑ ' + axisMeta.yl, sqLeft + 6, sqTop + 11);
+  }
+
+  // Event bindings
+  function switchFrame(nextFrame) {
+    if (nextFrame === state.frame) return;
+    state.prevFrame = state.frame;
+    state.frame = nextFrame;
+    state.transT = 0;
+    state.transStart = performance.now();
+    updateUI();
+  }
+
+  for (const b of frameBtns) {
+    b.addEventListener('click', () => switchFrame(b.dataset.frame));
+  }
+
+  sigCSlider.addEventListener('input', () => {
+    state.sigC = parseFloat(sigCSlider.value);
+    updateUI();
+  });
+
+  btnPause.addEventListener('click', () => {
+    state.paused = !state.paused;
+    updateUI();
+  });
+
+  btnResample.addEventListener('click', () => {
+    const nextSeed = (state.seed * 1664525 + 1013904223 + Math.floor(performance.now())) >>> 0;
+    resample(nextSeed);
+    state.playIdx = 0;
+    updateUI();
+  });
+
+  syncToggle.addEventListener('click', () => {
+    state.syncRuler = !state.syncRuler;
+    updateUI();
+  });
+
+  // Main animation loop
+  function tick(now) {
+    if (state.transT < 1) {
+      state.transT = Math.min(1, (now - state.transStart) / state.transDur);
+    }
+    if (!state.paused) {
+      if (!state.lastStepMs) state.lastStepMs = now;
+      if (now - state.lastStepMs >= state.stepIntervalMs) {
+        state.lastStepMs = now;
+        state.playIdx = (state.playIdx + 1) % N;
+      }
+    }
+    draw(now);
+    requestAnimationFrame(tick);
+  }
+
+  // Expose read-only verification handle for automated testing
+  window.__S53__ = {
+    getState() {
+      const { u, v } = getUV();
+      const ds = getFrameDataset(state.frame, u, v);
+      const st2 = stats2D(ds.sx, ds.sy);
+      const stC = stats1D(ds.cx);
+      return {
+        N,
+        seed: state.seed,
+        frame: state.frame,
+        sigB: SIGMA_B,
+        sigC: state.sigC,
+        syncRuler: state.syncRuler,
+        paused: state.paused,
+        analytical: analytical(state.frame, state.sigC),
+        empirical: { r: st2.r, slope: st2.slope, stdC: stC.std },
+        bcr: computeBCR(u, v, state.syncRuler)
+      };
+    },
+    analytical,
+    finishTransition() {
+      state.transT = 1;
+      draw(performance.now());
+    }
+  };
+
+  updateUI();
+  new ResizeObserver(() => draw(performance.now())).observe(canvas);
+  requestAnimationFrame(tick);
+})();
+</script>
+</html>
