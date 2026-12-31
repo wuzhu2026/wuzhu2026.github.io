@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>两个都不赢的量子硬币，交替抛居然单向漂移？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ice:#5ce1e6;--gold:#f0b860;--lav:#c6d4f2;--red:#ff856e;--line:#202c3d}
+body{background:#080a0e;color:#e8edf5;margin:0;font:14px/1.5 -apple-system,"PingFang SC",sans-serif}
+main{max-width:1152px;margin:auto;padding:24px}
+header,h2{display:flex;align-items:center;gap:12px}
+header,a{font:12px Menlo,monospace;color:var(--ice);text-decoration:none;letter-spacing:1px}
+header i{flex:1;height:1px;background:linear-gradient(90deg,#306066,#182331)}
+h1{font-size:32px;line-height:1.3;margin:14px 0 5px}
+span{display:inline-block}
+p,footer,small,.stats{color:#9eacc1;margin:0}
+article{display:grid;grid-template-columns:2.1fr 1fr;gap:16px;margin:19px 0 15px}
+section,aside{background:#0c1119;border:1px solid var(--line);border-radius:18px;min-width:0}
+section{display:flex;flex-direction:column;overflow:hidden}
+figure{margin:0;position:relative;flex:1;min-height:440px}
+canvas{position:absolute;width:100%;height:100%;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border-top:1px solid var(--line);padding:14px 0;font-size:13px}
+.stats div+div{border-left:1px solid var(--line)}
+output,code{font-family:Menlo,monospace;color:var(--lav)}
+.stats output{display:block;font-size:23px;font-weight:600;margin-top:3px}
+#center{color:var(--gold)}#radius{color:var(--ice)}
+#result{font-size:22px;line-height:1.56;font-family:inherit}
+aside{padding:20px;display:flex;flex-direction:column}
+h2{font-size:16px;margin:0 0 14px;justify-content:space-between}
+small{font-size:12px;font-weight:400}
+nav,.presets{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{cursor:pointer;touch-action:manipulation;color:var(--lav);background:#111a26;border:1px solid #29374a;border-radius:10px;min-height:40px;font-weight:500;font-size:14px;font-family:inherit}
+button:hover{border-color:var(--lav)}
+button:active{transform:scale(.98)}
+nav button{height:80px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px}
+b{display:flex;align-items:center;gap:5px}
+b i{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;font:600 15px Menlo,monospace;color:var(--ice);background:#14363f;border:1px solid #4cb6bd;box-shadow:inset 0 -3px #0e222b}
+b i.B{background:#392e21;border-color:#ca9852;color:var(--gold);box-shadow:inset 0 -3px #241b11}
+[aria-pressed=true]{border-color:var(--ice);color:var(--ice);background:#102b32}
+[aria-pressed=true] small{color:var(--ice)}
+.phase{border-top:1px solid var(--line);margin:21px 0;padding-top:19px}
+input{width:100%;margin:0;height:26px;accent-color:var(--lav);cursor:pointer}
+.ticks{display:flex;justify-content:space-between;color:#99a9be;font:12px Menlo,monospace;margin-bottom:15px}
+.presets{grid-template-columns:repeat(3,1fr)}
+.presets [aria-pressed=true]{color:var(--lav);background:#202d48;border-color:#94a8d2}
+#play{background:var(--ice);color:#082124;font-size:15px;font-weight:650;min-height:46px;margin-top:auto}
+footer{line-height:1.8;font-size:13px}
+@media(max-width:850px){
+main{padding:14px}article{display:flex;flex-direction:column-reverse;margin:12px 0;gap:10px}
+aside{padding:12px;display:grid;grid-template-columns:1fr auto;gap:7px}
+h2{font-size:14px;margin:0}aside>h2,nav{grid-column:1/-1}
+nav{grid-template-columns:repeat(4,1fr);gap:5px}
+nav button{height:56px;padding:0;gap:3px}
+b{gap:2px}b i{width:21px;height:21px;font-size:12px}
+.phase{margin:0;padding:0;border:0;display:contents}
+.phase h2,input{grid-column:1/-1}
+.ticks{display:none}input{height:20px}
+.presets{gap:5px}button,#play{min-height:36px;font-size:13px}#play{padding:0 12px}
+figure{min-height:330px}.stats{padding:9px 0;font-size:11px}.stats output,#result{font-size:17px}
+h1{font-size:clamp(20px,5.9vw,28px);margin:10px 0 5px}p,footer,header,a{font-size:11px}footer{line-height:1.5}article{margin:9px 0}main{padding-block:10px}
+section,aside{border-radius:13px}
+}
+</style>
+<main>
+<header><a href="../../#labs">← 返回实验室</a><i></i>054 / 量子棘轮</header>
+<h1><span>两个都不赢的量子硬币，</span><span>交替抛居然单向漂移？</span></h1>
+<p>受 arXiv:2508.09457 启发 · 1D 量子行走精确数值模拟<span>（原点单相位缺陷 e<sup>iφ</sup>）</span></p>
+<article>
+<section>
+<figure><canvas aria-label="非极化空间概率分布和第 60 步漂移随相位的变化"></canvas></figure>
+<div class="stats">
+<div>中心漂移 g₀<output id="center"></output></div>
+<div>初态半径 |g|<output id="radius"></output></div>
+<div>60 步结论<output id="result"></output></div>
+</div>
+</section>
+<aside>
+<h2>抛掷序列<small>按顺序循环 60 步</small></h2>
+<nav aria-label="抛掷序列"></nav>
+<div class="phase">
+<h2><label for="phase">原点相位 φ</label><output id="value"></output></h2>
+<input type="range" id="phase" min="-3.15" max="3.15" step="0.01" value="1.57">
+<div class="ticks"><span>−π</span>0<span>+π</span></div>
+<div class="presets"><button>−π/2</button><button>0</button><button>+π/2</button></div>
+</div>
+<button id="play">▶　播放扩散</button>
+</aside>
+</article>
+<footer><code>v(φ; r₀) = g₀(φ) + g(φ)·r₀</code>　|g₀| &gt; |g| 时，所有初态的均值同向漂移。<br>
+单抛的非极化均值为零。只算从原点出发的 60 步，单次测量仍可能落在另一侧。</footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), pi=Math.PI, N=60, off=N+2, q=1/Math.sqrt(2);
+function coin(th,a,b){
+ const c=Math.cos(th),s=Math.sin(th);
+ // SU(2) rows: (u,v), (-conj(v),conj(u))
+ const u=c*Math.cos(a),w=c*Math.sin(a),v=s*Math.cos(b),z=s*Math.sin(b);
+ if(Math.abs(u*u+w*w+v*v+z*z-1)>1e-12)throw Error('det ≠ 1');
+ return [u,w,v,z];
+}
+const coins={A:coin(.8494,2.4089,2.0061),B:coin(1.1640,-1.3922,-.5322)};
+const states=[[1,0,0],[0,1,0],[q,q,0],[q,-q,0],[q,0,q],[q,0,-q]];
+let key='AAB',phi=pi/2,t=N,frames,data,animation;
+function solve(angle,history){
+ const seq=Array.from(key,k=>coins[k]),C=Math.cos(angle),S=Math.sin(angle);
+ const vp=states.map(([l,r,h],k)=>{
+  // Interleave real and imaginary parts of L and R at each site.
+  let a=new Float64Array(4*(2*N+5)),b=new Float64Array(a.length);
+  a.set([l,0,r,h],4*off);
+  let mean=0;
+  for(let step=0;step<=N;step++){
+   const [u,w,v,z]=seq[step%seq.length];
+   b.fill(0);
+   for(let x=-step;x<=step;x+=2){
+    const i=4*(off+x);
+    let L=a[i],M=a[i+1],R=a[i+2],I=a[i+3];
+    if(step===N || (history && k<2)){
+     const p=L*L+M*M+R*R+I*I;
+     if(history && k<2)history[step][x+N]+=p/2;
+     if(step===N){mean+=x*p;continue}
+    }
+    if(!x){
+     [L,M]=[C*L-S*M,S*L+C*M];
+     [R,I]=[C*R-S*I,S*R+C*I];
+    }
+    b[i-4]=u*L-w*M+v*R-z*I;
+    b[i-3]=u*M+w*L+v*I+z*R;
+    b[i+6]=-v*L-z*M+u*R+w*I;
+    b[i+7]=-v*M+z*L+u*I-w*R;
+   }
+   [a,b]=[b,a];
+  }
+  return mean/N;
+ });
+ const gz=(vp[0]-vp[1])/2,gx=(vp[2]-vp[3])/2,gy=(vp[4]-vp[5])/2;
+ return {g:vp.reduce((s,v)=>s+v,0)/6,r:Math.hypot(gx,gy,gz)};
+}
+const cache={},samples=120,canvas=$('canvas'),ctx=canvas.getContext('2d');
+const ice='#5ce1e6',gold='#f0b860',lav='#c6d4f2',red='#ff856e',dim='#9eacc1',grid='#202c3d';
+function draw(){
+ const W=canvas.clientWidth,H=canvas.clientHeight,d=devicePixelRatio,m=W<500;
+ canvas.width=W*d;canvas.height=H*d;ctx.scale(d,d);
+ const left=m?36:54,right=W-(m?19:32),width=right-left,mid=(left+right)/2,split=Math.round(H*.51);
+ function label(str,x,y,color=dim,align='left',size=m?10:12,bold=false){
+  ctx.fillStyle=color;ctx.font=(bold?'600 ':'')+size+'px -apple-system,"PingFang SC",sans-serif';
+  ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(str,x,y);
+ }
+ function line(x,y,X,Y,color,dash=[],weight=1){
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.setLineDash(dash);ctx.stroke();
+ }
+ const title=(s,y)=>label(s,m?13:20,y,'#e8edf5','left',m?13:15,true);
+ title('空间概率 P(x)',20);
+ label('非极化均值   ·   t = '+t+' / 60',W-16,20,lav,'right',m?11:13);
+ const P=frames[t],mean=P.reduce((s,p,i)=>s+p*(i-N),0),max=Math.ceil(Math.max(...P)*20)/20;
+ const base=split-29,top=53,X=x=>mid+x*width/120,Y=p=>base-p/max*(base-top);
+ for(let j=0;j<=2;j++){
+  const p=max*j/2,y=Y(p);
+  line(left,y,right,y,grid);label(+(100*p).toFixed(1)+'%',left-6,y,dim,'right');
+ }
+ for(let x=-60;x<=60;x+=20)label(x,X(x),base+13,x?dim:red,'center');
+ const fill=ctx.createLinearGradient(0,top,0,base);
+ fill.addColorStop(0,'#b1ffff');fill.addColorStop(.45,ice);fill.addColorStop(1,'#227784');
+ const bw=width/80;
+ P.forEach((p,i)=>{ctx.fillStyle=fill;ctx.fillRect(X(i-N)-bw/2,Y(p),bw,base-Y(p))});
+ ctx.shadowColor=red;ctx.shadowBlur=9;line(mid,top-4,mid,base,red,[],2);ctx.shadowBlur=0;
+ const sign=mean< -1e-8?-1:1,end=X(mean);
+ label('相位缺陷',mid-sign*6,41,red,sign>0?'right':'left');
+ label('⟨x⟩ = '+(Math.abs(mean)<.005?'0.00':mean.toFixed(2)),mid+sign*9,41,gold,sign>0?'left':'right',m?11:13,true);
+ if(Math.abs(end-mid)>1){
+  const y=top+10;
+  line(end,top-4,end,base,gold,[4,3],1.5);
+  line(mid,y,end,y,gold,[],2);
+  for(let i of [-1,1])line(end-sign*5,y+i*4,end,y,gold,[],2);
+ }
+ line(0,split,W,split,grid);
+ title('相位与漂移',split+20);
+ const legends=[['g₀',gold],['±|g|',ice],['全态棘轮窗口',lav]];
+ legends.forEach(([s,c],i)=>{
+  const x=W-(m?[194,151,98]:[253,197,127])[i],y=split+20;
+  if(i<2)line(x,y,x+14,y,c,i?[3,2]:[],2);
+  else{ctx.fillStyle='#647499';ctx.fillRect(x,y-5,12,10)}
+  label(s,x+18,y,c);
+ });
+ const curve=cache[key],limit=Math.ceil(Math.max(...curve.map(p=>Math.max(p.r,Math.abs(p.g))))*10)/10;
+ const zero=(split+42+H-30)/2,B=v=>zero-v*(zero-split-42)/limit,F=i=>left+i*width/samples;
+ for(let j=-2;j<=2;j++){
+  let y=B(limit*j/2);
+  line(left,y,right,y,j?'#202c3d':'#405069');
+  if(!m||j%2===0)label(+(limit*j/2).toFixed(2),left-6,y,dim,'right');
+  let x=F((j+2)*samples/4);
+  line(x,B(limit),x,B(-limit),grid,[3,4]);
+  label(['−π','−π/2','0','+π/2','+π'][j+2],x,H-14,dim,'center');
+ }
+ // Interpolate threshold crossings between adjacent samples.
+ let start=null;
+ for(let i=1;i<=samples;i++){
+  const a=Math.abs(curve[i-1].g)-curve[i-1].r,b=Math.abs(curve[i].g)-curve[i].r;
+  if(a<=0 && b>0)start=F(i-1+a/(a-b));
+  if(a>0 && b<=0){
+   ctx.fillStyle='#bacaff33';
+   ctx.fillRect(start,B(limit),F(i-1+a/(a-b))-start,B(-limit)-B(limit));
+  }
+ }
+ ctx.beginPath();
+ curve.forEach((p,i)=>ctx.lineTo(F(i),B(p.r)));
+ for(let i=samples;i>=0;i--)ctx.lineTo(F(i),B(-curve[i].r));
+ ctx.fillStyle='#5ce1e619';ctx.fill();
+ for(let j of [1,-1,0]){
+  ctx.beginPath();curve.forEach((p,i)=>ctx.lineTo(F(i),B(j?j*p.r:p.g)));
+  ctx.strokeStyle=j?ice:gold;ctx.lineWidth=j?1.4:2.5;ctx.setLineDash(j?[5,4]:[]);ctx.stroke();
+ }
+ const x=mid+width*phi/(2*pi);
+ line(x,B(limit),x,B(-limit),gold,[2,3]);
+ ctx.shadowColor=gold;ctx.shadowBlur=12;
+ ctx.beginPath();ctx.arc(x,B(data.g),5,0,2*pi);ctx.fillStyle=gold;ctx.fill();
+ ctx.strokeStyle='#fff5cf';ctx.lineWidth=1.5;ctx.stroke();
+}
+function update(){
+ cancelAnimationFrame(animation);t=N;
+ if(!cache[key])cache[key]=Array.from({length:samples+1},(_,i)=>solve(pi*(2*i/samples-1)));
+ frames=Array.from({length:N+1},()=>new Float64Array(2*N+1));
+ data=solve(phi,frames);
+ const {g,r}=data,neutral=Math.abs(g)<1e-10,all=Math.abs(g)>r;
+ $('#center').textContent=neutral?'0.0000':(g>0?'+':'')+g.toFixed(4);
+ $('#radius').textContent=r.toFixed(4);
+ $('#result').textContent=neutral?'对称归零':all?(g>0?'全态右漂 →':'← 全态左漂'):'依赖初态';
+ $('#result').style.color=all?(g>0?gold:red):lav;
+ $('#value').textContent=(phi>0?'+':'')+phi.toFixed(2)+' rad';
+ $('#phase').value=phi===pi?3.15:phi===-pi?-3.15:phi;
+ $('#phase').setAttribute('aria-valuetext',$('#value').textContent);
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.key===key));
+ document.querySelectorAll('.presets button').forEach((b,i)=>b.setAttribute('aria-pressed',phi===(i-1)*pi/2));
+ draw();
+}
+for(const [id,name] of Object.entries({A:'单独抛',B:'单独抛',AAB:'交替抛',AB:'对比'})){
+ const b=document.createElement('button');b.dataset.key=id;
+ b.setAttribute('aria-label',[...id].join('·')+'（'+name+'）');
+ b.innerHTML='<b>'+[...id].map(k=>'<i class="'+k+'">'+k+'</i>').join('')+'</b><small>'+name+'</small>';
+ b.onclick=()=>{key=id;update()};$('nav').append(b);
+}
+$('#phase').oninput=e=>{phi=Math.max(-pi,Math.min(pi,+e.target.value));update()};
+document.querySelectorAll('.presets button').forEach((b,i)=>b.onclick=()=>{phi=(i-1)*pi/2;update()});
+$('#play').onclick=()=>{
+ cancelAnimationFrame(animation);$('#play').textContent='↻　重播扩散';
+ const start=performance.now();
+ function tick(now){
+  const step=Math.max(0,Math.min(N,Math.floor((now-start)/65)));
+  if(t!==step){t=step;draw()}
+  if(t<N)animation=requestAnimationFrame(tick);
+ }
+ tick(start);
+};
+update();new ResizeObserver(draw).observe(canvas);
+</script>
+</html>
