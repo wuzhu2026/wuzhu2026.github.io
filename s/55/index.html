@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>挤到 84% 那一瞬间，松散的圆盘突然冻成一张承重网</title>
+<style>
+*{box-sizing:border-box}
+:root{--ice:#5ce1e6;--gold:#f0b860;--line:#223041;color-scheme:dark}
+body{margin:0;background:#07090e;color:#edf4ff;font:14px/1.5 -apple-system,"PingFang SC",sans-serif}
+main{width:min(1080px,94%);margin:0 auto;padding:26px 0}
+header,.row,nav,.ticks{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,a,.ticks,output,code{font:12px Menlo,monospace}
+header,a,.ice{color:var(--ice);text-decoration:none}
+header i{height:1px;background:var(--line);flex:1}
+h1{font-size:clamp(22px,2.5vw,31px);line-height:1.32;margin:16px 0 20px}
+#phase{white-space:nowrap;border:1px solid currentColor;font-size:13px;padding:4px 11px;border-radius:22px;color:var(--ice)}
+#phase:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px;margin:0 7px 2px 0}
+article{display:grid;grid-template-columns:1.2fr 1fr;gap:24px}
+canvas{display:block;width:100%}
+#box{aspect-ratio:1;touch-action:none;cursor:grab;background:radial-gradient(#101d2b,#090f18)}
+#box:active{cursor:grabbing}
+aside{min-width:0;background:#0c111a;border:1px solid var(--line);border-radius:17px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+label{font-size:17px;font-weight:600}
+small,footer,.ticks,section{color:#9daec3}
+input{appearance:none;margin:0;width:100%;height:36px;background:transparent;cursor:pointer}
+input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--ice) var(--fill),#293849 var(--fill))}
+input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;background:#befaff;border:3px solid var(--ice);border-radius:50%;margin-top:-7px;box-shadow:0 0 14px #5ce1e660}
+input::-moz-range-track{background:#293849;height:5px}
+input::-moz-range-thumb{background:var(--ice)}
+.ticks{position:relative}
+.ticks b{position:absolute;left:62.5%;transform:translateX(-50%);font-weight:400}
+.gold{color:var(--gold)}
+button{flex:1;cursor:pointer;border:1px solid #304054;border-radius:10px;background:#131e2b;font:inherit;height:43px;color:#d5e1ef}
+button:last-child{border-color:#286068;background:#10282f;color:var(--ice)}
+button:hover{border-color:var(--ice)}
+section{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:17px 0;border-block:1px solid var(--line);font-size:13px}
+output{display:block;font-size:25px;margin-top:3px;color:white}
+#chart{height:174px}
+footer{font-size:12px;margin:15px 0}
+@media(max-width:800px){
+main{max-width:490px;padding:12px 0;width:92%}
+h1{font-size:18px;margin:10px 0;max-width:255px}
+#phase{font-size:11px;padding:4px 7px}
+article{display:block}
+aside{padding:0;background:none;border:none;gap:10px;margin-top:12px}
+label{font-size:15px}section{grid-template-columns:auto auto auto auto;gap:4px;font-size:11px;padding:9px 0}
+output{font-size:17px}#chart{height:112px}footer{font-size:11px;margin:6px 0}
+}
+</style>
+<main>
+<header><a href="../../">← 实验馆</a><i></i>095 / JAMMING</header>
+<div class="row"><h1>挤到 84% 那一瞬间，<wbr>松散的圆盘突然冻成一张承重网</h1><span id="phase">散流态</span></div>
+<article>
+<canvas id="box" aria-label="可拖动的周期性软盘与接触力链"></canvas>
+<aside>
+<div>
+<div class="row"><label for="density">堆积密度 φ</label><small>向右压缩 · 拖动圆盘轻拨</small></div>
+<input type="range" id="density" min=".740" max=".900" step=".002" value=".800">
+<div class="ticks"><span>0.740</span><b class="gold">≈ 0.840</b><span>0.900</span></div>
+</div>
+<nav><button id="shake">↝　轻晃重排</button><button id="scan">▷　自动压扫</button></nav>
+<section>
+<div>堆积密度 φ<output id="phi"></output></div>
+<div>有效配位数 Z_eff<output id="z" class="ice"></output></div>
+<div>骨架颗粒<output id="active"></output></div>
+<div>压强 P<output id="p" class="gold"></output></div>
+</section>
+<div><div class="row"><code class="ice">● Z_eff</code><small>压扫记录 · 横轴 φ</small><code class="gold">P ●</code></div>
+<canvas id="chart" aria-label="配位数与压强随密度变化"></canvas></div>
+</aside>
+</article>
+<footer>2D 无摩擦二元软盘谐波排斥模拟（周期性边界，O'Hern 2003 标准基准），非含摩擦真实沙堆实验。</footer>
+</main>
+<script>
+'use strict'
+const N=88, dt=.12, vec=()=>new Float64Array(N)
+const x=vec(),y=vec(),vx=vec(),vy=vec(),fx=vec(),fy=vec(),r=vec(),degree=vec()
+let L=1,phi,held=-1,edges=[],stats
+function seed(s){
+ const rand=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)
+ for(let i=0;i<N;i++){
+  x[i]=rand()*L;y[i]=rand()*L;r[i]=i%2?1.4:1
+  vx[i]=vy[i]=0
+ }
+}
+function resize(a){
+ phi=a
+ const side=Math.sqrt(44*2.96*Math.PI/a)
+ for(let i=0;i<N;i++){x[i]*=side/L;y[i]*=side/L}
+ L=side
+}
+function near(a){return a>L/2?a-L:a<-L/2?a+L:a}
+function wrap(a){return a-L*Math.floor(a/L)}
+function forces(record=false){
+ fx.fill(0);fy.fill(0)
+ let P=0
+ for(let i=0;i<N;i++)for(let j=0;j<i;j++){
+  let u=near(x[j]-x[i])
+  const R=r[i]+r[j]
+  if(Math.abs(u)>=R)continue
+  const v=near(y[j]-y[i]),q=u*u+v*v
+  if(q>=R*R)continue
+  if(!q)u=1e-9
+  const d=Math.sqrt(q)||1e-9,ov=R-d,f=ov/d
+  fx[i]-=u*f;fy[i]-=v*f;fx[j]+=u*f;fy[j]+=v*f
+  if(record){
+   P+=ov*d
+   if(ov>.001){edges.push({i,j,u,v,ov});degree[i]++;degree[j]++}
+  }
+ }
+ return P/(L*L)
+}
+function relax(n){
+ while(n--){
+  forces()
+  let dot=0
+  for(let i=0;i<N;i++)dot+=vx[i]*fx[i]+vy[i]*fy[i]
+  const damp=dot<0?0:.78
+  for(let i=0;i<N;i++)if(i!==held){
+   vx[i]=damp*vx[i]+dt*fx[i];vy[i]=damp*vy[i]+dt*fy[i]
+   x[i]=wrap(x[i]+dt*vx[i]);y[i]=wrap(y[i]+dt*vy[i])
+  }
+ }
+}
+function measure(){
+ degree.fill(0);edges=[]
+ const P=forces(true)
+ let changed
+ do{
+  changed=false
+  for(const e of edges)if(!e.out&&(degree[e.i]<3||degree[e.j]<3)){
+   degree[e.i]--;degree[e.j]--;e.out=changed=true
+  }
+ }while(changed)
+ const active=degree.filter(d=>d>=3).length
+ return stats={phi,active,Z_eff:degree.reduce((a,b)=>a+b,0)/(active||1),P}
+}
+const $=id=>document.getElementById(id),box=$('box'),slider=$('density')
+const ice='#5ce1e6',gold='#f0b860',historyPoints=new Map()
+function canvas(el){
+ const w=el.clientWidth,h=el.clientHeight,k=Math.min(devicePixelRatio,2)
+ if(el.width!==Math.round(w*k)||el.height!==Math.round(h*k)){
+  el.width=Math.round(w*k);el.height=Math.round(h*k)
+ }
+ const c=el.getContext('2d')
+ c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,w,h)
+ return {c,w,h}
+}
+function draw(){
+ const {c,w}=canvas(box),scale=w/L
+ function copies(i,margin,paint){
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+   const X=x[i]*scale+a*w,Y=y[i]*scale+b*w
+   if(X>=-margin&&Y>=-margin&&X<=w+margin&&Y<=w+margin)paint(X,Y)
+  }
+ }
+ for(let i=0;i<N;i++){
+  const R=r[i]*scale,on=degree[i]>=3
+  copies(i,R+1,(X,Y)=>{
+   const g=c.createRadialGradient(X-R*.32,Y-R*.42,0,X,Y,R)
+   g.addColorStop(0,on?'#2c5965':'#27364a')
+   g.addColorStop(.82,on?'#102d3c':'#121d2d')
+   g.addColorStop(1,on?'#1b414b':'#1d2a39')
+   c.fillStyle=g;c.strokeStyle=i===held?'white':on?'#60bfca':'#52677e'
+   c.lineWidth=i===held?2:1
+   c.beginPath();c.arc(X,Y,R,0,Math.PI*2);c.fill();c.stroke()
+  })
+ }
+ c.lineCap='round'
+ for(const {i,u,v,ov,out} of edges)if(!out){
+  const t=Math.min(1,Math.sqrt(ov/.09))
+  c.globalAlpha=.28+.72*t;c.strokeStyle=t>.85?'#ffe5a3':gold
+  c.lineWidth=.45+4*t*w/550;c.shadowColor='#ff9e28';c.shadowBlur=11*t
+  copies(i,3*scale,(X,Y)=>{
+   c.beginPath();c.moveTo(X,Y);c.lineTo(X+u*scale,Y+v*scale);c.stroke()
+  })
+ }
+ c.shadowBlur=0;c.globalAlpha=1;c.strokeStyle='#8eaabb';c.lineWidth=1
+ c.setLineDash([5,6]);c.strokeRect(.5,.5,w-1,w-1);c.setLineDash([])
+}
+function plot(){
+ const {c,w,h}=canvas($('chart')),a=25,b=w-38,top=12,bottom=h-21
+ const data=[...historyPoints.values()].sort((u,v)=>u.phi-v.phi)
+ const cap=Math.max(.08,...data.map(d=>Math.ceil(d.P*50)/50))
+ const X=f=>a+(f-.74)/.16*(b-a),Y=z=>bottom-z/5*(bottom-top)
+ c.font='10px Menlo,monospace';c.textAlign='center'
+ function line(x,y,u,v,color){
+  c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+ }
+ c.lineWidth=1
+ for(let i=0;i<=5;i++)line(a,Y(i),b,Y(i),'#1d2a3b')
+ for(let f of [.74,.78,.82,.84,.86,.9]){
+  const x=X(f)
+  line(x,top,x,bottom,f===.84?'#72552e':'#1d2a3b')
+  c.fillStyle=f===.84?gold:'#91a3ba';c.fillText(f.toFixed(2),x,h-5)
+ }
+ c.setLineDash([4,4]);line(a,Y(4),b,Y(4),'#56828c');c.setLineDash([])
+ c.fillStyle=ice;c.fillText('Z_c = 4',a+26,Y(4)-4)
+ for(const i of [0,2,4,5])c.fillText(i,10,Y(i)+3)
+ c.fillStyle=gold
+ for(const i of [0,.5,1])c.fillText((cap*i).toFixed(2),b+21,Y(5*i)+3)
+ line(X(phi),top,X(phi),bottom,'#8292aa')
+ for(const [key,color,max] of [['Z_eff',ice,5],['P',gold,cap]]){
+  let prev
+  c.lineWidth=1.9;c.fillStyle=color
+  for(const d of data){
+   const x=X(d.phi),y=Y(d[key]*5/max)
+   if(prev&&d.phi-prev.phi<.0061)line(prev.x,prev.y,x,y,color)
+   c.beginPath();c.arc(x,y,d.phi===phi?3.6:1.6,0,7);c.fill()
+   prev={x,y,phi:d.phi}
+  }
+ }
+}
+let remaining=0,scanning=false
+function setPhi(f){
+ resize(f);slider.value=f
+ slider.style.setProperty('--fill',(f-.74)*625+'%')
+ remaining=scanning?600:3000
+}
+function stop(){
+ scanning=false;$('scan').textContent='▷　自动压扫'
+}
+function render(){
+ const {active,Z_eff:z,P}=measure()
+ $('phi').value=phi.toFixed(3);$('active').value=active+' / 88'
+ $('z').value=z.toFixed(2);$('p').value=P.toFixed(4)
+ $('phase').textContent=!active?'散流态':z<4?'临界阻塞':'刚性力网'
+ $('phase').style.color=!active?ice:z<4?'#e2d0a8':gold
+ if(!remaining&&held<0)historyPoints.set(phi,stats)
+ draw();plot()
+}
+function frame(){
+ if(remaining||held>=0){
+  const start=performance.now()
+  let n=0
+  do{
+   const batch=Math.min(20,remaining||20)
+   relax(batch);remaining=Math.max(0,remaining-batch);n+=batch
+  }while(remaining&&n<100&&performance.now()-start<6)
+  render()
+ }else if(scanning){
+  if(phi>=.9)stop()
+  else setPhi((Math.round(phi*1000)+2)/1000)
+ }
+ requestAnimationFrame(frame)
+}
+slider.oninput=()=>{stop();setPhi(+slider.value)}
+$('scan').onclick=()=>{
+ if(scanning)return stop()
+ scanning=true;historyPoints.clear();setPhi(.74)
+ $('scan').textContent='Ⅱ　暂停压扫'
+}
+$('shake').onclick=()=>{
+ stop()
+ for(let i=0;i<N;i++){
+  x[i]=wrap(x[i]+(Math.random()-.5)*.64)
+  y[i]=wrap(y[i]+(Math.random()-.5)*.64)
+ }
+ remaining=3000
+}
+function point(e){
+ const b=box.getBoundingClientRect()
+ return [(e.clientX-b.left)*L/b.width,(e.clientY-b.top)*L/b.height]
+}
+let offset
+box.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ const [u,v]=point(e)
+ for(let i=0;i<N;i++){
+  const a=near(x[i]-u),b=near(y[i]-v)
+  if(Math.hypot(a,b)>r[i])continue
+  stop();held=i;box.setPointerCapture(e.pointerId)
+  const angle=Math.atan2(b,a)
+  offset=[a+.32*Math.cos(angle),b+.32*Math.sin(angle)]
+  vx[i]=vy[i]=0;box.onpointermove(e);break
+ }
+}
+box.onpointermove=e=>{
+ if(held<0||!e.isPrimary)return
+ const [u,v]=point(e)
+ x[held]=wrap(u+offset[0]);y[held]=wrap(v+offset[1])
+}
+box.onlostpointercapture=e=>{if(e.isPrimary){held=-1;remaining=3000}}
+seed(5);setPhi(.8);relax(3000);remaining=0;render()
+window.onresize=render
+requestAnimationFrame(frame)
+</script>
+</html>
