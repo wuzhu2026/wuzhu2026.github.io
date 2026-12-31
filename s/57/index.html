@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>把宇宙卷成一个圈：不掉头、零加速，凭什么还是弟弟更年轻？</title>
+<style>
+*{box-sizing:border-box}
+:root{--ice:#75ecff;--gold:#ffca73;--line:#24303b;color-scheme:dark}
+body{margin:0;background:#030509;color:#eef6ff;font:15px/1.55 -apple-system,"PingFang SC",sans-serif}
+main{width:min(1110px,94%);margin:auto;padding:22px 0}
+header,.row,nav,footer,.bar{display:flex;align-items:center;justify-content:space-between}
+header,footer,small,a,.bar{color:#98abbc;font-size:13px;text-decoration:none}
+header{border-bottom:1px solid var(--line);padding-bottom:16px;letter-spacing:1px}
+code,b,output{font-family:Menlo,monospace;font-weight:400}
+em,.ice{color:var(--ice);font-style:normal}
+.gold,output{color:var(--gold)}
+h1{font-size:38px;letter-spacing:1px;margin:20px 0 0}
+p{margin:0;color:#b4c3d1}
+article{display:grid;grid-template-columns:1.45fr 1fr;gap:32px;align-items:center;margin:18px 0}
+figure{margin:0;position:relative;min-width:0;background:radial-gradient(ellipse,#10243780,transparent 71%)}
+canvas{display:block;width:100%;height:490px;touch-action:none;cursor:grab}
+.bar{position:absolute;top:0;width:100%}
+button{background:#0c121b;border:1px solid #304050;border-radius:10px;font:inherit;color:#d4e2ed;cursor:pointer;min-height:42px;padding:0 14px}
+button:hover{border-color:var(--ice)}
+nav{gap:8px}
+nav button{flex:1;height:50px;font-weight:600;font-size:16px}
+button[aria-pressed=true]{color:var(--ice);background:#102731;border-color:#4697a8}
+svg{vertical-align:middle;margin-right:8px;width:22px;height:22px;stroke:currentColor;stroke-width:1.6;fill:none}
+section{background:linear-gradient(120deg,#101923,#090e16);border:1px solid var(--line);border-radius:17px;padding:22px;margin:16px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0;border-bottom:1px solid var(--line);padding-bottom:16px}
+.stats div+div{border-left:1px solid var(--line);padding-left:16px}
+b{display:block;font-size:29px;margin-top:4px}
+.line{display:flex;justify-content:space-between;margin:8px 0;font-variant-numeric:tabular-nums}
+strong{font-size:21px;font-weight:500;font-variant-numeric:tabular-nums}
+section p{font-size:14px;margin-top:12px;min-height:44px}
+input{appearance:none;width:100%;margin:0;height:38px;background:transparent;cursor:pointer}
+input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--gold) var(--v),#273441 var(--v))}
+input::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:100%;background:#fff3d6;border:3px solid var(--gold);margin-top:-7px;box-shadow:0 0 16px #ffbe535c}
+output{font-size:20px}
+.legend{font-size:13px;display:flex;gap:18px}
+footer{border-top:1px solid var(--line);padding:15px 0}
+@media(max-width:850px){
+main{max-width:500px;padding:10px 0}
+header{padding-bottom:8px;font-size:11px}
+h1{font-size:25px;margin-top:9px}
+p,body{font-size:14px}
+article{display:block;margin:6px 0 12px}
+canvas{height:clamp(260px,34vh,330px)}
+.bar,small,.legend,footer{font-size:11px}
+.legend{gap:9px}
+button{min-height:38px;padding:0 10px}
+nav{margin-top:8px}
+nav button{height:44px;font-size:14px}
+section{padding:11px 14px;margin:9px 0}
+.stats{margin:6px 0;padding-bottom:7px}
+b{font-size:22px;margin:0}
+.line{margin:3px 0;font-size:13px}
+section p{font-size:13px;min-height:40px;margin-top:4px}
+strong,output{font-size:17px}
+footer{gap:10px}
+}
+</style>
+<main>
+<header><a href="../../">← 实验馆</a><code><em>097</em>　/　S¹ × R　圆柱时空</code></header>
+<h1>把宇宙卷成一个圈</h1>
+<p>不掉头、零加速，凭什么还是弟弟更年轻？</p>
+<article>
+<figure>
+<canvas id="sky" aria-label="圆柱时空，时间向上，拖动旋转"></canvas>
+<div class="bar"><span>↑ 时间　·　周长 4 光年</span><button id="flat">剪开展平 ↗</button></div>
+<div class="row"><button id="play">Ⅱ　暂停</button><div class="legend"><span class="ice">━ 哥哥</span><span class="gold">━ 弟弟</span><span id="key"></span></div><small id="hint">拖动旋转</small></div>
+</figure>
+<aside>
+<nav><button id="spiral" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 21C4 16 20 17 20 12S4 7 4 12 20 8 20 3"/></svg>螺旋同时面</button><button id="light" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 15l6-6 1-4 9 9-4 1-6 6zM13 4l2-3m2 6 4-4m-1 8 3-2"/></svg>双向打手电</button></nav>
+<section>
+<div class="row"><label>绕一圈重逢</label><small>各自走过的年数</small></div>
+<div class="stats"><div class="ice">哥哥<b id="old"></b></div><div class="gold">弟弟<b id="young"></b></div><div>年龄差<b id="gap"></b></div></div>
+<div id="detail"></div>
+</section>
+<div class="row"><label for="speed">弟弟的速度</label><output id="speedText"></output></div>
+<input type="range" id="speed" min="10" max="90" value="80">
+<div class="row"><small>0.10 c</small><small id="gammaText"></small><small>0.90 c</small></div>
+</aside>
+</article>
+<footer><span id="note"></span><code> L = 4 ly </code></footer>
+</main>
+<script id="model">
+function solve(v){
+  const L=4,g=1/Math.sqrt(1-v*v),T=L/v,tau=T/g,early=L/(1+v),late=L/(1-v)
+  return {v,g,T,tau,gap:T-tau,early,late,first:early/g,last:late/g,
+    spread:(late-early)/g,shift:v*L,smooth:tau/g,blue:[L,L]}
+}
+</script>
+<script>
+const $=id=>document.getElementById(id),fmt=x=>x.toFixed(2)
+let torch=false,flat=false,playing=true,phase=.27,m
+function update(){
+  m=solve($('speed').value/100)
+  const {v,g,T,tau,gap,first,last,spread,shift,smooth,blue}=m
+  $('speed').style.setProperty('--v',(v-.1)*125+'%')
+  $('speedText').textContent=fmt(v)+' c'
+  $('gammaText').textContent='γ = '+g.toFixed(3)
+  for(const [id,n] of Object.entries({old:T,young:tau,gap}))$(id).textContent=fmt(n)
+  $('key').textContent=torch?'● 光子':'┄ 同时线'
+  $('detail').innerHTML=torch?
+  `<div class="line ice">哥哥 · 同时返回<span>${blue.map(fmt).join(" / ")} 年</span></div>
+  <div class="line gold">弟弟 · 迎面 / 追上<span>${fmt(first)} / ${fmt(last)} 年</span></div>
+  <strong>弟弟的表上相差 <span class="gold">${fmt(spread)} 年</span></strong>
+  <p>出发时一起向两边打光，重逢也不停。只有在两束光同时返回的参考系里，才算相对宇宙静止。</p>`:
+  `<div class="line ice">哥哥的「现在」<span>闭合　0.00 年</span></div>
+  <div class="line gold">弟弟的「现在」<span>错开 +${fmt(shift)} 年</span></div>
+  <strong>${fmt(smooth)} <span class="gold">+ ${fmt(shift)}</span> = ${fmt(T)} 年</strong>
+  <p>弟弟算出哥哥的慢钟只走了 ${fmt(smooth)} 年。可沿着自己的「现在」绕一圈，哥哥的钟又往前跳了 ${fmt(shift)} 年。</p>`
+  $('note').textContent=torch?'光点相遇时闪亮。图中时间以哥哥的钟为准，回程读数看各自的表。':'实线是两人的轨迹。虚线连接各自认为同时发生的事，错位按哥哥的钟来量。'
+}
+$('speed').oninput=update
+for(const id of ['spiral','light'])$(id).onclick=()=>{
+  torch=id==='light';phase=0
+  $('spiral').setAttribute('aria-pressed',!torch);$('light').setAttribute('aria-pressed',torch);update()
+}
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Ⅱ　暂停':'▶　播放'}
+$('flat').onclick=()=>{flat=!flat;$('flat').textContent=flat?'↶ 3D 圆柱':'剪开展平 ↗';$('hint').textContent=flat?'左右相接':'拖动旋转'}
+update()
+const canvas=$('sky'),ctx=canvas.getContext('2d'),ice='#71ecff',gold='#ffc15c',white='#fffaff'
+let W,H,yaw=.78,pitch=.32,drag
+new ResizeObserver(()=>{
+  W=canvas.clientWidth;H=canvas.clientHeight
+  const d=devicePixelRatio
+  canvas.width=W*d;canvas.height=H*d;ctx.scale(d,d);draw()
+}).observe(canvas)
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]}
+canvas.onpointermove=e=>{
+  if(!drag||flat)return
+  yaw=drag[2]+(e.clientX-drag[0])*.012
+  pitch=Math.max(-.55,Math.min(.55,drag[3]+(e.clientY-drag[1])*.005))
+}
+canvas.onlostpointercapture=()=>drag=null
+const stars=Array.from({length:340},()=>[Math.random(),Math.random(),Math.random()])
+function stroke(a,b,c,w,alpha=1){
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])
+  ctx.strokeStyle=c;ctx.lineWidth=w;ctx.globalAlpha=alpha;ctx.stroke()
+}
+function dot([x,y],c,r){
+  ctx.globalAlpha=1;ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=14
+  for(const size of [r,r*.54]){
+    ctx.beginPath();ctx.arc(x,y,size,0,7);ctx.fill();ctx.fillStyle='white'
+  }
+  ctx.shadowBlur=0
+}
+function label([x,y],s,c){
+  ctx.globalAlpha=1;ctx.font=(W<500?'12':'14')+'px -apple-system,sans-serif'
+  const half=ctx.measureText(s).width/2+6
+  x=Math.max(half,Math.min(W-half,x))
+  ctx.fillStyle='#040a12e8';ctx.beginPath();ctx.roundRect(x-half,y-12,half*2,24,6);ctx.fill()
+  ctx.fillStyle=c;ctx.textAlign='center';ctx.fillText(s,x,y+5)
+}
+function draw(){
+  ctx.clearRect(0,0,W,H)
+  ctx.fillStyle='#c9e9ff'
+  for(const [x,y,r] of stars){ctx.globalAlpha=r*.65;ctx.fillRect(x*W,y*H,r*1.6,r*1.6)}
+  const {T,v,late,early,shift,smooth}=m,end=torch?late:T,t=end*Math.min(1,phase)
+  const R=Math.min(W*.29,H*.335),height=H-89-(flat?0:2*R*Math.abs(Math.sin(pitch))),mid=H/2+13
+  // Orthographic camera. Space is measured in turns, time in the older twin's years.
+  function P(u,s){
+    const a=yaw-u*2*Math.PI,z=R*Math.cos(a),h=(s/end-.5)*height
+    return flat?[W*(.15+.7*u),mid-h,1]:
+      [W/2+R*Math.sin(a),mid-h*Math.cos(pitch)+z*Math.sin(pitch),z*Math.cos(pitch)+h*Math.sin(pitch)]
+  }
+  const parts=[]
+  function path(f,n,c,w,alpha=1,dash=false,glow=false){
+    let a=P(...f(0))
+    for(let i=1;i<=n;i++){
+      const q=f(i/n),b=P(...q)
+      if(!dash||i%4<2)parts.push([(a[2]+b[2])/2,a,b,c,w,alpha,glow])
+      a=b
+    }
+  }
+  for(let j=0;j<=32;j++)path(k=>[j/32,k*end],18,'#76caff',.8,.25)
+  for(let j=0;j<=16;j++)path(k=>[k,j*end/16],100,'#80d8ff',j%16? .8:1.6,j%16?.28:.85)
+  function world(rate,duration,c,w,alpha){
+    // Split at every seam so the flattened view never draws a return chord.
+    const turns=Math.abs(rate)*duration
+    for(let j=0;j<turns;j++){
+      const span=Math.min(1,turns-j)
+      path(k=>[rate>0?k*span:1-k*span,(j+k*span)/Math.abs(rate)],Math.ceil(144*span),c,w,alpha,false,true)
+    }
+  }
+  for(const u of flat?[0,1]:[0])path(k=>[u,k*end],40,ice,3,1,false,true)
+  world(v/4,end,gold,3,torch?.64:1)
+  if(!torch){
+    path(k=>[k,smooth],144,ice,2,.95,true,true)
+    path(k=>[k,smooth+k*shift],144,gold,2.2,1,true,true)
+  }else{
+    world(-.25,Math.min(t,4),white,1.7,.92)
+    world(.25,t,white,1.7,.92)
+  }
+  parts.sort((a,b)=>a[0]-b[0])
+  for(const [z,a,b,c,w,alpha,glow] of parts){
+    const opacity=alpha*(flat?1:.66+.34*Math.tanh(z/R*3))
+    if(glow){stroke(a,b,c,w*4,opacity*.06);stroke(a,b,c,w*2,opacity*.15)}
+    stroke(a,b,c,w,opacity)
+  }
+  const pos=(rate,s)=>P(((rate*s)%1+1)%1,s)
+  dot(P(0,t),ice,5);dot(pos(v/4,t),gold,5)
+  if(!torch){
+    const a=P(flat?1:0,smooth),b=P(flat?1:0,T),x=a[0]+(flat?10:18)
+    stroke([x,a[1]],[x,b[1]],gold,1.3)
+    for(const p of [a,b]){stroke([x-5,p[1]],[x+5,p[1]],gold,1.5);dot(p,gold,4)}
+    label([x+(flat?-52:42),(a[1]+b[1])/2],'+'+fmt(shift)+' 年',gold)
+    const start=P(0,0)
+    label([start[0],Math.min(H-13,start[1]+17)],'出发',ice)
+    label([b[0],b[1]-17],'重逢',white)
+  }else{
+    dot(pos(.25,t),white,6)
+    if(t<4)dot(pos(-.25,t),white,6)
+    for(const [s,c,name,u] of [[early,gold,'迎面返回',v*early/4],[4,ice,'同时返回',0],[late,gold,'追上弟弟',v*late/4%1]]){
+      if(t>=s){
+        const p=P(u,s);dot(p,c,5+6*Math.max(0,1-(t-s)*3))
+        label([p[0]+(u===0?-44:34),p[1]-16],name,c)
+      }
+    }
+    label([51,H-18],fmt(t)+' 年',white)
+  }
+}
+let last=0
+function frame(now){
+  if(playing)phase=(phase+Math.min(60,now-last)/(torch?14000:10000))%1.12
+  last=now;if(W)draw();requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</html>
