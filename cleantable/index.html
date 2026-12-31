@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CleanTable — Export Any Web Table &amp; JSON Locally (CSV, Markdown, Excel, SQL)</title>
-  <meta name="description" content="Zero-dependency, 100% local Manifest V3 browser extension for Chrome & Edge. Export HTML tables, ARIA grids, and nested JSON to clean UTF-8 BOM CSV, Markdown, native .xlsx with merged cells, or SQL — with zero row limits and local PII masking.">
+  <title>CleanTable — Export Any Web Table to Excel, CSV, Markdown or SQL (No Row Limits)</title>
+  <meta name="description" content="Stop losing hyperlink URLs, garbling UTF-8 text in Excel, or corrupting 18-digit IDs into 2.026E+17. Export any HTML table, ARIA grid, or JSON to clean CSV, Markdown, .xlsx, or SQL locally.">
   <link rel="canonical" href="https://wuzhu2026.github.io/cleantable/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://wuzhu2026.github.io/cleantable/">
-  <meta property="og:title" content="CleanTable — Export Any Web Table &amp; JSON Locally">
-  <meta property="og:description" content="Zero-dependency offline MV3 extension: splits link display text and real URLs, exports unlimited rows to UTF-8 BOM CSV/TSV/Markdown, native .xlsx, and SQL with local PII masking.">
+  <meta property="og:title" content="CleanTable — Stop Copying Broken Web Tables into Excel">
+  <meta property="og:description" content="Keep 18-digit IDs intact, split link text &amp; URLs into separate columns, preserve merged cells in .xlsx, and export unlimited rows locally with zero telemetry.">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="CleanTable — Export Any Web Table &amp; JSON Locally">
-  <meta name="twitter:description" content="100% local MV3 table &amp; JSON exporter with link-URL column splitting, zero telemetry, and no row limits.">
+  <meta name="twitter:title" content="CleanTable — Stop Copying Broken Web Tables into Excel">
+  <meta name="twitter:description" content="Export HTML tables, ARIA grids &amp; JSON to clean CSV, Markdown, .xlsx, or SQL locally — no 25-row paywalls, no cloud uploads.">
   <style>
     :root {
       --bg: #0b0f14;
@@ -110,6 +110,31 @@
     }
     .hero-stats strong { color: var(--text); font-family: var(--mono); }
 
+    /* Before / After strip */
+    .diff-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: 18px; margin-top: 28px; text-align: left;
+    }
+    .diff-card {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+      min-width: 0; max-width: 100%;
+    }
+    .diff-card.bad { border-color: rgba(248, 113, 113, 0.35); }
+    .diff-card.good { border-color: rgba(52, 211, 153, 0.38); background: rgba(17, 24, 34, 0.95); }
+    .diff-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 13px; font-weight: 700; margin-bottom: 12px; letter-spacing: 0.02em;
+    }
+    .diff-card.bad .diff-head { color: #f87171; }
+    .diff-card.good .diff-head { color: var(--green); }
+    .diff-code {
+      margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--bg);
+      border: 1px solid rgba(35, 48, 68, 0.8); font-family: var(--mono); font-size: 12.5px;
+      line-height: 1.65; color: var(--text); overflow-x: auto; white-space: pre;
+    }
+    .diff-code .err { color: #f87171; }
+    .diff-code .ok { color: var(--green); }
+
     /* Sections */
     section { padding: 48px 0; }
     h2.section-title {
@@ -199,7 +224,9 @@
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
     }
     @media (max-width: 640px) {
-      .container { padding: 0 16px; }
+      html, body { max-width: 100%; overflow-x: clip; }
+      .container { width: 100%; max-width: 100%; padding: 0 16px; }
+      .badge-pill { max-width: 100%; flex-wrap: wrap; justify-content: center; text-align: center; }
       .nav { height: auto; padding: 12px 0; flex-wrap: wrap; }
       .nav-links { gap: 12px; font-size: 13px; flex-wrap: wrap; }
       .hero { padding: 44px 0 32px; }
@@ -256,11 +283,27 @@
         </a>
       </div>
       <div class="hero-stats">
-        <span><strong>723</strong> lines plain JS (no bundler)</span>
-        <span><strong>0</strong> external dependencies</span>
-        <span><strong>0</strong> cloud uploads or analytics</span>
         <span><strong>&infin;</strong> free CSV &amp; Markdown rows</span>
-        <span><strong>4</strong> minimal MV3 permissions only</span>
+        <span><strong>0</strong> cloud uploads or telemetry</span>
+        <span><strong>4</strong> minimal MV3 permissions</span>
+        <span><strong>723</strong> lines auditable plain JS</span>
+      </div>
+
+      <div class="diff-grid" aria-label="Before and after comparison">
+        <div class="diff-card bad">
+          <div class="diff-head"><span>✕ Regular Copy-Paste into Excel</span><span>4 silent bugs</span></div>
+          <pre class="diff-code">Order ID:  <span class="err">2.02612E+17</span>        (truncated!)
+Region:    <span class="err">äºšå¤ªåŒº</span>             (garbled UTF-8)
+Product:   Widget Pro          <span class="err">(href URL lost)</span>
+Notes:     Priority <span class="err">HIDDEN_SORT_KEY_999</span></pre>
+        </div>
+        <div class="diff-card good">
+          <div class="diff-head"><span>✓ CleanTable One-Click Export</span><span>100% local</span></div>
+          <pre class="diff-code">Order ID:      <span class="ok">202612180000948271</span> (exact text)
+Region:        <span class="ok">APAC · 亚太区</span>       (UTF-8 BOM)
+Product (URL): <span class="ok">https://shop.example/p/42</span>
+Notes:         <span class="ok">Priority wire</span>      (hidden DOM stripped)</pre>
+        </div>
       </div>
     </section>
 

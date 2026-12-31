@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ClipMD — Copy selected text as Markdown</title>
-  <meta name="description" content="Select part of a web page or AI response, preview it locally, and copy it as Markdown with list numbers, code fences, links and simple tables.">
+  <title>ClipMD — Copy Part of Any AI Answer or Web Page as Clean Markdown</title>
+  <meta name="description" content="Stop fixing broken code fences, flattened tables, and reset list numbers when copying from ChatGPT, Claude, or Gemini. Select just the part you want, preview locally, and copy clean Markdown.">
   <link rel="canonical" href="https://wuzhu2026.github.io/clipmd/">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://wuzhu2026.github.io/clipmd/">
-  <meta property="og:title" content="ClipMD — Copy selected AI/web HTML as Markdown (no &lt;all_urls&gt;)">
-  <meta property="og:description" content="Zero-dependency, ~15 KB MV3 extension (201 lines of readable JS). Preview your selected HTML as clean Markdown locally before copying — no background scripts, no telemetry.">
+  <meta property="og:title" content="ClipMD — Copy Part of Any AI Answer as Clean Markdown">
+  <meta property="og:description" content="Keep code fence languages, list numbering, links, and tables intact when copying from ChatGPT, Claude, Gemini, or docs. 100% local, zero &lt;all_urls&gt;, 201 lines of auditable JS.">
   <meta property="og:image" content="https://wuzhu2026.github.io/clipmd/icon-128.png">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="ClipMD — Copy selected AI/web HTML as Markdown">
-  <meta name="twitter:description" content="Tiny offline MV3 extension with no &lt;all_urls&gt;, no background scripts, and a live browser demo.">
+  <meta name="twitter:title" content="ClipMD — Copy Part of Any AI Answer as Clean Markdown">
+  <meta name="twitter:description" content="Stop fixing broken code blocks, tables, and list numbers when copying AI responses. Free, 100% local extension for Edge, Firefox &amp; Chrome.">
   <link rel="icon" href="./icon-128.png">
   <style>
     :root {
@@ -84,8 +84,23 @@
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
     .hero p.lead {
-      margin: 0 auto 16px; max-width: 600px; font-size: 18px; color: var(--muted);
+      margin: 0 auto 20px; max-width: 640px; font-size: 18px; color: var(--muted);
     }
+    .cta-row {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 14px;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 16px; border-radius: 10px; font-weight: 600; font-size: 14px;
+      border: 1px solid var(--border); transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); text-decoration: none; }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #fff; border-color: transparent;
+    }
+    .btn-secondary { background: var(--bg-card); color: var(--text); }
+    .btn-secondary:hover { border-color: var(--accent); }
     footer {
       margin-top: 48px; padding: 28px 0 44px; border-top: 1px solid var(--border);
       font-size: 13px; color: var(--muted);
@@ -179,10 +194,16 @@
   </header>
   <main class="container">
     <section class="hero">
-      <span class="badge-pill">No &lt;all_urls&gt; · No background script · 201 lines of plain JS</span>
-      <h1>Copy your selection <span>as Markdown</span></h1>
-      <p class="lead">Select part of a web page or AI answer, preview the exact Markdown (keeping list numbers &amp; code fence languages), and copy — <strong>~15 KB, auditable in 2 minutes</strong>.</p>
-      <div class="status">Open source on <a href="https://github.com/wuzhu2026/clipmd-extension" target="_blank" rel="noopener">GitHub</a> (MIT) · <a href="https://microsoftedge.microsoft.com/addons/detail/aiaenjfcoaeccfhanlfbpeklhofgjnno" target="_blank" rel="noopener"><strong>Microsoft Edge Add-ons (Live v0.1.0)</strong></a> · <a href="https://addons.mozilla.org/en-US/firefox/addon/clipmd/" target="_blank" rel="noopener"><strong>Firefox Add-ons (Live v0.1.0)</strong></a> · <a href="https://github.com/wuzhu2026/clipmd-extension/releases/tag/v0.1.0" target="_blank" rel="noopener">Download v0.1.0 ZIP (SHA-256 verified)</a>.</div>
+      <span class="badge-pill">Free &amp; Open Source · 100% Local · No &lt;all_urls&gt; · 201 Lines Plain JS</span>
+      <h1>Copy just the part you need <span>as clean Markdown</span></h1>
+      <p class="lead">Stop fixing broken code fences, flattened tables, and reset list numbers when copying from ChatGPT, Claude, Gemini, or docs. Highlight any snippet, preview locally, and copy in one click.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://microsoftedge.microsoft.com/addons/detail/aiaenjfcoaeccfhanlfbpeklhofgjnno" target="_blank" rel="noopener">Install on Edge</a>
+        <a class="btn btn-primary" href="https://addons.mozilla.org/en-US/firefox/addon/clipmd/" target="_blank" rel="noopener">Install on Firefox</a>
+        <a class="btn btn-secondary" href="#install">Chrome / Brave ZIP</a>
+        <a class="btn btn-secondary" href="#demo">Try Live Demo ↓</a>
+      </div>
+      <div class="status">MIT licensed on <a href="https://github.com/wuzhu2026/clipmd-extension" target="_blank" rel="noopener">GitHub</a> · ~15 KB auditable ZIP (<a href="https://github.com/wuzhu2026/clipmd-extension/releases/tag/v0.1.0" target="_blank" rel="noopener">SHA-256 verified</a>) · zero telemetry.</div>
     </section>
     <section id="demo" aria-labelledby="demo-title">
       <h2 id="demo-title">Try it live <small>(no install needed)</small></h2>
