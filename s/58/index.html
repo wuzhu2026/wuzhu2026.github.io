@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>支点拼命抖，倒立的摆为什么反而自己站稳了？</title>
+<style>
+  :root {
+    --bg: #070a10;
+    --panel: rgba(16, 22, 34, 0.86);
+    --line: rgba(148, 163, 184, 0.16);
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --amber: #fbbf24;
+    --teal: #5eead4;
+    --rose: #fb7185;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: radial-gradient(circle at 50% 10%, #101829 0%, #070a10 62%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    overflow-x: hidden;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 14px 16px;
+  }
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal);
+    opacity: 0.9;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(20px, 4.8vw, 29px);
+    line-height: 1.24;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .lead {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 760px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  @media (min-width: 900px) {
+    .grid {
+      grid-template-columns: minmax(0, 1.32fr) minmax(320px, 0.9fr);
+      align-items: start;
+      gap: 16px;
+    }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+  }
+  .stage-box {
+    position: relative;
+    width: 100%;
+    height: 390px;
+    touch-action: none;
+    user-select: none;
+  }
+  @media (min-width: 900px) {
+    .stage-box {
+      height: 520px;
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hud-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(7, 10, 16, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    pointer-events: none;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 10px var(--teal);
+  }
+  .hud-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 8px;
+    font-size: 10.5px;
+    color: rgba(230, 237, 247, 0.72);
+    background: rgba(7, 10, 16, 0.66);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    padding: 3px 8px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .hud-angle {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 12px;
+    color: rgba(230, 237, 247, 0.85);
+    font-variant-numeric: tabular-nums;
+    background: rgba(7, 10, 16, 0.66);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    padding: 5px 9px;
+    border-radius: 10px;
+    pointer-events: none;
+    line-height: 1.35;
+  }
+  .controls {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  button {
+    font: inherit;
+    color: var(--text);
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.05s, background 0.05s, transform 0.06s;
+  }
+  button:active { transform: scale(0.98); }
+  button.active {
+    background: rgba(94, 234, 212, 0.14);
+    border-color: rgba(94, 234, 212, 0.6);
+    color: var(--teal);
+  }
+  button.danger.active {
+    background: rgba(251, 113, 133, 0.14);
+    border-color: rgba(251, 113, 133, 0.62);
+    color: var(--rose);
+  }
+  button.neutral.active {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.56);
+    color: var(--amber);
+  }
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12.5px;
+  }
+  .slider-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--amber);
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    appearance: none;
+    background: rgba(148, 163, 184, 0.24);
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2);
+    cursor: pointer;
+  }
+  .pot-box {
+    width: 100%;
+    height: 146px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: rgba(5, 8, 13, 0.55);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stat {
+    background: rgba(7, 10, 16, 0.55);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 9px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat .k {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .stat .v {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .note {
+    font-size: 12.2px;
+    line-height: 1.56;
+    color: #aab7ca;
+    background: rgba(7, 10, 16, 0.44);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 11px;
+  }
+  .note strong { color: var(--text); }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .toggle-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  footer {
+    margin-top: 12px;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  footer a { color: var(--teal); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">WUZHU · EXP #98 · KAPITZA PENDULUM</div>
+    <h1>支点拼命抖，倒立的摆为什么反而自己站稳了？</h1>
+    <p class="lead">按住摆球往旁边拽再松手：静止时它一定砸下去；支点上下高频震动超过临界值 <b>K &gt; 1</b>，山顶会凭空凹出一个看不见的碗，把倒立摆稳稳卡住——可振幅太大，又会撞上倍周期共振被甩飞。</p>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="stage-box" id="stageBox">
+        <canvas id="stageCanvas"></canvas>
+        <div class="hud-angle" id="hudAngle">偏角 φ = +14.0°<br><span style="color:#8b9bb4">拖动摆球可随时重放</span></div>
+        <div class="hud-badge" id="hudBadge"><span class="dot" id="hudDot"></span><span id="hudState">倒立稳定</span></div>
+        <div class="hud-hint" id="hudHint">拖动摆球歪一点再松手</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <div class="presets">
+          <button id="preFall" data-preset="fall">静止倒下 (K=0)</button>
+          <button id="preCrit" data-preset="crit" class="neutral">刚好站住 (K=1.08)</button>
+          <button id="preStable" data-preset="stable" class="active">稳稳站直 (K=1.65)</button>
+          <button id="preChaos" data-preset="chaos" class="danger">抖太猛甩飞 (a/L=0.58)</button>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>驱动强度 <b>K = aω / √(2gL)</b></span>
+            <span class="slider-val" id="valK">1.65</span>
+          </div>
+          <input id="sliderK" type="range" min="0" max="2.6" step="0.01" value="1.65" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>支点振幅 <b>a / L</b>（调大撞上共振）</span>
+            <span class="slider-val" id="valEps">0.14</span>
+          </div>
+          <input id="sliderEps" type="range" min="0.06" max="0.62" step="0.01" value="0.14" />
+        </div>
+
+        <div class="pot-box">
+          <canvas id="potCanvas"></canvas>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="k">无量纲频率 ω/ω₀</div>
+            <div class="v" id="statAlpha">16.67</div>
+          </div>
+          <div class="stat">
+            <div class="k">Floquet |μ|max</div>
+            <div class="v" id="statMu">0.981</div>
+          </div>
+          <div class="stat">
+            <div class="k">等效阱深</div>
+            <div class="v" id="statWell">0.36</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btnNudge">轻推一把</button>
+          <button id="btnReset">回正顶部</button>
+          <button id="btnPause">暂停</button>
+        </div>
+
+        <div class="toggle-row">
+          <label><input type="checkbox" id="chkWell" checked /> 叠加看不见的等效势能环</label>
+          <span id="statTrace" style="font-variant-numeric:tabular-nums">tr = +1.71</span>
+        </div>
+
+        <div class="note">
+          <strong>真方程实时积分（非假动画）：</strong><br>
+          θ″ + γθ′ + [1 − (a/L)(ω/ω₀)² cos(ωt)] sin θ = 0。<br>
+          时间平均出等效势 <b>V_eff(θ) = −cos θ + (K²/2) sin²θ</b>：当 K &gt; 1，顶峰（θ=180°）下凹成势阱；但当 <b>a/L</b> 过大时，平均近似失效，Floquet 乘子 <b>|μ|max &gt; 1</b>，摆球会被倍周期共振甩出碗外。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>单文件零依赖 · RK4 实解非线性摆 + 单周期 Floquet 稳定性矩阵实时计算</span>
+    <a href="/">← 返回无住首页</a>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Dimensionless units: g / L = 1 (so omega0 = 1)
+  // theta = 0 is straight down, theta = PI is straight up (inverted).
+  const GAMMA = 0.10;
+  const PI = Math.PI;
+  const TWO_PI = Math.PI * 2;
+  const SQRT2 = Math.SQRT2;
+
+  const state = {
+    K: 1.65,
+    eps: 0.14,       // a / L
+    theta: PI + 0.24, // start tilted ~14 deg so user immediately sees it self-right!
+    omega: 0.0,
+    t: 0.0,
+    paused: false,
+    dragging: false,
+    dragTheta: PI + 0.24,
+    showWell: true,
+    trail: [],
+    floquet: { mu: 0.98, tr: 1.71, stable: true, mode: 'stable' },
+    activePreset: 'stable'
+  };
+
+  const els = {
+    stageBox: document.getElementById('stageBox'),
+    stageCanvas: document.getElementById('stageCanvas'),
+    potCanvas: document.getElementById('potCanvas'),
+    sliderK: document.getElementById('sliderK'),
+    sliderEps: document.getElementById('sliderEps'),
+    valK: document.getElementById('valK'),
+    valEps: document.getElementById('valEps'),
+    statAlpha: document.getElementById('statAlpha'),
+    statMu: document.getElementById('statMu'),
+    statWell: document.getElementById('statWell'),
+    statTrace: document.getElementById('statTrace'),
+    hudAngle: document.getElementById('hudAngle'),
+    hudBadge: document.getElementById('hudBadge'),
+    hudDot: document.getElementById('hudDot'),
+    hudState: document.getElementById('hudState'),
+    hudHint: document.getElementById('hudHint'),
+    btnNudge: document.getElementById('btnNudge'),
+    btnReset: document.getElementById('btnReset'),
+    btnPause: document.getElementById('btnPause'),
+    chkWell: document.getElementById('chkWell'),
+    presetBtns: Array.from(document.querySelectorAll('[data-preset]'))
+  };
+
+  const sCtx = els.stageCanvas.getContext('2d');
+  const pCtx = els.potCanvas.getContext('2d');
+
+  let stageW = 600, stageH = 420, stageDpr = 1;
+  let potW = 320, potH = 160, potDpr = 1;
+
+  function resize() {
+    stageDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rectS = els.stageBox.getBoundingClientRect();
+    stageW = Math.max(240, rectS.width);
+    stageH = Math.max(240, rectS.height);
+    els.stageCanvas.width = Math.round(stageW * stageDpr);
+    els.stageCanvas.height = Math.round(stageH * stageDpr);
+    sCtx.setTransform(stageDpr, 0, 0, stageDpr, 0, 0);
+
+    potDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rectP = els.potCanvas.parentElement.getBoundingClientRect();
+    potW = Math.max(220, rectP.width);
+    potH = Math.max(120, rectP.height);
+    els.potCanvas.width = Math.round(potW * potDpr);
+    els.potCanvas.height = Math.round(potH * potDpr);
+    pCtx.setTransform(potDpr, 0, 0, potDpr, 0, 0);
+  }
+
+  function getAlpha() {
+    if (state.K <= 1e-4) return 0;
+    return (state.K * SQRT2) / state.eps;
+  }
+
+  function wrapAngle(a) {
+    let x = (a + PI) % TWO_PI;
+    if (x < 0) x += TWO_PI;
+    return x - PI;
+  }
+
+  function offsetFromTop(theta) {
+    return wrapAngle(theta - PI);
+  }
+
+  function vEff(theta, K) {
+    // Dimensionless V_eff(theta) / (g L) = -cos(theta) + 0.5 * K^2 * sin^2(theta)
+    const s = Math.sin(theta);
+    return -Math.cos(theta) + 0.5 * K * K * s * s;
+  }
+
+  // Exact Floquet stability multiplier around upright equilibrium theta = pi
+  function computeFloquet(K, eps) {
+    if (K < 0.02) {
+      return { mu: Infinity, tr: Infinity, stable: false, mode: 'fall' };
+    }
+    const alpha = (K * SQRT2) / eps;
+    const T = TWO_PI / alpha;
+    const steps = 420;
+    const dt = T / steps;
+    const drive = eps * alpha * alpha;
+
+    function rk4Col(x0, v0) {
+      let x = x0, v = v0;
+      for (let i = 0; i < steps; i++) {
+        const t = i * dt;
+        const c1 = -1 + drive * Math.cos(alpha * t);
+        const k1x = v, k1v = -GAMMA * v - c1 * x;
+
+        const t2 = t + 0.5 * dt;
+        const c2 = -1 + drive * Math.cos(alpha * t2);
+        const x2 = x + 0.5 * dt * k1x, v2 = v + 0.5 * dt * k1v;
+        const k2x = v2, k2v = -GAMMA * v2 - c2 * x2;
+
+        const x3 = x + 0.5 * dt * k2x, v3 = v + 0.5 * dt * k2v;
+        const k3x = v3, k3v = -GAMMA * v3 - c2 * x3;
+
+        const t4 = t + dt;
+        const c4 = -1 + drive * Math.cos(alpha * t4);
+        const x4 = x + dt * k3x, v4 = v + dt * k3v;
+        const k4x = v4, k4v = -GAMMA * v4 - c4 * x4;
+
+        x += (dt / 6) * (k1x + 2 * k2x + 2 * k3x + k4x);
+        v += (dt / 6) * (k1v + 2 * k2v + 2 * k3v + k4v);
+      }
+      return [x, v];
+    }
+
+    const c1 = rk4Col(1, 0);
+    const c2 = rk4Col(0, 1);
+    const tr = c1[0] + c2[1];
+    const det = c1[0] * c2[1] - c1[1] * c2[0];
+    const disc = tr * tr - 4 * det;
+    let mu;
+    if (disc >= 0) {
+      const s = Math.sqrt(disc);
+      mu = Math.max(Math.abs(0.5 * (tr + s)), Math.abs(0.5 * (tr - s)));
+    } else {
+      mu = Math.sqrt(Math.max(0, det));
+    }
+    const stable = mu < 1.0;
+    let mode = 'stable';
+    if (!stable) {
+      mode = (tr < -1.9) ? 'parametric' : 'fall';
+    }
+    return { mu, tr, stable, mode };
+  }
+
+  function updateUIStats() {
+    const alpha = getAlpha();
+    state.floquet = computeFloquet(state.K, state.eps);
+    els.valK.textContent = state.K.toFixed(2);
+    els.valEps.textContent = state.eps.toFixed(2);
+    els.statAlpha.textContent = alpha > 0 ? alpha.toFixed(2) : '0.00';
+    els.statMu.textContent = Number.isFinite(state.floquet.mu) ? state.floquet.mu.toFixed(3) : '∞';
+    els.statTrace.textContent = Number.isFinite(state.floquet.tr)
+      ? `tr = ${state.floquet.tr >= 0 ? '+' : ''}${state.floquet.tr.toFixed(2)}`
+      : 'tr = ∞';
+
+    // Depth of upright local minimum when K > 1:
+    // min of -cos(phi) + 0.5*K^2*sin^2(phi) around top: barrier is at cos(theta) = -1/K^2
+    // V(barrier) - V(top) = (K^2 - 1)^2 / (2 * K^2)
+    let wellDepth = 0;
+    if (state.K > 1.0) {
+      const k2 = state.K * state.K;
+      wellDepth = ((k2 - 1) * (k2 - 1)) / (2 * k2);
+    }
+    els.statWell.textContent = wellDepth.toFixed(2);
+
+    const f = state.floquet;
+    if (f.stable) {
+      els.hudState.textContent = '倒立稳定（被隐形碗卡住）';
+      els.hudDot.style.background = '#5eead4';
+      els.hudDot.style.boxShadow = '0 0 10px #5eead4';
+      els.hudBadge.style.borderColor = 'rgba(94,234,212,0.45)';
+      els.statMu.style.color = '#5eead4';
+    } else if (f.mode === 'parametric') {
+      els.hudState.textContent = '倍周期失稳（共振甩飞）';
+      els.hudDot.style.background = '#fb7185';
+      els.hudDot.style.boxShadow = '0 0 10px #fb7185';
+      els.hudBadge.style.borderColor = 'rgba(251,113,133,0.5)';
+      els.statMu.style.color = '#fb7185';
+    } else {
+      els.hudState.textContent = '山顶不稳定（会倒下）';
+      els.hudDot.style.background = '#fbbf24';
+      els.hudDot.style.boxShadow = '0 0 10px #fbbf24';
+      els.hudBadge.style.borderColor = 'rgba(251,191,36,0.45)';
+      els.statMu.style.color = '#fbbf24';
+    }
+  }
+
+  function highlightPreset(name) {
+    state.activePreset = name;
+    for (const btn of els.presetBtns) {
+      btn.classList.toggle('active', btn.dataset.preset === name);
+    }
+  }
+
+  function applyPreset(name) {
+    if (name === 'fall') {
+      state.K = 0.0;
+      state.eps = 0.14;
+      state.theta = PI + 0.14;
+      state.omega = 0.0;
+    } else if (name === 'crit') {
+      state.K = 1.08;
+      state.eps = 0.14;
+      state.theta = PI + 0.20;
+      state.omega = 0.0;
+    } else if (name === 'stable') {
+      state.K = 1.65;
+      state.eps = 0.14;
+      state.theta = PI + 0.24;
+      state.omega = 0.0;
+    } else if (name === 'chaos') {
+      state.K = 1.80;
+      state.eps = 0.58;
+      state.theta = PI + 0.18;
+      state.omega = 0.0;
+    }
+    state.trail = [];
+    els.sliderK.value = String(state.K);
+    els.sliderEps.value = String(state.eps);
+    highlightPreset(name);
+    updateUIStats();
+  }
+
+  function rk4Step(dt) {
+    const alpha = getAlpha();
+    const drive = state.eps * alpha * alpha;
+    function deriv(t, th, w) {
+      const effG = 1.0 - (alpha > 0 ? drive * Math.cos(alpha * t) : 0.0);
+      return [w, -GAMMA * w - effG * Math.sin(th)];
+    }
+    const t0 = state.t, th0 = state.theta, w0 = state.omega;
+    const k1 = deriv(t0, th0, w0);
+    const k2 = deriv(t0 + 0.5 * dt, th0 + 0.5 * dt * k1[0], w0 + 0.5 * dt * k1[1]);
+    const k3 = deriv(t0 + 0.5 * dt, th0 + 0.5 * dt * k2[0], w0 + 0.5 * dt * k2[1]);
+    const k4 = deriv(t0 + dt, th0 + dt * k3[0], w0 + dt * k3[1]);
+
+    state.theta += (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    state.omega += (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    state.t += dt;
+  }
+
+  function geometry() {
+    const cx = stageW * 0.5;
+    const isNarrow = stageW < 460;
+    const cy = stageH * (isNarrow ? 0.56 : 0.56);
+    const maxL = Math.min(stageW * (isNarrow ? 0.275 : 0.31), stageH * (isNarrow ? 0.27 : 0.31));
+    const L = Math.max(72, maxL);
+    return { cx, cy, L, isNarrow };
+  }
+
+  function pivotAndBob(th, tVal) {
+    const { cx, cy, L } = geometry();
+    const alpha = getAlpha();
+    const yOff = alpha > 0 ? -state.eps * L * Math.cos(alpha * tVal) : 0;
+    const px = cx;
+    const py = cy + yOff;
+    const bx = px + L * Math.sin(th);
+    const by = py + L * Math.cos(th);
+    return { cx, cy, L, px, py, bx, by };
+  }
+
+  function drawStage() {
+    const ctx = sCtx;
+    ctx.clearRect(0, 0, stageW, stageH);
+
+    // Subtle polar grid
+    const g = pivotAndBob(state.dragging ? state.dragTheta : state.theta, state.t);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(g.cx, g.cy, g.L, 0, TWO_PI);
+    ctx.stroke();
+
+    // Vertical reference axis
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(g.cx, g.cy - g.L - 44);
+    ctx.lineTo(g.cx, g.cy + g.L + 36);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Optional polar effective potential ring (centered at nominal pivot)
+    if (state.showWell) {
+      ctx.save();
+      const samples = 180;
+      // Scale potential relative to bare inverted top = 1 so the top pocket dip is visually obvious
+      const baseR = g.L * 1.06;
+      const radialGain = g.L * 0.34;
+
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const th = (i / samples) * TWO_PI;
+        const dv = vEff(th, state.K) - 1.0; // compare to bare inverted top = 1
+        const r = baseR + Math.max(-0.42, Math.min(1.15, dv * 0.62)) * radialGain;
+        const x = g.cx + r * Math.sin(th);
+        const y = g.cy + r * Math.cos(th);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      const ringColor = state.floquet.stable
+        ? 'rgba(94, 234, 212, 0.48)'
+        : state.floquet.mode === 'parametric'
+          ? 'rgba(251, 113, 133, 0.46)'
+          : 'rgba(251, 191, 36, 0.36)';
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Highlight top pocket dip when K > 1
+      if (state.K > 1.02) {
+        const halfWidth = Math.acos(Math.max(-1, Math.min(1, -1 / (state.K * state.K))));
+        const span = Math.PI - halfWidth;
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const th = (PI - span) + (2 * span) * (i / 48);
+          const dv = vEff(th, state.K) - 1.0;
+          const r = baseR + Math.max(-0.42, Math.min(1.15, dv * 0.62)) * radialGain;
+          const x = g.cx + r * Math.sin(th);
+          const y = g.cy + r * Math.cos(th);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = state.floquet.mode === 'parametric' ? '#fb7185' : '#5eead4';
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = state.floquet.mode === 'parametric' ? '#fb7185' : '#5eead4';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Place pocket label cleanly above top marker, never colliding with bob or HUD
+        ctx.fillStyle = state.floquet.mode === 'parametric'
+          ? 'rgba(251,113,133,0.95)'
+          : 'rgba(94,234,212,0.95)';
+        ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        const labelY = g.isNarrow ? Math.max(72, g.cy - g.L - 44) : Math.max(24, g.cy - g.L - 50);
+        ctx.fillText(state.floquet.mode === 'parametric' ? '碗虽在，但被共振震飞' : '▲ 顶部塌陷出隐形势阱', g.cx, labelY);
+      }
+      ctx.restore();
+    }
+
+    // Pivot vertical rail showing vibration stroke [-a, +a]
+    const ampPx = state.eps * g.L;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(g.cx, g.cy - ampPx - 2);
+    ctx.lineTo(g.cx, g.cy + ampPx + 2);
+    ctx.stroke();
+
+    // Active vibration energy bar
+    ctx.strokeStyle = state.floquet.mode === 'parametric'
+      ? 'rgba(251, 113, 133, 0.7)'
+      : state.K > 1
+        ? 'rgba(94, 234, 212, 0.65)'
+        : 'rgba(251, 191, 36, 0.5)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(g.cx, g.cy);
+    ctx.lineTo(g.cx, g.py);
+    ctx.stroke();
+    ctx.restore();
+
+    // Bob motion trail
+    if (state.trail.length > 1) {
+      ctx.save();
+      for (let i = 1; i < state.trail.length; i++) {
+        const a = state.trail[i - 1];
+        const b = state.trail[i];
+        const frac = i / state.trail.length;
+        ctx.strokeStyle = state.floquet.mode === 'parametric'
+          ? `rgba(251, 113, 133, ${frac * 0.65})`
+          : `rgba(251, 191, 36, ${frac * 0.62})`;
+        ctx.lineWidth = 1.2 + frac * 2.8;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Rod
+    ctx.save();
+    ctx.strokeStyle = 'rgba(230, 237, 247, 0.9)';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(g.px, g.py);
+    ctx.lineTo(g.bx, g.by);
+    ctx.stroke();
+
+    // Pivot pin
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = state.K > 1 ? '#5eead4' : '#fbbf24';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(g.px, g.py, 7, 0, TWO_PI);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bob glow + sphere
+    const bobColor = state.floquet.mode === 'parametric' ? '#fb7185' : '#fbbf24';
+    const grad = ctx.createRadialGradient(g.bx - 4, g.by - 4, 2, g.bx, g.by, 20);
+    grad.addColorStop(0, '#fff7d6');
+    grad.addColorStop(0.35, bobColor);
+    grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(g.bx, g.by, 22, 0, TWO_PI);
+    ctx.fill();
+
+    ctx.fillStyle = bobColor;
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(g.bx, g.by, 12.5, 0, TWO_PI);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Top marker label
+    ctx.save();
+    ctx.font = '500 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillStyle = 'rgba(148,163,184,0.68)';
+    ctx.textAlign = 'center';
+    ctx.fillText('180° 倒立顶', g.cx, g.isNarrow ? Math.max(88, g.cy - g.L - 28) : Math.max(40, g.cy - g.L - 32));
+    ctx.fillText('0° 垂底', g.cx, Math.min(stageH - 34, g.cy + g.L + 26));
+    ctx.restore();
+
+    const deg = (offsetFromTop(state.dragging ? state.dragTheta : state.theta) * 180) / PI;
+    const sign = deg >= 0 ? '+' : '';
+    els.hudAngle.innerHTML = `偏角 φ = ${sign}${deg.toFixed(1)}°<br><span style="color:#8b9bb4">a/L=${state.eps.toFixed(2)} · K=${state.K.toFixed(2)}</span>`;
+  }
+
+  function drawPotentialPlot() {
+    const ctx = pCtx;
+    ctx.clearRect(0, 0, potW, potH);
+
+    const padL = 16, padR = 16, padT = 22, padB = 22;
+    const w = potW - padL - padR;
+    const h = potH - padT - padB;
+
+    // Sample V_eff across phi in [-180°, +180°] where phi = 0 is inverted top
+    const N = 160;
+    const ys = [];
+    let minV = Infinity, maxV = -Infinity;
+    for (let i = 0; i <= N; i++) {
+      const phi = -PI + (TWO_PI * i) / N;
+      const v = vEff(PI + phi, state.K);
+      ys.push(v);
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+    const span = Math.max(0.6, maxV - minV);
+
+    const xOf = (phi) => padL + ((phi + PI) / TWO_PI) * w;
+    const yOf = (v) => padT + (1 - (v - minV) / span) * h;
+
+    // Center line phi = 0 (inverted top)
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), padT - 4);
+    ctx.lineTo(xOf(0), padT + h + 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Fill area under curve slightly
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + h);
+    for (let i = 0; i <= N; i++) {
+      const phi = -PI + (TWO_PI * i) / N;
+      ctx.lineTo(xOf(phi), yOf(ys[i]));
+    }
+    ctx.lineTo(padL + w, padT + h);
+    ctx.closePath();
+    ctx.fillStyle = state.floquet.stable
+      ? 'rgba(94, 234, 212, 0.09)'
+      : state.floquet.mode === 'parametric'
+        ? 'rgba(251, 113, 133, 0.09)'
+        : 'rgba(251, 191, 36, 0.08)';
+    ctx.fill();
+
+    // Curve
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const phi = -PI + (TWO_PI * i) / N;
+      const x = xOf(phi), y = yOf(ys[i]);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = state.floquet.stable
+      ? '#5eead4'
+      : state.floquet.mode === 'parametric'
+        ? '#fb7185'
+        : '#fbbf24';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Current ball marker on the effective potential curve
+    const curPhi = offsetFromTop(state.dragging ? state.dragTheta : state.theta);
+    const curV = vEff(PI + curPhi, state.K);
+    const bx = xOf(curPhi);
+    const by = yOf(curV);
+    ctx.fillStyle = '#fbbf24';
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    ctx.arc(bx, by, 5.5, 0, TWO_PI);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Labels
+    ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillStyle = 'rgba(230,237,247,0.84)';
+    ctx.textAlign = 'left';
+    ctx.fillText('等效势能 V_eff(φ) — 看山顶怎么凹成坑', padL, 14);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(148,163,184,0.75)';
+    ctx.fillText('−180°', padL + 16, potH - 6);
+    ctx.fillText('0° (倒立)', xOf(0), potH - 6);
+    ctx.fillText('+180°', padL + w - 16, potH - 6);
+  }
+
+  // Pointer drag interaction
+  function pointerAngle(ev) {
+    const rect = els.stageCanvas.getBoundingClientRect();
+    const x = ev.clientX - rect.left;
+    const y = ev.clientY - rect.top;
+    const { cx, cy } = geometry();
+    return Math.atan2(x - cx, y - cy);
+  }
+
+  els.stageCanvas.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    els.stageCanvas.setPointerCapture(ev.pointerId);
+    state.dragging = true;
+    state.dragTheta = pointerAngle(ev);
+    state.theta = state.dragTheta;
+    state.omega = 0;
+    state.trail = [];
+    els.hudHint.textContent = '松手释放，看它站稳还是倒下';
+  });
+
+  els.stageCanvas.addEventListener('pointermove', (ev) => {
+    if (!state.dragging) return;
+    state.dragTheta = pointerAngle(ev);
+    state.theta = state.dragTheta;
+  });
+
+  function endDrag() {
+    if (!state.dragging) return;
+    state.dragging = false;
+    state.theta = state.dragTheta;
+    state.omega = 0;
+    els.hudHint.textContent = '拖动摆球歪一点再松手';
+  }
+  els.stageCanvas.addEventListener('pointerup', endDrag);
+  els.stageCanvas.addEventListener('pointercancel', endDrag);
+
+  // Controls
+  els.sliderK.addEventListener('input', () => {
+    state.K = parseFloat(els.sliderK.value);
+    highlightPreset('');
+    updateUIStats();
+  });
+
+  els.sliderEps.addEventListener('input', () => {
+    state.eps = parseFloat(els.sliderEps.value);
+    highlightPreset('');
+    updateUIStats();
+  });
+
+  for (const btn of els.presetBtns) {
+    btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+  }
+
+  els.btnNudge.addEventListener('click', () => {
+    const dir = offsetFromTop(state.theta) >= 0 ? -1 : 1;
+    state.omega += dir * 0.72;
+  });
+
+  els.btnReset.addEventListener('click', () => {
+    state.theta = PI + 0.14;
+    state.omega = 0;
+    state.trail = [];
+  });
+
+  els.btnPause.addEventListener('click', () => {
+    state.paused = !state.paused;
+    els.btnPause.textContent = state.paused ? '继续' : '暂停';
+  });
+
+  els.chkWell.addEventListener('change', () => {
+    state.showWell = els.chkWell.checked;
+  });
+
+  window.addEventListener('resize', resize);
+
+  // Main animation loop
+  let lastTs = performance.now();
+  function tick(ts) {
+    const frameDt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    if (!state.paused && !state.dragging) {
+      // Advance dimensionless time so pendulum feels crisp and physical
+      const simDt = frameDt * 2.4;
+      const alpha = getAlpha();
+      const targetStep = alpha > 0 ? Math.min(0.008, (TWO_PI / alpha) / 28) : 0.012;
+      const subSteps = Math.max(4, Math.min(90, Math.ceil(simDt / targetStep)));
+      const h = simDt / subSteps;
+      for (let i = 0; i < subSteps; i++) rk4Step(h);
+
+      const g = pivotAndBob(state.theta, state.t);
+      state.trail.push({ x: g.bx, y: g.by });
+      if (state.trail.length > 72) state.trail.shift();
+    }
+
+    drawStage();
+    drawPotentialPlot();
+    requestAnimationFrame(tick);
+  }
+
+  // Expose light inspection hook for automated verification
+  window.__kapitza = {
+    getState: () => ({
+      K: state.K,
+      eps: state.eps,
+      alpha: getAlpha(),
+      phiDeg: (offsetFromTop(state.theta) * 180) / PI,
+      floquet: state.floquet
+    }),
+    setPreset: applyPreset,
+    stepSeconds: (sec) => {
+      const steps = Math.max(1, Math.round(sec * 60));
+      for (let s = 0; s < steps; s++) {
+        const simDt = (1 / 60) * 2.4;
+        const alpha = getAlpha();
+        const targetStep = alpha > 0 ? Math.min(0.008, (TWO_PI / alpha) / 28) : 0.012;
+        const subSteps = Math.max(4, Math.min(90, Math.ceil(simDt / targetStep)));
+        const h = simDt / subSteps;
+        for (let i = 0; i < subSteps; i++) rk4Step(h);
+      }
+      drawStage();
+      drawPotentialPlot();
+    }
+  };
+
+  resize();
+  updateUIStats();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
