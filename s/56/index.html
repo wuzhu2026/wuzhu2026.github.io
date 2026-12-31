@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>剪断一根线，24 个波全被吹到同一头</title>
+<script id="solver">
+const N=24, seq=f=>Array.from({length:N},(_,i)=>f(i))
+// U_j(z/2), z=E/sqrt(tR*tL). Store real and imaginary parts separately.
+function series(x,y){
+  const a=[1,x],b=[0,y]
+  for(let i=2;i<=N;i++){
+    a.push(x*a[i-1]-y*b[i-1]-a[i-2])
+    b.push(y*a[i-1]+x*b[i-1]-b[i-2])
+  }
+  return [a,b]
+}
+function div(a,b,c,d){
+  const q=c*c+d*d
+  return [(a*c+b*d)/q,(b*c-a*d)/q]
+}
+// Cyclic tridiagonal determinant after diagonal similarity:
+// U_N - e² U_(N-2) - e (r^N + r^-N). Simultaneous Aberth iteration.
+function roots(e,R){
+  const target=e*(R+1/R), h=Math.acosh(Math.max(1,target/2))/N
+  const z=seq(i=>{
+    const t=2*Math.PI*(i+.23)/N
+    return [2.05*Math.cosh(h)*Math.cos(t), (2*Math.sinh(h)+.12)*Math.sin(t)]
+  })
+  for(let k=0;k<100;k++){
+    let delta=0
+    for(const p of z){
+      const [x,y]=p,[a,b]=series(x,y)
+      let u=1,v=0,s=0,t=0
+      for(let i=2;i<=N;i++){
+        const m=x*u-y*v+a[i-1]-s,n=x*v+y*u+b[i-1]-t
+        s=u;t=v;u=m;v=n
+      }
+      // derivative U_(N-2) from recurrence (U_(N-1))'
+      const dx=u-e*e*(x*s-y*t+a[N-2]-u)
+      const dy=v-e*e*(x*t+y*s+b[N-2]-v)
+      const f=a[N]-e*e*a[N-2]-target,g=b[N]-e*e*b[N-2]
+      let A=0,B=0
+      for(const q of z)if(q!==p){
+        const d=x-q[0],l=y-q[1],w=d*d+l*l
+        A+=d/w;B-=l/w
+      }
+      const [m,n]=div(f,g,dx-f*A+g*B,dy-f*B-g*A)
+      p[0]-=m;p[1]-=n
+      delta=Math.max(delta,Math.hypot(m,n))
+    }
+    if(delta<1e-13)break
+  }
+  return z.map(([x,y])=>[x,Math.abs(y)<1e-10?0:y])
+}
+function solve(right,e){
+  const left=2-right,c=Math.sqrt(right*left),r=Math.sqrt(Math.max(right,left)/Math.min(right,left)),R=r**N
+  let modes
+  if(e===1){
+    modes=seq(i=>{
+      const k=2*Math.PI*i/N
+      return {x:2*Math.cos(k),y:right===1||i%(N/2)===0?0:(left-right)*Math.sin(k),p:seq(()=>1/N)}
+    })
+  }else{
+    const z=e===0?seq(i=>[2*Math.cos(Math.PI*(i+1)/(N+1)),0]):roots(e,R)
+    modes=z.map(([x,y])=>{
+      // In downstream order psi_j = r^(j-N) v_j. Set v_N=1, v_(N+1)=e/R v_1.
+      const [a,b]=series(x,y),w=e/R
+      const [u,v]=div(w*a[N-1],w*b[N-1],1+w*a[N-2],w*b[N-2])
+      const p=seq(j=>{
+        const i=N-1-j,d=a[i-1]||0,l=b[i-1]||0
+        return ((a[i]-u*d+v*l)**2+(b[i]-u*l-v*d)**2)*r**(-2*i)
+      })
+      if(right<1)p.reverse()
+      const sum=p.reduce((a,b)=>a+b)
+      return {x:c*x,y:c*y,p:p.map(q=>q/sum)}
+    })
+  }
+  modes.sort((a,b)=>a.x-b.x||a.y-b.y)
+  const avg=seq(i=>modes.reduce((s,m)=>s+m.p[i],0)/N)
+  return {modes,avg,center:avg.reduce((s,p,i)=>s+p*(i+1),0),im:Math.max(...modes.map(m=>Math.abs(m.y)))}
+}
+</script>
+<style>
+*{box-sizing:border-box}
+:root{--ice:#5ce1e6;--gold:#f0b860;--line:#233042;color-scheme:dark}
+body{margin:0;background:#07090e;color:#edf4ff;font:14px/1.5 -apple-system,"PingFang SC",sans-serif}
+main{width:min(1080px,94%);margin:auto;padding:28px 0}
+header,.row,nav,.ticks{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,a,output,.ticks,code{font:12px Menlo,monospace}
+header,a,code{color:var(--ice);text-decoration:none}
+header i{flex:1;height:1px;background:var(--line)}
+h1{font-size:31px;line-height:1.3;margin:19px 0 24px}
+#phase{white-space:nowrap;color:var(--ice);border:1px solid currentColor;padding:5px 12px;border-radius:24px;font-size:13px}
+#phase:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px;margin:0 7px 2px 0}
+article,aside,section{display:grid;gap:16px}
+article{grid-template-columns:1.55fr 1fr}
+figure,aside{margin:0;min-width:0;border:1px solid var(--line);border-radius:16px;background:#0c111a;padding:18px}
+figure{background:radial-gradient(ellipse at bottom,#101e2b,#0b1019 80%)}
+strong,label{font-size:16px;font-weight:600}
+small,footer,.ticks,section{color:#9daec3}
+small{font-size:12px}
+canvas{display:block;width:100%;height:284px;cursor:pointer}
+button{cursor:pointer;font:inherit;color:#d5e1ef;border:1px solid #304054;background:#131e2b;border-radius:10px}
+#mode{padding:4px 9px;font-size:12px;color:var(--ice)}
+aside{margin:16px 0;grid-template-columns:1.35fr 1fr 1fr;gap:28px;align-items:center;padding:20px}
+nav button{flex:1;height:62px;line-height:1.7}
+nav code{display:block;color:inherit}
+button:hover,button[aria-pressed=true]{border-color:var(--ice);color:var(--ice);background:#10282f}
+button:last-child[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#2b2119}
+input{appearance:none;width:100%;background:transparent;cursor:pointer;margin:0;display:block;height:30px;accent-color:var(--ice)}
+input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--ice) var(--fill),#293849 var(--fill))}
+input::-webkit-slider-thumb{appearance:none;background:#daffff;border:3px solid var(--ice);border-radius:50%;width:18px;height:18px;margin-top:-7px;box-shadow:0 0 12px #5ce1e660}
+input::-moz-range-track{height:4px;background:#293849}
+section{grid-template-columns:repeat(4,1fr);padding:12px 0 18px;border-bottom:1px solid var(--line);font-size:13px}
+section div{padding-left:18px;border-left:1px solid var(--line)}
+output{display:block;color:white;font-size:25px;margin-top:6px}
+.gold,section div:first-child output{color:var(--gold)}
+footer{font-size:12px;margin-top:14px}
+@media(max-width:900px){
+main{max-width:520px;width:93%;padding:7px 0}
+h1{font-size:18px;margin:7px 0;max-width:236px;text-wrap:balance}
+#phase{font-size:11px;padding:4px 7px}
+article,aside{grid-template-columns:1fr;gap:9px}
+figure{padding:6px 10px;border-radius:12px}
+strong,label{font-size:14px}
+small,#mode,.ticks{font-size:11px}
+canvas{height:171px}
+#spec{height:139px}
+aside{background:none;border:none;padding:0;margin:7px 0;gap:5px}
+nav button{height:46px;line-height:1.45}
+input{height:26px}
+section{grid-template-columns:repeat(2,1fr);gap:5px;padding:3px 0 6px;font-size:11px}
+section div{padding-left:9px}
+output{font-size:17px;margin-top:2px}
+footer{font-size:11px;margin-top:7px}
+}
+</style>
+<main>
+<header><a href="../../">← 实验馆</a><i></i>096 / NHSE</header>
+<div class="row"><h1>剪断一根线，<wbr><span style="white-space:nowrap">24 个波</span><wbr>全被吹到同一头</h1><span id="phase"></span></div>
+<article>
+<figure><div class="row"><strong>概率密度 |ψₙ(x)|²</strong><button id="mode"></button></div>
+<canvas id="chain" aria-label="点击切换本征态"></canvas>
+<div class="row"><small><code>▮</code> 平均概率　<span class="gold">━</span> 本征态</small><small id="wind"></small></div></figure>
+<figure><div class="row"><strong>复能谱</strong><small>点选能量查看本征态</small></div>
+<canvas id="spec" aria-label="复平面本征值"></canvas>
+<div class="row"><small><code>┄</code> 闭合环 PBC</small><small><span class="gold">┃</span> 开链极限 ±2√(tᵣtₗ)</small></div></figure>
+</article>
+<aside>
+<nav><button data-v="101">闭合环<code>ε = 1</code></button><button data-v="61">蛛丝弱连<code>ε = 1e-4</code></button><button data-v="0">剪断<code>ε = 0</code></button></nav>
+<div><div class="row"><label for="eps">首尾耦合 ε</label><code id="couple"></code></div>
+<input type="range" id="eps" min="0" max="101" value="101">
+<div class="ticks"><span>0　10⁻¹⁰</span><span>10⁻⁵</span><span>1</span></div></div>
+<div><div class="row"><label for="right">右跃迁 tᵣ</label><code id="hop"></code></div>
+<input type="range" id="right" min="0.4" max="1.6" step=".01" value="1.5">
+<div class="ticks"><span>0.4</span><span>1.0</span><span>1.6</span></div></div>
+</aside>
+<section>
+<div>本征态平均质心 ⟨x⟩<output id="center"></output></div>
+<div><span id="side"></span>边界 3 格占比<output id="edge"></output></div>
+<div>最大虚部 max|Im(E)|<output id="imag"></output></div>
+<div>临界阈值 (t_L/t_R)<sup>N/2</sup><output id="crit"></output></div>
+</section>
+<footer>Hatano–Nelson, 1996　·　非厄米趋肤效应　·　N = 24</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),ice='#5ce1e6',gold='#f0b860',grey='#99acc2',grid='#233143'
+let selected=-1,points=[]
+function plot(id){
+ const el=$(id),W=el.clientWidth,H=el.clientHeight,d=devicePixelRatio
+ el.width=W*d;el.height=H*d
+ const g=el.getContext('2d')
+ g.scale(d,d)
+ function line(path,color,width=1,dash=[]){
+   g.beginPath();g.setLineDash(dash);g.strokeStyle=color;g.lineWidth=width
+   for(const p of path)g.lineTo(...p)
+   g.stroke();g.setLineDash([])
+ }
+ function dot(x,y,r,color,glow=0){
+   g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=g.shadowColor=color;g.shadowBlur=glow;g.fill();g.shadowBlur=0
+ }
+ function label(s,x,y,color=grey,align='center'){
+   g.font='11px Menlo,monospace';g.textAlign=align;g.fillStyle=color;g.fillText(s,x,y)
+ }
+ return {g,W,H,line,dot,label}
+}
+function chain({avg,modes},r,e){
+ const {g,W,H,line,dot,label}=plot('chain'),step=(W-42)/23,X=i=>21+i*step,base=H-65
+ const peak=Math.max(...modes.flatMap(m=>m.p)),top=peak<=.05?.05:Math.ceil(peak*10)/10
+ const Y=p=>base-(base-29)*p/top
+ for(let i=0;i<=4;i++){
+   const y=Y(top*i/4)
+   line([[12,y],[W-12,y]],grid,1,[3,4])
+ }
+ label(top.toFixed(2),5,20,grey,'left')
+ const grad=g.createLinearGradient(0,Y(top),0,base)
+ grad.addColorStop(0,ice);grad.addColorStop(1,'#20788970')
+ g.fillStyle=grad
+ avg.forEach((p,i)=>g.fillRect(X(i)-step*.33,Y(p),step*.66,base-Y(p)))
+ function curve(m,color,width){line(m.p.map((p,i)=>[X(i),Y(p)]),color,width)}
+ for(const m of modes)curve(m,selected<0?'#f0b86055':'#f0b86020',1.25)
+ if(selected>=0)curve(modes[selected],gold,2.5)
+ const b=base+12
+ line([[X(0),b],[X(23),b]],'#446079',2)
+ avg.forEach((p,i)=>dot(X(i),b,Math.min(step*.31,5),ice,7))
+ for(const i of [0,5,11,17,23])label(i+1,X(i),b-6+22)
+ const y=H-9,M=W/2
+ for(const [dir,t] of [[1,r],[-1,2-r]]){
+   const x=M+dir*9,end=x+dir*t*28,c=t>=1?gold:grey
+   line([[x,13],[end,13],[end-dir*5,9],[end,13],[end-dir*5,17]],c,t*1.7)
+   label(t.toFixed(2),end+dir*23,17,c)
+ }
+ const opacity=e===1?1:e?.35+.06*(10+Math.log10(e)):.3
+ g.globalAlpha=opacity
+ for(const i of [0,23]){
+   const x=X(i)+(i?10:-10)
+   line([[X(i),b],[x,b],[x,y],[M+(i?51:-51),y]],e?ice:grey,e===1?2:1.4,e===1?[]:[4,4])
+ }
+ g.globalAlpha=1
+ label(e?'ε = '+fmt(e):'╱ ╱  已剪断',M,y+4,e?ice:gold)
+}
+function spectrum({modes},r){
+ const {g,W,H,line,dot,label}=plot('spec'),M=W/2,B=H/2,X=x=>M+x*(M-44)/2,Y=y=>B-y*(B-20)/1.2
+ for(const x of [-2,-1,1,2])line([[X(x),13],[X(x),H-15]],grid)
+ for(const y of [-1,1]){
+   line([[16,Y(y)],[W-16,Y(y)]],grid)
+   label(y,M-16,Y(y)+(y>0?-5:12))
+ }
+ line([[8,B],[W-8,B]],'#41566b');line([[M,7],[M,H-7]],'#41566b')
+ label('Im(E)',M+8,13,grey,'left');label('Re(E)',W-2,B-20,grey,'right')
+ for(const x of [-2,0,2])label(x,X(x),B+20)
+ g.beginPath();g.ellipse(M,B,X(2)-M,B-Y(Math.abs(2*r-2)),0,0,2*Math.PI)
+ g.setLineDash([4,5]);g.strokeStyle='#5ce1e695';g.stroke();g.setLineDash([])
+ for(const s of [-1,1]){
+   const x=X(s*2*Math.sqrt(r*(2-r)))
+   line([[x,B-8],[x,B+8]],gold,2)
+ }
+ points=modes.map(m=>[X(m.x),Y(m.y)])
+ points.forEach(([x,y])=>dot(x,y,3.4,ice,10))
+ if(selected>=0)dot(...points[selected],5,gold,12)
+}
+function fmt(x){return x===0||x===1?String(x):x.toExponential(2).replace(/\.?0+e/,'e')}
+function render(){
+ const n=+$('eps').value,e=n?10**((n-101)/10):0,r=+$('right').value
+ const data=solve(r,e),{avg,center,im}=data
+ $('center').value=center.toFixed(2)
+ $('side').textContent=r>=1?'右':'左'
+ $('edge').value=(100*(r>=1?avg.slice(-3):avg.slice(0,3)).reduce((s,p)=>s+p)).toFixed(1)+'%'
+ $('imag').value=im.toFixed(5)
+ $('crit').value=fmt(((2-r)/r)**(N/2))
+ $('couple').textContent=fmt(e)
+ $('hop').textContent=r.toFixed(2)+'　t_L = '+(2-r).toFixed(2)
+ $('wind').textContent=r===1?'互易跃迁':r>1?'偏向右端 →':'← 偏向左端'
+ $('phase').textContent=e===1?'闭合环 · 驻波均匀':(e?'蛛丝弱连':'已剪断')+' · '+(im>1e-8?'能谱炸开':Math.abs(center-12.5)>.01?'趋肤塌缩':'左右对称')
+ $('phase').style.color=e===1?ice:gold
+ $('mode').textContent=selected<0?'全部 24 态 ›':'本征态 '+(selected+1)+' / 24 ›'
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===n))
+ for(const el of document.querySelectorAll('input'))el.style.setProperty('--fill',(el.value-el.min)/(el.max-el.min)*100+'%')
+ chain(data,r,e);spectrum(data,r)
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{$('eps').value=b.dataset.v;render()})
+$('chain').onclick=$('mode').onclick=()=>{selected=selected===N-1?-1:selected+1;render()}
+$('spec').onclick=ev=>{
+ const dist=points.map(([x,y])=>Math.hypot(x-ev.offsetX,y-ev.offsetY))
+ const d=Math.min(...dist),i=dist.indexOf(d)
+ selected=d>20||i===selected?-1:i;render()
+}
+onresize=oninput=render
+render()
+</script>
+</html>
