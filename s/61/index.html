@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>Anchorsort：不到 100 行代码，怎么做到“稳定 + 原地”归并排序？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#67efd1;--ice:#65dafa;--gold:#ffba66;--dim:#9bacbf;--line:#233042}
+body{background:#030508;color:#eef5ff;margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1160px;margin:auto;padding:28px 24px}
+header,nav,.row,footer,.controls,.legend{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header,footer,.legend,small{color:var(--dim);font-size:12px}
+header b{letter-spacing:2px}
+b,output,.ok{color:var(--mint)}
+h1{font-size:clamp(23px,2.35vw,32px);letter-spacing:-.035em;margin:12px 0 20px}
+h1 br{display:none}
+button,select{cursor:pointer;font:inherit;font-weight:550;border:1px solid #29374a;border-radius:9px;background:#101927;color:#dbe6f5;padding:0 15px;height:40px}
+button:hover,select:hover{background:#1b2a40}
+nav button{flex:1;text-align:left;height:48px}
+nav i{font:13px monospace;color:#8498ad;margin-right:12px}
+[aria-current=true]{background:#0c2424;color:var(--mint);border-color:#419e91}
+[aria-current=true] i{color:inherit}
+article{background:#080e17;border:1px solid var(--line);border-radius:16px;margin:12px 0;overflow:hidden}
+section{padding:16px 21px}
+.legend{justify-content:flex-start;gap:18px}
+.legend span:last-child{margin-left:auto}
+em{display:inline-block;width:44px;height:7px;background:linear-gradient(90deg,#65dafa,#ffba66);border-radius:2px;margin:0 5px}
+canvas{width:100%;display:block;height:245px}
+#info{border-block:1px solid var(--line);background:#0b131f;min-height:145px}
+strong{font-size:16px}
+code,output{font:13px ui-monospace,monospace}
+p{margin:5px 0;color:#b4c5d9;font-size:13px}
+#detail{height:63px}
+input{width:100%;accent-color:var(--mint);cursor:pointer;margin:0;height:26px}
+.controls{justify-content:flex-start;margin-top:8px}
+#play{background:var(--mint);color:#052322;width:104px}
+#mode{margin-left:auto}
+footer{padding:0 4px}
+details{color:var(--dim);margin-top:16px;font-size:13px}
+summary{cursor:pointer}
+@media(max-width:650px){
+main{padding:17px 12px}header b{letter-spacing:1px}header,footer,.legend{font-size:11px}
+h1{font-size:21px;line-height:1.42;margin:12px 0 16px}h1 br{display:block}
+nav,.controls,.legend{gap:5px}nav button{font-size:13px;text-align:center;height:51px}nav i{display:block;margin:0;font-size:11px}
+button,select{padding:0 6px;font-size:13px}
+section{padding:12px 10px}canvas{height:218px}
+.legend{gap:9px}em{width:25px;margin:0 2px}
+strong{font-size:14px}code,output{font-size:11px}
+p{font-size:12px;min-height:36px}
+#info{min-height:152px}#detail{height:68px}
+.controls{display:grid;grid-template-columns:1fr 1.45fr 1fr 1.2fr}
+#play{width:auto}#mode,#new{grid-column:span 2;width:100%}
+article{margin:9px 0}footer{gap:2px}
+}
+</style>
+<main>
+<header><b>无住 / 实验 101</b><span>Orson Peters · 2026.12.31</span></header>
+<h1>Anchorsort：不到 100 行代码，<br>怎么做到“稳定 + 原地”归并排序？</h1>
+<nav><button><i>01</i>标记锚点</button><button><i>02</i>环置换</button><button><i>03</i>锚点归位</button><button><i>04</i>环形追踪</button></nav>
+<article>
+<section style="padding-bottom:4px">
+<div class="legend"><span style="color:var(--ice)">■ 左段</span><span style="color:var(--gold)">■ 右段</span><b>● 锚点</b><span>同值先<em></em>后</span></div>
+<canvas id="chart" aria-label="64 个元素的值、来源与等值顺序"></canvas>
+</section>
+<section id="info">
+<div class="row"><strong id="heading"></strong><output id="event"></output></div>
+<p id="note"></p>
+<canvas id="detail" aria-label="当前置换路径或左块位置映射"></canvas>
+</section>
+<section>
+<div class="row"><small id="counter"></small><output id="status"></output></div>
+<input aria-label="回放进度" type="range" min="0" value="0">
+<div class="controls">
+<button id="prev" aria-label="上一步">◀</button><button id="play">▶ 播放</button><button id="next" aria-label="下一步">▶</button>
+<select id="speed" aria-label="速度"><option value="660">慢速</option><option value="190" selected>中速</option><option value="35">快速</option></select>
+<select id="mode" aria-label="数据场景"><option>大量重复</option><option>随机重洗</option></select><button id="new">↻ 重生成</button>
+</div>
+</section>
+</article>
+<footer><span>64 个元素 · 8 块 × 8 槽</span><b id="check"></b></footer>
+<details><summary>为什么相等时左边先走？</summary>
+<p>左右两段已分别排好序。左块用最小值做锚，右块用最大值做锚。二分查找只把严格更小的右锚排到左锚之前。全等右块跳过翻转，最后和左块一样进入小归并。小归并也只在右值更小时取右，因此同值始终按原始序号输出。</p>
+<p>点阶段跳到关键帧，拖动或单步查看比较和交换。块与位置从 0 开始。追踪表的位置相对当前归并起点，灰色表示已失效。底条只在同值组内比较，单个元素用灰色。</p>
+<p>原文 Orson Peters《Anchorsort: Simple Stable In-Place O(n log n) Sorting》。不到 100 行指原文 Rust 核心。块长 B 取不小于 log₂ n 的二次幂，本例取 8。排序用 O(log n) 栈空间，回放快照和自检参照数组另计。右端不足整块的部分保留在尾部参与归并。</p></details>
+</main>
+<script id="core">
+'use strict';
+const B=8;
+function assert(ok,msg){if(!ok)throw Error(msg)}
+function engine(a,emit){
+  let phase=1;
+  function log(type,x,y,data){if(emit)emit({phase,type,x,y,...data})}
+  function less(x,y,data){
+    const result=a[x].val<a[y].val;
+    if(emit)log('compare',x,y,{...data,result});
+    return result;
+  }
+  function swap(x,y){
+    const tmp=a[x];a[x]=a[y];a[y]=tmp;
+    log('swap',x,y);
+  }
+  function merge_small(base,end,mid){
+    const idx=Array.from({length:B},(_,i)=>i),at=idx.slice();
+    let out=0,l=0,r=mid;
+    function mapping(){return {base,mid,out,l,r,idx:idx.slice(),at:at.slice()}}
+    while(l<mid){
+      const right=base+r<end && less(base+r,base+idx[l],emit && mapping());
+      const from=right?r:idx[l],moved=at[out%B];
+      swap(base+out,base+from);
+      idx[moved]=from;
+      at[from%B]=moved;
+      right?r++:l++;
+      out++;
+      if(emit){
+        for(let k=l;k<mid;k++)assert(idx[k]>=out&&idx[k]<r&&at[idx[k]%B]===k,'ring');
+        log('merge_small',base+out-1,base+from,{...mapping(),right,moved,from});
+      }
+    }
+  }
+  function merge(base,end,mid,top=false){
+    if(mid<=B)return merge_small(base,end,mid);
+    const left=mid/B,n=Math.floor((end-base)/B),pos=i=>base+i*B;
+    for(let i=left;i<n;i++){
+      const x=pos(i),y=x+B-1;
+      const flip=less(x,y);
+      if(flip)swap(x,y);
+      log('anchor_flip',x,y,{flip});
+    }
+    function sort_idx(i){
+      const isLeft=i<left;
+      let lo=isLeft?left:0,hi=isLeft?n:left;
+      while(lo<hi){
+        const m=(lo+hi)>>1;
+        if(isLeft?less(pos(m),pos(i)):!less(pos(i),pos(m)))lo=m+1;
+        else hi=m;
+      }
+      return i+lo-left;
+    }
+    if(top)phase=2;
+    for(let i=left;i<n;i++){
+      let to=sort_idx(i),src=i;
+      if(less(pos(i),pos(to)+1)){
+        const path=emit?[i]:null;
+        while(to!==i){
+          for(let j=1;j<B;j++)swap(pos(i)+j,pos(to)+j);
+          if(emit){path.push(to);log('cycle_move',pos(i)+1,pos(to)+1,{src,to,path:path.slice()})}
+          src=to;
+          to=sort_idx(to);
+        }
+      }
+    }
+    if(top)phase=3;
+    for(let i=0;i<n;i++){
+      swap(base+i,pos(i));log('gather_anchors',base+i,pos(i));
+    }
+    merge(base,base+n,left);
+    for(let i=n-1;i>=0;i--){
+      const x=pos(i),y=x+B-1;
+      swap(base+i,x);log('restore_anchor',base+i,x);
+      if(less(y,x)){
+        swap(x,y);log('anchor_flip',x,y,{undo:true});
+      }else{
+        if(top)phase=4;
+        merge_small(x,end,B);
+      }
+    }
+  }
+  function sort(lo,hi){
+    if(hi-lo<2)return;
+    const mid=2**(Math.ceil(Math.log2(hi-lo))-1);
+    sort(lo,lo+mid);sort(lo+mid,hi);merge(lo,hi,mid);
+  }
+  return {sort,merge};
+}
+const order=(a,b)=>a.val-b.val||a.origIdx-b.origIdx;
+function verify(a,ref){
+  assert(a.length===ref.length&&a.every(({val,origIdx},i)=>val===ref[i].val&&origIdx===ref[i].origIdx),'稳定性校验失败');
+}
+function selfTest(){
+  for(let t=0;t<52;t++){
+    const n=[37,53,64,97,128,251][t%6];
+    const a=Array.from({length:n},(_,i)=>({val:t===0?1:t===1?n-i:Math.floor(Math.random()*(t%2?5:100)),origIdx:i}));
+    const ref=a.slice().sort(order);
+    engine(a).sort(0,n);verify(a,ref);
+  }
+  return 50; // 50 randomized cases plus two fixed edge cases
+}
+</script>
+<script>
+const $=s=>document.querySelector(s),tabs=[...document.querySelectorAll('nav button')],range=$('input');
+const mint='#67efd1',ice='#65dafa',gold='#ffba66',dim='#91a7bf',white='#edf7ff';
+let frames=[],step=0,timer,peak,groups,anchors;
+function generate(seed){
+  pause();
+  const random=()=>seed?(seed=seed*16807%2147483647)/2147483647:Math.random();
+  const a=Array.from({length:64},(_,origIdx)=>({val:1+Math.floor(random()*($('#mode').selectedIndex?48:11)),origIdx}));
+  const ref=a.slice().sort(order);
+  peak=ref.at(-1).val;
+  groups=ref.reduce((g,e)=>{(g[e.val]??=[]).push(e.origIdx);return g},{});
+  const silent=engine(a);
+  silent.sort(0,32);silent.sort(32,64);
+  frames=[];anchors=new Set(a.filter((_,i)=>i%8===0));
+  let pending=[];
+  function capture(e){
+    if(e.type==='swap'){pending.push(e);return}
+    if(e.phase===1&&e.type==='anchor_flip'&&e.flip){
+      anchors.delete(a[e.y]);anchors.add(a[e.x]);
+    }
+    if(e.type==='restore_anchor')anchors.delete(a[e.y]);
+    if(e.phase===2)for(let i=0;i<64;i+=8)assert(anchors.has(a[i]),'anchor moved');
+    const trace=e.phase===4&&e.idx?e:null;
+    frames.push({...e,swaps:pending,a:a.slice(),anchors:new Set(anchors),trace});
+    pending=[];
+  }
+  capture({type:'ready',phase:1});
+  engine(a,capture).merge(0,64,32,true);
+  verify(a,ref);capture({type:'done',phase:4});
+  range.max=frames.length-1;seek(0);
+}
+function surface(id){
+  const c=$(id),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio;
+  c.width=w*d;c.height=h*d;
+  const g=c.getContext('2d');g.scale(d,d);
+  function box(x,y,width,height,color,r=3){
+    g.fillStyle=color;g.beginPath();g.roundRect(x,y,width,height,r);g.fill();
+  }
+  function label(t,x,y,color=dim,size=12,align='center'){
+    g.fillStyle=color;g.font='500 '+size+'px ui-monospace,monospace';g.textAlign=align;g.fillText(t,x,y);
+  }
+  return {g,w,h,box,label};
+}
+function chart(f){
+  const {g,w,h,box,label}=surface('#chart'),bw=w/8,u=bw/8,small=w<600;
+  const bottom=h-49,top=f.phase===2?70:38,done=f.type==='done';
+  const center=i=>(i+.5)*u;
+  for(let k=0;k<8;k++){
+    const active=f.path?.includes(k)||(!done&&f.base===8*k);
+    box(k*bw+1,top-9,bw-2,bottom-top+14,active?'#102932':k%2?'#0f1926':'#0c1420',5);
+    label(done?'✓':(small?'':'块 ')+k,(k+.5)*bw,h-10,active||done?mint:dim);
+  }
+  if(f.path){
+    const path=[...f.path,f.path[0]];
+    for(let j=1;j<path.length;j++){
+      const x=(path[j-1]+.5)*bw,y=(path[j]+.5)*bw,last=j===path.length-1;
+      const color=last?'#61778f':j===path.length-2?mint:ice;
+      const height=18+Math.abs(x-y)/w*51;
+      g.beginPath();g.moveTo(x,57);g.bezierCurveTo(x,57-height,y,57-height,y,54);
+      g.strokeStyle=color;g.lineWidth=2;g.setLineDash(last?[4,4]:[]);g.stroke();g.setLineDash([]);
+      g.fillStyle=color;g.beginPath();g.moveTo(y,59);g.lineTo(y-4,51);g.lineTo(y+4,51);g.fill();
+    }
+  }
+  f.a.forEach((e,i)=>{
+    const x=center(i),height=(bottom-top-15)*e.val/peak;
+    const selected=i===f.x||i===f.y;
+    const color=done?mint:selected&&!f.path?white:e.origIdx<32?ice:gold;
+    const grad=g.createLinearGradient(0,bottom-height,0,bottom);
+    grad.addColorStop(0,color);grad.addColorStop(1,color+'55');
+    const width=u*(small?.73:.78);
+    box(x-width/2,bottom-height,width,height,grad,Math.min(width/2,3));
+    if(!done&&f.anchors.has(e)){
+      const y=bottom-height-8;
+      g.shadowColor=mint;g.shadowBlur=8;
+      box(x-3.5,y-3.5,7,7,mint,4);g.shadowBlur=0;
+    }
+    const ids=groups[e.val],t=ids.indexOf(e.origIdx)/(ids.length-1);
+    box(x-width/2,bottom+10,width,7,ids.length===1?'#52657b':'rgb('+(101+154*t)+','+(218-32*t)+','+(250-148*t)+')',1);
+    if(done&&ids[0]===e.origIdx)label(e.val,x,bottom-height-6,mint,10);
+    if(selected&&!f.path)label(i,Math.max(7,Math.min(w-7,x)),20,white,10);
+  });
+}
+function detail(f){
+  const {w,h,box,label,g}=surface('#detail'),small=w<600;
+  if(f.trace&&f.type!=='done'){
+    const {idx,at,out,l,r,mid}=f.trace;
+    const start=small?72:132,s=(w-start)/8,X=i=>start+s*(i+.5);
+    label('left_idx',0,16,ice,small?12:15,'left');label('left_at',0,h-7,gold,small?12:15,'left');
+    for(let i=l;i<mid;i++){
+      g.strokeStyle=i===l?mint:'#49647c';g.lineWidth=i===l?2:1;
+      g.beginPath();g.moveTo(X(i),22);g.lineTo(X(idx[i]%8),h-22);g.stroke();
+    }
+    for(let i=0;i<8;i++){
+      for(let row=0;row<2;row++){
+        const y=row?h-22:0,live=row?((i-out%8+8)%8<r-out):i>=l;
+        const hot=live&&i===(row?out%8:l);
+        box(X(i)-s/2+2,y,s-4,22,hot?'#23514b':'#152334');
+        label(i+'→'+(live?(row?at[i]:idx[i]):'·'),X(i),y+15,!live?'#64748a':hot?mint:row?gold:ice,small?10:13);
+      }
+    }
+    return;
+  }
+  const done=f.type==='done';
+  if(f.phase===2&&!f.path){
+    label('sort_idx   ·   '+Math.floor(f.x/8)+'  ↔  '+Math.floor(f.y/8),w/2,h/2+4,ice,15);
+    return;
+  }
+  if(!done&&f.phase>=3){
+    const values=f.a.filter(e=>f.anchors.has(e));
+    values.forEach((e,k)=>{
+      box(k*w/8+2,6,w/8-4,h-12,'#10292c',5);
+      label(e.val,(k+.5)*w/8,h/2+5,mint,15);
+    });
+    return;
+  }
+  const items=f.path?[...f.path,f.path[0]]:Array.from({length:8},(_,i)=>i);
+  const s=w/items.length;
+  items.forEach((k,i)=>{
+    const x=(i+.5)*s,active=f.path||done||f.anchors.has(f.a[k*8]);
+    box(i*s+(f.path?10:2),7,s-(f.path?20:4),h-14,active?'#10292c':'#152334',6);
+    label(done?'✓':f.path?k:f.a[k*8].val,x,h/2+5,active?mint:dim,15);
+    if(f.path&&i<items.length-1)label('→',x+s/2,h/2+5,white,16);
+  });
+}
+function render(){
+  const f=frames[step],{phase,type,x,y,a}=f,done=type==='done';
+  tabs.forEach((b,i)=>b.setAttribute('aria-current',i+1===phase));
+  $('#heading').textContent=done?'归并完成 · 64 / 64':[
+    '右块取最大值做锚','只搬 7 个元素，锚点不动','收集并归并锚点','从右往左逐块归并'][phase-1];
+  $('#event').textContent=type;
+  let note='';
+  if(type==='ready')note='两段各 32 个数，段内已有序。下方是各块首值。播放后，右半段会把最大值换到块首。';
+  if(type==='compare')note='比较位置 '+x+' 和 '+y+' 的值：'+a[x].val+(f.result?' < ':' ≥ ')+a[y].val+'。'+['全等块保留原序。','按锚值定位，遇到相等的锚点时左块优先。','先合并前部的两组锚点，再从右向左放回。','相等时先取左边。'][phase-1];
+  if(type==='anchor_flip')note='块 '+x/8+(f.undo?' 换回首尾，右块已就位。':f.flip?' 交换首尾，最大值 '+a[x].val+' 成为锚点。':' 全部相等，跳过翻转以保留原序。');
+  if(f.path)note='原块 '+f.src+' 的后 7 项进入槽 '+f.to+'。绿点留在块首，虚线表示暂存在起点的内容。';
+  if(type==='gather_anchors')note='块 '+y/8+' 的锚点移到位置 '+x+'。前 8 格将组成两段有序序列。';
+  if(type==='restore_anchor')note='把值为 '+a[y].val+' 的锚点放回块 '+y/8+'，再比较首尾，判断是否要翻回。';
+  if(type==='merge_small')note=phase===3?'在前 8 格递归归并锚点，本次取'+(f.right?'右':'左')+'侧的 '+a[x].val+'。':
+    '块 '+f.base/8+' 起，取'+(f.right?'右':'左')+'写入 '+(f.out-1)+'。上排查左元素的位置，下排按位置 % 8 反查编号。';
+  if(done)note='每组等高柱的底条都从冷到暖。逐项核对数值和原始序号，所有相等元素均保持原序。';
+  $('#note').textContent=note;
+  $('#counter').textContent='步骤 '+step+' / '+(frames.length-1);
+  $('#status').textContent=done?'✓ 有序  ✓ 100% 稳定':f.trace?'out = '+f.trace.out+'  ·  out % 8 = '+f.trace.out%8:'B = 8  ·  N = 64';
+  chart(f);detail(f);
+}
+function seek(i){step=Math.max(0,Math.min(frames.length-1,i));range.value=step;render()}
+function pause(){clearTimeout(timer);timer=null;$('#play').textContent='▶ 播放'}
+function tick(){
+  seek(step+1);
+  if(step===frames.length-1)return pause();
+  timer=setTimeout(tick,+$('#speed').value);
+}
+$('#play').onclick=()=>{if(timer)return pause();if(step===frames.length-1)seek(0);$('#play').textContent='Ⅱ 暂停';tick()};
+$('#prev').onclick=()=>{pause();seek(step-1)};
+$('#next').onclick=()=>{pause();seek(step+1)};
+range.oninput=()=>{pause();seek(+range.value)};
+$('#mode').onchange=$('#new').onclick=()=>generate();
+tabs.forEach((b,i)=>b.onclick=()=>{
+  pause();
+  let key=frames.findIndex(f=>f.phase===i+1),best=-1;
+  if(i===1||i===3)frames.forEach((f,j)=>{
+    if(f.phase!==i+1)return;
+    const score=i===1?(f.path?.length||0):f.type==='merge_small'?
+      f.idx.filter((v,k)=>k>=f.l&&v%8!==k).length*3+8-f.l:0;
+    if(score>best){best=score;key=j}
+  });
+  seek(key<0?frames.findIndex(f=>f.phase===i+1):key);
+});
+window.onresize=render;
+try{$('#check').textContent='✓ 稳定性自检 '+selfTest()+' / 50';generate(101)}
+catch(err){$('#check').style.color='#ff7a7a';$('#check').textContent='自检失败';throw err}
+</script>
+</html>
