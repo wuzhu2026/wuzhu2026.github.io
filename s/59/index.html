@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>为什么相对论不能“旋转”视角，只能“拉剪刀”？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#67efd1;--gold:#ffba66;--ice:#65dafa;--dim:#99abc2;--edge:#243041}
+body{margin:0;background:#030508;color:#eef5ff;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:auto;padding:clamp(16px,5vh,54px) 24px}
+h1 br{display:none}
+header,.row,footer{display:flex;align-items:center;justify-content:space-between}
+header{color:var(--mint);font-size:12px;letter-spacing:2px}
+header span:last-child,small,p,footer{color:var(--dim)}
+h1{font-size:clamp(24px,2.6vw,34px);margin:14px 0 24px;letter-spacing:-.03em}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px}
+figure,section{border:1px solid var(--edge);border-radius:18px;background:#0b111b;margin:0;overflow:hidden}
+figure{display:flex;flex-direction:column;background:black}
+canvas{display:block;width:100%;height:0;flex:1;min-height:470px}
+footer{padding:14px 20px;border-top:1px solid var(--edge);background:#080d15;font-size:13px}
+.a{color:var(--gold)}.b{color:var(--ice)}
+aside{display:grid;gap:14px}
+section{padding:20px}
+.buttons{display:flex;gap:6px}
+button{flex:1;cursor:pointer;background:#111b29;border:1px solid #27364a;border-radius:10px;color:#cad6e6;font:inherit;padding:10px 0;font-weight:600}
+button:hover{background:#1b2939}
+button[aria-pressed=true]{background:#102e2d;border-color:var(--mint);color:var(--mint)}
+#rotate[aria-pressed=true]{background:#381b26;color:#ff8996;border-color:currentColor}
+p{margin:10px 0 0;font-size:13px}
+.speed{margin-top:22px}
+output,strong{font-size:25px;color:var(--mint);font-weight:600}
+input{appearance:none;width:100%;height:36px;background:transparent;margin:5px 0;cursor:pointer;touch-action:pan-y}
+input::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--ice),#728398,var(--gold));height:5px;border-radius:9px}
+input::-webkit-slider-thumb{appearance:none;width:21px;height:21px;margin-top:-8px;border-radius:50%;background:white;border:4px solid #47cbb3;box-shadow:0 0 14px #59ffdd66}
+small{display:block;font-size:12px;font-weight:400}
+#presets button[aria-pressed=true]{border-color:currentColor}
+#presets .a[aria-pressed=true]{color:var(--gold);background:#312418}
+#presets .b[aria-pressed=true]{color:var(--ice);background:#102637}
+#report{--tone:var(--mint);background:linear-gradient(125deg,#102423,#0a101b 77%)}
+#report.error{--tone:#ff788d;background:linear-gradient(125deg,#30141f,#0a101b 77%)}
+#status,strong,#delta{color:var(--tone)}
+#status{font-size:16px}
+#metric{font:600 16px monospace;color:var(--tone)}
+hr{border:0;border-top:1px solid var(--edge);margin:18px 0}
+strong{font-size:40px}
+#delta{font-size:16px}
+@media(min-width:861px){figure{contain:size;min-height:550px}}
+@media(max-width:860px){
+h1 br{display:block}
+main{max-width:580px;padding:12px}
+header{font-size:10px}
+h1{font-size:clamp(18px,5.1vw,24px);margin:7px 0 10px;line-height:1.3;text-wrap:wrap}
+.layout,aside{grid-template-columns:100%;gap:9px}
+canvas{min-height:0;flex:none;height:clamp(290px,35.7svh,430px)}
+footer{font-size:11px;padding:9px}
+section{padding:10px}
+button{padding:7px 0;font-size:13px}
+p{font-size:12px;margin-top:6px}
+.speed{margin-top:8px}
+input{margin:0;height:30px;display:block}
+output{font-size:20px}
+hr{margin:9px 0}
+strong{font-size:29px}
+#metric,#status,#delta{font-size:14px}
+}
+</style>
+<main>
+<header><span>✦ 无住 · 物理实验 099</span><span>狭义相对论</span></header>
+<h1>为什么相对论不能“旋转”视角，<br>只能“拉剪刀”？</h1>
+<div class="layout">
+<figure>
+<canvas aria-label="以擦肩事件 P 为中心的时空图，金线表示光，橙线和蓝线表示飞船"></canvas>
+<footer><span class="a">▲ A · +0.8c</span><span>P 擦肩点 (4 ly, 5 yr)</span><span class="b">▲ B · −0.8c</span></footer>
+</figure>
+<aside>
+<section>
+<div class="buttons"><button id="lorentz">洛伦兹变换</button><button id="rotate">刚体旋转 ×</button></div>
+<p id="hint"></p>
+<div class="row speed"><b>观察者速度 v</b><output for="velocity"></output></div>
+<input id="velocity" aria-label="观察者速度，单位为光速" type="range" min="-0.85" max="0.85" step="0.01" value="0">
+<div class="buttons" id="presets">
+<button class="a" value=".8">去程船 A<small>+0.8c</small></button>
+<button value="0">哥哥地球<small>0</small></button>
+<button class="b" value="-.8">返程船 B<small>−0.8c</small></button>
+</div>
+</section>
+<section id="report" aria-live="polite">
+<div class="row"><b id="status"></b><span id="metric"></span></div>
+<p id="detail"></p>
+<hr>
+<div class="row"><b id="caption"></b><small id="baseline"></small></div>
+<div class="row"><strong id="reading"></strong><span id="delta"></span></div>
+<p id="explain"></p>
+</section>
+</aside>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d')
+const put=(id,value)=>$('#'+id).textContent=value
+let rotate=false
+function matrix(v,wrong){
+  const g=1/Math.sqrt(1+(wrong?1:-1)*v*v)
+  return [g,-g*v,wrong?g*v:-g*v,g]
+}
+function transform([a,b,c,d],x,t){return [a*x+b*t,c*x+d*t]}
+function model(v,wrong){
+  const m=matrix(v,wrong)
+  // Earth's worldline relative to P is (-4,t-5). Solve for transformed time zero.
+  const time=5+4*m[2]/m[3]
+  const light=[1,-1].map(s=>{const [x,t]=transform(m,s,1);return Math.abs(x/t)})
+  return {m,time,light}
+}
+function signed(n){return (n>0?'+':'')+n.toFixed(2)}
+function render(){
+  const v=Number($('#velocity').value),{m,time,light}=model(v,rotate)
+  const error=rotate&&v!==0
+  for(const btn of document.querySelectorAll('button')){
+    btn.setAttribute('aria-pressed',btn.id?(btn.id==='rotate')===rotate:Number(btn.value)===v)
+  }
+  $('output').textContent=signed(v)+' c'
+  put('hint',rotate?'像转纸一样转动网格，看看金色光线偏了多少。':'拖动滑块，网格像剪刀开合，金线始终保持 45°。')
+  $('#report').classList.toggle('error',error)
+  put('status',error?'光速变了！违背铁律':rotate?'尚未旋转':'✓ 光速不变')
+  put('metric',error?'表观光速':'1.00 c')
+  const k=Math.sqrt((1+v)/(1-v))
+  put('detail',rotate?'右行光 '+light[0].toFixed(2)+' c　左行光 '+light[1].toFixed(2)+' c':
+    '沿两条光线分别缩放 '+(1/k).toFixed(2)+' 倍和 '+k.toFixed(2)+' 倍，面积不变。')
+  put('caption',rotate?'旋转后两束光的夹角':'擦肩时，你认为哥哥几岁？')
+  put('baseline',rotate?'刚体保角':'地球视角 25 岁')
+  put('reading',rotate?'90°':(20+time).toFixed(1)+' 岁')
+  put('delta',rotate?'转过 '+(Math.abs(Math.atan(v))*180/Math.PI).toFixed(1)+'°':signed(time-5)+' 年')
+  put('explain',rotate?(v?'金色虚线标出原来的 45°，实线是旋转后的光线。':'拖动滑块，让观察者离开地球参考系。'):
+    '沿虚线向左读地球钟：20 岁 + '+time.toFixed(2)+' 年。')
+  draw(m,time,v)
+}
+$('#velocity').oninput=render
+for(const b of document.querySelectorAll('button')) b.onclick=()=>{
+  if(b.id)rotate=b.id==='rotate'
+  else $('#velocity').value=b.value
+  render()
+}
+function draw(m,time,v){
+  const w=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio
+  canvas.width=w*r;canvas.height=h*r;ctx.scale(r,r)
+  const X=w/2,Y=h/2,S=Math.min(w/12,h/12),small=w<500
+  const pos=(x,t)=>{const [u,z]=transform(m,x,t);return [X+u*S,Y-z*S]}
+  function line(p,q,color,width=1,dash=[]){
+    ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.strokeStyle=color
+    ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke()
+  }
+  function dot(x,y,r,color){
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=color;ctx.fill()
+  }
+  function label(str,x,y,color,size=small?11:13,align='center'){
+    ctx.font='600 '+size+'px -apple-system,"PingFang SC",sans-serif'
+    ctx.textAlign=align;ctx.textBaseline='middle';ctx.lineJoin='round'
+    ctx.strokeStyle='#03070e';ctx.lineWidth=5;ctx.setLineDash([])
+    ctx.strokeText(str,x,y);ctx.fillStyle=color;ctx.fillText(str,x,y)
+  }
+  const glow=ctx.createRadialGradient(X,Y,0,X,Y,w*.68)
+  glow.addColorStop(0,'#101c2b');glow.addColorStop(1,'#010307')
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h)
+  for(let i=1;i<330;i++)dot((i*137.51)%w,(i*i*41.31)%h,i%7?.55:1,'#c2ddff66')
+  const N=Math.ceil((w+h)*2/S)
+  for(let i=-N;i<=N;i++){
+    line(pos(i,-N),pos(i,N),'#6b91bb38')
+    line(pos(-N,i),pos(N,i),'#6b91bb38')
+    for(let j=-N;j<=N;j++){
+      const [x,y]=pos(i,j)
+      if(x>0&&x<w&&y>0&&y<h)dot(x,y,1.25,'#83a6c088')
+    }
+  }
+  const mint='#72f5cf',gold='#ffdb66',white='#deebff'
+  line(pos(-4,-N),pos(-4,N),'#bad1ea',1.7)
+  line(pos(-N,-5),pos(N,-5),'#a6bfd9',1.3)
+  for(let j=-20;j<=20;j++){
+    const [x,y]=pos(-4,j)
+    line([x-4,y],[x+4,y],white)
+  }
+  if(rotate&&v) for(const s of [-1,1]) line([X-h,Y-s*h],[X+h,Y+s*h],'#ffdf7866',1,[5,6])
+  for(const s of [-1,1]){
+    ctx.shadowColor=gold;ctx.shadowBlur=9
+    line(pos(-s*N,-N),pos(s*N,N),gold,2)
+    ctx.shadowBlur=0
+  }
+  if(!rotate)line([0,Y],[w,Y],mint,1.5,[6,5])
+  for(const s of [1,-1]){
+    const color=s>0?'#ffab55':'#67deff'
+    line(pos(-s*.8*N,-N),pos(s*.8*N,N),color,2.5)
+    const [u,z]=transform(m,s*.8,1),angle=Math.atan2(u,z)
+    const length=Math.min(h*.29/Math.cos(angle),w*.36/Math.abs(Math.sin(angle)))
+    const x=X-length*Math.sin(angle),y=Y+length*Math.cos(angle)
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle)
+    ctx.shadowColor=color;ctx.shadowBlur=12
+    ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(9,11);ctx.lineTo(0,7);ctx.lineTo(-9,11);ctx.closePath();ctx.fill()
+    ctx.fillStyle='white';ctx.fillRect(-1.5,-5,3,11);ctx.restore()
+    label(s>0?'A':'B',x,y+23,color,15)
+  }
+  if(!rotate){
+    const [x]=pos(-4,time-5)
+    dot(x,Y,6,mint);dot(x,Y,3,'#04161b')
+    label((20+time).toFixed(1)+' 岁',x,Y-19,mint,small?13:16)
+    label('此刻',w-14,Y-13,mint,12,'right')
+  }
+  dot(X,Y,9,'#fff4');dot(X,Y,5,'white')
+  label('P',X+15,Y-15,'white',16)
+  label(v===0?'↑ 地球时间 t':'↑ 时间 t′',13,20,white,12,'left')
+  label(v===0?'空间距离 x →':'空间距离 x′ →',w-12,h-16,white,12,'right')
+  label(rotate?'光线':'光速 c',w-13,20,gold,13,'right')
+}
+new ResizeObserver(render).observe(canvas)
+render()
+</script>
+</html>
