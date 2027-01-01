@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>为什么把地球放进“能量管够”的烤箱，生命却会死绝？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--live:#67efd1;--gold:#ffba66;--ice:#65dafa;--edge:#243041;--dim:#9bacbf}
+body{margin:0;background:#030508;color:#eef5ff;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1210px;padding:4vh 24px;margin:auto}
+header,.row,footer,figcaption{display:flex;justify-content:space-between;align-items:center}
+header{font-size:12px;letter-spacing:2px;color:#67efd1}
+header span,small,p,details,footer{color:var(--dim)}
+h1{font-size:clamp(24px,2.55vw,34px);margin:13px 0 22px;letter-spacing:-.025em}
+h1 br{display:none}
+article{display:grid;grid-template-columns:minmax(0,1fr) 364px;gap:16px}
+figure,section{margin:0;background:#0a101a;border:1px solid var(--edge);border-radius:18px;overflow:hidden}
+figure{display:flex;flex-direction:column;background:#060b12}
+canvas{width:100%;display:block}
+#space{flex:1;height:0;min-height:314px}
+#plot{height:132px}
+figcaption,footer{border-top:1px solid var(--edge);padding:13px 20px;font-size:13px}
+figcaption{padding-bottom:0}
+.gold{color:var(--gold)}.ice{color:var(--ice)}
+aside{display:grid;gap:14px}
+section{padding:19px}
+output,strong,b{color:var(--live)}
+output,strong{font-size:26px;font-weight:600}
+nav{display:flex;gap:7px;margin-top:8px}
+button{cursor:pointer;background:#101a28;border:1px solid #28364a;color:#d4dfef;font-weight:600;font-family:inherit;font-size:14px;padding:8px 0;flex:1;border-radius:10px}
+button:hover{background:#1c2938}
+button[aria-pressed=true]{color:var(--live);border-color:currentColor;background:color-mix(in srgb,currentColor 10%,#080f18)}
+button span{display:block;font-size:12px;margin-top:3px}
+input{appearance:none;width:100%;height:34px;margin:6px 0 0;background:linear-gradient(90deg,#65dafa,#ffba66 55%,#ff7a7a) center/100% 4px no-repeat;cursor:pointer;touch-action:pan-y}
+input::-webkit-slider-thumb{appearance:none;width:19px;height:19px;background:white;border-radius:50%;border:4px solid var(--live);box-shadow:0 0 14px var(--live)}
+.metrics .row{min-height:37px}
+.metrics span{color:#b7c7db}
+em{font:600 16px ui-monospace,monospace}
+hr{border:0;border-top:1px solid var(--edge);margin:10px 0}
+.status{background:linear-gradient(115deg,color-mix(in srgb,var(--live) 11%,#060b12),#0a101a)}
+b{font-size:17px}
+p{margin:7px 0 0;font-size:13px;color:#c2cfe0}
+details{font-size:13px;margin-top:15px}
+summary{cursor:pointer}
+@media(max-width:900px){
+main{padding:14px 12px;max-width:610px}
+header{font-size:10px;letter-spacing:1px}
+h1{font-size:clamp(17px,5.15vw,25px);margin:9px 0 12px;line-height:1.4}
+h1 br{display:block}
+article,aside{grid-template-columns:1fr;gap:9px}
+#space{min-height:181px;height:47vw;max-height:282px}
+#plot{height:84px}
+figcaption,footer{font-size:11px;padding:7px 10px}
+figcaption{padding-bottom:0}
+section{padding:9px 13px}
+output,strong{font-size:20px}
+nav{margin-top:3px}
+button{padding:4px 0;font-size:13px}
+input{height:26px;margin:4px 0 0;display:block}
+.metrics .row{min-height:25px;font-size:13px}
+em{font-size:14px}
+hr{margin:4px 0}
+b{font-size:15px}
+p{margin-top:3px;font-size:12px}
+}
+</style>
+<main>
+<header>✦ 无住 · 物理实验 100<span>热力学 ／ 负熵</span></header>
+<h1>为什么把地球放进“能量管够”的<br>烤箱，生命却会死绝？</h1>
+<article>
+<figure>
+<canvas id="space" aria-label="一颗太阳光子入射地球，向环境散射废热"></canvas>
+<figcaption><span>普朗克光谱 <small>· 峰值归一</small></span><span class="gold">━ 太阳 502 nm</span><span class="ice" id="peak"></span></figcaption>
+<canvas id="plot" aria-label="太阳与等效出射黑体光谱，横轴为对数波长"></canvas>
+<footer><span>地表 288 K ≈ 20 颗</span><span>太空等效 255 K ≈ 22.6 颗</span></footer>
+</figure>
+<aside>
+<section>
+<div class="row"><label for="temp">宇宙环境温度</label><output id="value"></output></div>
+<input type="range" id="temp" min="0" max="10000" value="0">
+<nav><button data-t="3">深空<span>3 K</span></button><button data-t="288">暖室<span>288 K</span></button><button data-t="5772">宇宙烤箱<span>5772 K</span></button></nav>
+</section>
+<section class="metrics">
+<div class="row"><span>光子数　入 → 出</span><strong id="ratio"></strong></div>
+<div class="row"><span>能量收支</span><em class="gold">100% = 100%</em></div>
+<div class="row"><span>出入辐射熵之比</span><em id="entropy"></em></div>
+<hr>
+<div class="row"><span>卡诺上限 · 太阳 → 环境</span><em class="ice" id="eta"></em></div>
+<div class="row"><span>可用负熵流 · 相对深空</span><strong id="drive"></strong></div>
+</section>
+<section class="status" aria-live="polite"><b id="life"></b><p id="why"></p></section>
+</aside>
+</article>
+<details><summary>模型说明 · 为什么暖室仍有卡诺温差？</summary>
+<p>太阳到环境的卡诺效率上限为 max(0, 1 − T环境 / 5772)。地表固定在 288 K 时，另一个限制是净排热能力 σ(288⁴ − T环境⁴)。本实验以它的正值相对 3 K 的比例 f 表示可用负熵流。暖室里，太阳仍比环境热，但地表已无法靠辐射净散热。</p>
+<p>为保持等能收支，假设只有 f 的入射能量被吸收并以 288 K 辐射，其余等能反射。黑体平均光子能量约为 2.701 kT，故出入光子数比 R = 1 − f + f × 5772 / 288。按黑体辐射熵流 4P/(3T) 分通道计，出入熵比也是 R，净增量为 R − 1。动画四舍五入展示平均数量，吸收再发射并非单个光子真的分裂。</p>
+<p>蓝线用同平均光子能量的单一黑体 T出 = 5772 / R 示意，真实混合光谱有多个分量。这里只跟踪太阳光的收支，背景辐射能量密度随 T环境⁴ 增长。真实地球还会吸收环境热量并升温，生命状态仅示意固定地表温度下的排热条件。</p>
+</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), sun=5772, earth=288, k=1.380649e-23,h=6.62607015e-34,c=299792458;
+const b=h*c/(k*4.965114232), sigma=2*Math.PI**5*k**4/(15*h**3*c**2);
+const cooling=T=>Math.max(0,sigma*(earth**4-T**4));
+function model(T){
+ const f=cooling(T)/cooling(3), R=1-f+f*sun/earth;
+ return {T,f,R,out:sun/R,eta:Math.max(0,1-T/sun)};
+}
+console.assert(Math.abs(sigma-5.670374419e-8)<1e-16 && Math.round(b/sun*1e9)===502);
+console.assert((sun/earth).toFixed(2)==='20.04' && (sun/255).toFixed(2)==='22.64');
+for(const T of [3,288,5772]){
+ const {f,R,out,eta}=model(T);
+ console.assert(f===(T===3?1:0) && R===(T===3?sun/earth:1));
+ console.assert(Math.abs(eta-[.99948025,.95010395,0][[3,288,5772].indexOf(T)])<1e-7);
+ console.assert(Math.abs(R*2.701*k*out/(2.701*k*sun)-1)<1e-12);
+}
+const gold='#ffba66',ice='#65dafa',mint='#67efd1',red='#ff7a7a';
+const slider=$('temp'), buttons=document.querySelectorAll('button');
+let state;
+function update(T){
+ state=model(T);
+ const {f,R,out,eta}=state;
+ document.documentElement.style.setProperty('--live',f?mint:T===sun?red:gold);
+ $('value').textContent=T.toLocaleString('en-US')+' K';
+ slider.setAttribute('aria-valuetext',T+' K');
+ buttons.forEach(el=>el.setAttribute('aria-pressed',+el.dataset.t===T));
+ $('ratio').textContent='1 : '+R.toFixed(1);
+ $('entropy').textContent=R.toFixed(2)+' ×';
+ $('eta').textContent=(eta*100).toFixed(2)+'%';
+ $('drive').textContent=(f*100).toFixed(1)+'%';
+ $('peak').textContent='┄ 出射 '+(b/out<1e-6?Math.round(b/out*1e9)+' nm':(b/out*1e6).toFixed(1)+' μm');
+ $('life').textContent=f?'● 生命脉动中 · 废热能排出':T===sun?'○ 生命熄灭 · 温差消失':'○ 生命熄灭 · 地表无法净排热';
+ $('why').textContent=f?'地球把阳光转成更多低能光子，带走更多熵。生命靠这股熵流维持有序。':T===sun?'四周和太阳一样热。光子等能进出，能量再多，也没有温差可以做功。':'地表没有更冷的去处排放废热。要维持 288 K，就只能把阳光原样反射。';
+ spectrum();
+}
+slider.oninput=()=>{const v=+slider.value;update(Math.round(v<=5000?3+285*v/5000:288+5484*(v-5000)/5000))};
+buttons.forEach((el,i)=>el.onclick=()=>{slider.value=i*5000;update(+el.dataset.t)});
+function surface(id){
+ const el=$(id),g=el.getContext('2d'),w=el.clientWidth,H=el.clientHeight,d=devicePixelRatio;
+ if(el.width!==Math.round(w*d)||el.height!==Math.round(H*d)){el.width=Math.round(w*d);el.height=Math.round(H*d)}
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,H);
+ g.textAlign='center';g.font=(w<500?11:13)+'px system-ui';
+ return [g,w,H];
+}
+function spectrum(){
+ const [g,w,H]=surface('plot'),base=H-24,X=l=>20+(w-47)*Math.log10(l*10)/3;
+ for(const l of [.1,.5,1,5,10,100]){
+ const x=X(l);g.fillStyle='#233044';g.fillRect(x,11,1,base-10);g.fillStyle='#96aac1';g.fillText(l+(l===100?' μm':''),x,H-7);
+ }
+ for(const [T,color,dash] of [[sun,gold,[]],[state.out,ice,[5,4]]]){
+ g.beginPath();
+ for(let i=0;i<=500;i++){
+ const l=10**(3*i/500-1),z=h*c/(l*1e-6*k*T);
+ const y=(z/4.965114232)**5*Math.expm1(4.965114232)/Math.expm1(z);
+ g.lineTo(X(l),base-y*(base-13));
+ }
+ g.strokeStyle=color;g.lineWidth=2;g.setLineDash(dash);g.stroke();g.setLineDash([]);
+ g.fillStyle=color+'15';g.fill();
+ }
+}
+let seed=100;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const points=n=>Array.from({length:n},()=>[rand(),rand(),rand()]);
+const stars=points(410),nodes=points(105).map(([a,r,p])=>[Math.cos(a*6.28)*Math.sqrt(r)*.93,Math.sin(a*6.28)*Math.sqrt(r)*.93,p]);
+const edges=nodes.flatMap((a,i)=>nodes.slice(i+1).filter(d=>Math.hypot(a[0]-d[0],a[1]-d[1])<.235).map(d=>[a,d]));
+const lands=[
+[-.76,-.44,-.46,-.64,-.13,-.57,-.03,-.37,.19,-.15,.02,.12,-.14,.64,-.33,.69,-.46,.12,-.76,.04,-.87,-.22],
+[-.72,-.49,-.59,-.74,-.29,-.9,-.17,-.75,.38,-.89,.86,-.48,.72,-.25,.58,-.21,.69,.15,.49,-.03,.33,.22,.16,-.19,.04,-.11,-.08,-.37,-.49,-.51],
+[.56,.48,.84,.26,.93,.58,.7,.71,.51,.62]];
+function frame(ms){
+ const [g,w,H]=surface('space'),t=ms/1000,{T,f,R}=state,hot=(T/sun)**2,small=w<510;
+ const x=w*.45,y=H*.53,r=Math.min(w*.128,H*.29),s=H*.39,pi=Math.PI;
+ function dot(a,b,d,col){g.beginPath();g.arc(a,b,d,0,2*pi);g.fillStyle=col;g.fill()}
+ function glow(a,b,d,col){
+ const m=g.createRadialGradient(a,b,0,a,b,d);m.addColorStop(0,col);m.addColorStop(1,col.slice(0,7)+'00');dot(a,b,d,m)
+ }
+ function line(a,b,u,v,col,width=1){
+ g.beginPath();g.moveTo(a,b);g.lineTo(u,v);g.strokeStyle=col;g.lineWidth=width;g.stroke()
+ }
+ function label(str,a,b,col){g.fillStyle=col;g.fillText(str,a,b)}
+ g.fillStyle='#03070e';g.fillRect(0,0,w,H);
+ g.globalAlpha=hot;g.fillStyle='#350809';g.fillRect(0,0,w,H);glow(w,y,w,'#da321467');
+ g.globalAlpha=1;
+ for(const [a,d,p] of stars){
+ g.globalAlpha=(.16+p*.6)*(1-hot*.44);dot(w*a,H*d,.2+p*(1+hot),hot>.3?gold:'#cde5ff')
+ }
+ g.globalAlpha=1;
+ const cx=-s*.67;
+ glow(cx,y,s*2.15,'#ff6513ca');glow(cx,y,s*1.32,'#ffae25');
+ const fire=g.createRadialGradient(cx,y,0,cx,y,s);
+ fire.addColorStop(0,'#fffdea');fire.addColorStop(.88,'#ffce4d');fire.addColorStop(.97,'#ff8217');fire.addColorStop(1,'#fff6a1');dot(cx,y,s,fire);
+ for(const [a,d,p] of stars){
+ const ang=(a-.5)*1.76,rad=s*(.72+d*.31+.012*Math.sin(t*3+p*33));
+ dot(cx+rad*Math.cos(ang),y+rad*Math.sin(ang),p*2,'#fffba35a')
+ }
+ function photon(a,b,dx,dy,size,col){
+ const tail=g.createLinearGradient(a-dx,b-dy,a,b);
+ tail.addColorStop(0,col+'00');tail.addColorStop(1,col);
+ line(a-dx,b-dy,a,b,tail,size);
+ glow(a,b,size*4,col);dot(a,b,size,'#fff8dc')
+ }
+ const start=cx+s,phase=(t*.65)%1;
+ line(start,y,x,y,'#ffba6666',1.5);
+ photon(start+(x-start-r*.55)*phase,y,w*.10,0,small?3.6:5,'#ffca67');
+ const n=Math.round(R),end=w*.966;
+ for(let i=0;i<n;i++){
+ const slope=n===1?0:(2*i/(n-1)-1)*H*.32;
+ const u=(phase+.18+.57*((i*13%20)/20))%1;
+ const a=x+r,dx=end-a;
+ const color=n===1?'#ffcf70':'#ff4e38';
+ line(x,y,end,y+slope,color+'38');
+ photon(a+u*dx,y+slope*(a+u*dx-x)/(end-x),dx*.15,slope*.15,small?1.65:n===1?5:2.7,color)
+ }
+ g.save();g.translate(x,y);
+ const rim=f?ice:hot>.2?red:'#97aabe';
+ glow(0,0,r*1.55,rim+'88');
+ dot(0,0,r+1,rim);dot(0,0,r,'#061322');g.clip();
+ glow(-r*.68,-r*.37,r*1.65,f?'#117ba3':'#665454');
+ for(const land of lands){
+ g.beginPath();for(let i=0;i<land.length;i+=2)g.lineTo(land[i]*r,land[i+1]*r);
+ g.fillStyle=f?'#4dbea47a':'#99999948';g.fill()
+ }
+ for(let i=-3;i<=3;i++){
+ g.beginPath();g.ellipse(0,0,r*Math.abs(Math.sin(i*.45)),r,-.22,0,2*pi);g.strokeStyle='#b6e5ff23';g.lineWidth=.7;g.stroke();
+ line(-r,i*r/4-r*.22,r,i*r/4+r*.22,'#b6e5ff25',.7)
+ }
+ g.globalAlpha=f;
+ for(const [a,d] of edges)line(a[0]*r,a[1]*r,d[0]*r,d[1]*r,mint+'88',.8);
+ for(const [a,d,p] of nodes){
+ const pulse=(1+Math.cos(t*3-a*4-d*3+p))/2;
+ glow(a*r,d*r,r*.09*pulse+.3,mint+'ac');dot(a*r,d*r,(.5+pulse)*(small?1:1.55),'#a7ffe8')
+ }
+ g.globalAlpha=1;
+ for(let j=0;j<3;j++){
+ g.beginPath();g.ellipse(0,0,r*.94,r*.36,-.43,t+j*2,t+j*2+1.6);g.strokeStyle=gold+'99';g.lineWidth=1.2;g.stroke()
+ }
+ g.restore();
+ const top=small?23:31,low=H-16;
+ label('太阳 · 5,772 K',w*.15,top,gold);
+ label('地球 · 288 K',x,top,f?mint:'#c4cbd2');
+ label(T===sun?'宇宙烤箱':T===3?'寒冷深空':'环境 '+T+' K',w*.815,top,T>=288?red:ice);
+ g.font='600 '+(small?12:15)+'px system-ui';
+ label('1 颗可见光',w*.17,low,gold);
+ label(n+' 颗'+(n===1?'可见光':'红外光'),w*.80,low,n===1?gold:red);
+ requestAnimationFrame(frame)
+}
+update(3);window.onresize=spectrum;requestAnimationFrame(frame);
+</script>
+</html>
