@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>18 KiB 的 C 代码，怎么不靠神经网络“听出”你在说话？</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#67efd1;--ice:#65dafa;--gold:#ffba66;--red:#ff6b6b;--line:#21303e}
+body{margin:0;background:#030508;color:#eef5ff;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1140px,94%);margin:24px auto}
+header,.row,nav,.controls,button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header,small,footer,p,summary{color:#9eb0c5;font-size:12px}
+header b{letter-spacing:2px}
+i{display:inline-block;width:21px;height:16px;vertical-align:middle;background:linear-gradient(var(--mint) 0 0);clip-path:polygon(0 36%,12% 36%,12% 64%,0 64%,0 36%,22% 36%,22% 10%,34% 10%,34% 90%,22% 90%,22% 36%,44% 36%,44% 0,56% 0,56% 100%,44% 100%,44% 36%,66% 36%,66% 19%,78% 19%,78% 81%,66% 81%,66% 36%,88% 36%,100% 36%,100% 64%,88% 64%,88% 36%)}
+b,output,a{color:var(--mint)}
+h1{font-size:clamp(23px,2.5vw,32px);letter-spacing:-.035em;margin:10px 0 18px}
+br{display:none}
+button{background:#0b121d;border:1px solid var(--line);border-radius:9px;color:#bfcede;font:inherit;font-weight:550;cursor:pointer;height:44px;justify-content:center}
+button:hover{border-color:#638693}
+button[aria-pressed=true]{background:#0b2827;color:var(--mint);border-color:#3a9285}
+nav button{flex:1}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.6}
+article,aside,.stats,details{border:1px solid var(--line);background:#090f18;border-radius:14px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr) 1.25fr;margin:12px 0;padding:13px 0}
+.stats div{padding:0 22px;border-right:1px solid var(--line)}
+.stats div:last-child{border:0}
+.stats strong{display:block;font:600 25px/1.3 ui-monospace,monospace;margin-top:3px}
+.ice{color:var(--ice)}.gold{color:var(--gold)}.mint{color:var(--mint)}.red{color:var(--red)}
+.grid{display:grid;grid-template-columns:2.1fr 1fr;gap:12px}
+article,aside{padding:16px 18px}
+h2{font-size:15px;margin:0}
+canvas{display:block;width:100%}
+#scope{height:305px;margin:8px 0;touch-action:pan-y;cursor:crosshair}
+#map{height:155px}
+.controls button{background:var(--mint);color:#021513;height:34px;min-width:70px;font-size:13px}
+input{accent-color:var(--mint);width:100%;margin:0;height:26px;min-width:0;cursor:pointer}
+output,code{font:12px ui-monospace,monospace;white-space:nowrap}
+p{font-size:13px;line-height:1.7;margin:8px 0 0}
+#hint{border-top:1px solid var(--line);padding-top:12px;margin-top:14px;color:#c4d3e5}
+#modes{display:grid;gap:6px;margin:10px 0 14px}
+#modes button{height:36px;justify-content:space-between;padding:0 12px;font-size:13px}
+#modes button:before{content:'';border:1px solid currentColor;width:10px;height:10px;border-radius:50%}
+#modes [aria-pressed=true]:before{background:var(--mint);box-shadow:inset 0 0 0 2px #0b2827}
+#modes small{margin-left:auto}
+.geo{border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+details{margin-top:12px;padding:12px 18px}
+summary{cursor:pointer;font-size:13px;color:#d3dfea}
+footer{margin:14px 0}
+@media(max-width:850px){
+.grid{grid-template-columns:100%}
+.stats div{padding:0 10px}
+}
+@media(max-width:650px){
+main{width:calc(100% - 28px);margin:15px auto}
+header,small{font-size:11px}
+header b{letter-spacing:1px}
+h1{font-size:clamp(18px,5.35vw,24px);margin:11px 0 14px}
+br{display:block}
+nav{gap:5px}
+nav button{height:52px;flex-direction:column;gap:2px;font-size:12px;padding:0}
+.stats{grid-template-columns:repeat(4,1fr);margin:9px 0;padding:9px 0 0;text-align:center}
+.stats div{padding:0 2px}
+.stats strong{font-size:17px}
+.stats div:nth-child(4){border:0}
+.stats div:last-child{grid-column:1/-1;border-top:1px solid var(--line);margin-top:8px;padding:5px;display:flex;align-items:center;justify-content:center;gap:12px}
+.stats div:last-child strong{font-size:13px;margin:0}
+article,aside{padding:12px}
+#scope{height:232px;margin:5px 0}
+#hint{margin-top:10px;padding-top:8px;font-size:12px}
+.controls button{min-width:58px;font-size:12px}
+output{font-size:11px}
+}
+</style>
+<main>
+<header><b><i></i> 无住 / 102</b><span>合成特征流演示 · 非真实音频推断</span></header>
+<h1><b>18 KiB</b> 的 C 代码，<br>怎么不靠神经网络“听出”你在说话？</h1>
+<nav aria-label="选择场景">
+<button><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></svg>人声朗读</button>
+<button><svg viewBox="0 0 24 24"><path d="M9 17V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></svg>歌声干扰</button>
+<button><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path stroke-dasharray="1 3" d="M4 9h17M4 12h17"/><path d="M8 15h8"/></svg>键盘敲击</button>
+<button><svg viewBox="0 0 24 24"><path d="M3 8h14v6q0 5-5 5H8q-5 0-5-5zM17 9h2a3 3 0 010 6h-2M2 22h17M7 2v3m5-4v3"/></svg>咖啡馆底噪</button>
+</nav>
+<div class="stats">
+<div><small>当前帧 pₜ</small><strong class="mint"></strong></div>
+<div><small>慢证据 ℓ_kind</small><strong class="ice"></strong></div>
+<div><small>快门控 aₜ</small><strong class="gold"></strong></div>
+<div><small>判决 dₜ</small><strong></strong></div>
+<div><small>全段误报 / 漏检（帧）</small><strong></strong></div>
+</div>
+<div class="grid">
+<article>
+<div class="row"><h2>双路示波器</h2><small id="status"></small></div>
+<canvas id="scope" aria-label="合成振幅、慢证据、快门控与判决分数，点击定位"></canvas>
+<div class="controls"><button id="play">Ⅱ 暂停</button><input aria-label="时间轴" type="range" id="seek" min="0" max="599"><output id="time"></output></div>
+<p id="hint"></p>
+</article>
+<aside>
+<div class="row"><h2>架构对照</h2><small>切换观察误报与拖尾</small></div>
+<div id="modes">
+<button>完整 code-vad<small>快 + 慢 + HMM</small></button>
+<button>关掉慢纹理<small>仅能量</small></button>
+<button>关掉快门控<small>仅慢纹理</small></button>
+</div>
+<label class="row" for="noise">噪底抬升<output id="db"></output></label>
+<input id="noise" type="range" min="0" max="15" value="0">
+<div class="geo">
+<div class="row"><h2>13 个高斯簇</h2><small><span class="ice">● 语音 6</span>　<span class="red">● 非语音 7</span></small></div>
+<canvas id="map" aria-label="Fisher 子空间二维示意，白点是当前帧"></canvas>
+<small>Fisher 25 → 8 维 · 二维示意 · 白点为当前帧</small>
+</div>
+</aside>
+</div>
+<details open>
+<summary>为什么只要 1.29 KiB 参数？</summary>
+<p><b class="ice">慢路看“像不像说话”</b>　0.2–2 s 内的 25 个声学线索经 Fisher LDA 压到 8 维。13 个正则化高斯分别给声音打分，两组总似然的对数比就是 ℓ_kind。</p>
+<p><b class="gold">快路看“此刻有没有声”</b>　10–200 ms 内的 7 个增益不变线索经线性判别得到 aₜ = σ(ℓ_act)。两路共用 857 个闭式拟合参数，矩阵量化后连同缩放因子等占 1.29 KiB，约为 Silero v5 的 2.22 MiB ONNX 权重的 0.06%。</p>
+<p>论文实现为 1,532 行 C99，去符号动态库 17.9 KiB（权重体积的 0.79%）。每实例扁平状态 10.47 KiB，逐帧零堆分配。论文测速为 801× 实时（RTF 0.00125）。</p>
+</details>
+<details>
+<summary>10 ms 一帧，判决线为什么在 0.0675？</summary>
+<p>完整模式按论文式 14–17 递推。因果二状态前向 HMM 从 L₀ = −2 开始，p_start = 0.0035，p_stop = 0.006。慢证据乘 0.06 × (1 + 3 fₜ₋₁)，裁到 ±8，再乘快门控和静音斜坡，加入预测对数几率。</p>
+<p>pₜ = σ(Lₜ) × aₜ 是未校准的判决分数。上升按 0.70、下降按 0.95 平滑得到 sₜ。虚线标开启值 0.0675，开启后跌破 0.061 才关闭。红条表示误报，金条表示漏检。</p>
+<p>波形、分支输入、噪声响应及簇位置均为示意。仅能量模式用能量直接判决，仅慢纹理模式移除活动门控与静音斜坡并保留 HMM。两种对照沿用平滑与回差，卡片保留原分支读数。帧数对照合成朗读区间统计，歌声不计作说话。</p>
+</details>
+<details>
+<summary>实测边界 · 嘈杂环境里神经网络仍领先</summary>
+<p>论文开发集对比（code-vad / Silero v5）在安静、歌唱干扰与延迟上接近或超过神经模型。歌唱 FA@5% 为 0.0812 / 0.2210，起止延迟分别为 70/60 ms 与 90/100 ms。真实嘈杂场景 AUC 为 0.850 / 0.902，多人背景声 babble 为 0.724 / 0.779。开发集参与了线索与判决参数选择，论文发表时密封留出集尚待评估。</p>
+</details>
+<footer>实验 102　·　<a href="https://arxiv.org/pdf/2612.49265">code-vad ↗ arXiv:2612.49265</a>　·　第 3 节</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)]
+const seek=$('#seek'), noise=$('#noise'), scope=$('#scope'), map=$('#map'), play=$('#play')
+const mint='#67efd1',ice='#65dafa',gold='#ffba66',red='#ff6b6b',gray='#92a6bc'
+const sigmoid=x=>1/(1+Math.exp(-x)), clamp=x=>Math.max(0,Math.min(1,x)), sin=Math.sin
+let scene=0,mode=0,frames=[],index=145,running=true,last=performance.now(),left,span
+const messages=[
+'朗读时谐波稳定，音节有起伏。试试关掉快门控，看停顿处的绿线会拖多长。',
+'歌声也有谐波，但滑音和颤音让慢证据转负。关掉慢纹理，持续的高能量就会触发误报。',
+'敲击瞬间能量很高，却没有稳定谐波。慢证据压住尖峰，关掉慢纹理就能看到红色误报。',
+'宽带底噪盖住了断续的人声。抬高噪底，观察漏检帧数。真实嘈杂环境中 Silero v5 仍领先。']
+const cards=all('.stats strong')
+function build(){
+ const n=+noise.value/15
+ let L=-2,f=1,s=0,d=0,fp=0,fn=0,k=-3
+ frames=[]
+ for(let t=0;t<600;t++){
+  const voice=(scene===0||scene===3)&&[[38,105],[126,200],[255,343],[366,411],[474,555]].some(([a,b])=>t>=a&&t<b)
+  const r=(sin(t*89.23)+sin(t*34.71)+2)/4
+  const syll=.32+.48*sin(t*.112)**2+.19*r
+  let e=voice?syll:.009*r,target=voice?6+1.6*sin(t*.09):-4
+  if(scene===1){e=t>25&&t<565?.66+.18*sin(t*.04)+.1*sin(t*.39):.01;target=-5+2*sin(t*.065)}
+  if(scene===2){e=.008*r+Math.exp(-Math.min(t%57,(t+22)%93)/2.3);target=-8+1.5*sin(t*.13)}
+  if(scene===3){e=.024+.04*r+e*.52;target=voice?.65+2.7*sin(t*.08):-3}
+  k+=(target-k)*(voice?.17:.055)
+  const kind=k-4*n, energy=clamp(e*(1-.69*n)),a=sigmoid(14*(energy-.28)), gate=mode===2?1:a
+  const odds=Math.exp(L)
+  L=Math.log((.994*odds+.0035)/(.006*odds+.9965))+gate*(mode===2?1:clamp(e/.05))*Math.max(-8,Math.min(8,.06*(1+3*f)*kind))
+  f=f*(1-.15*gate)+.02*(1-gate)*(1-f)
+  const p=mode===1?energy:sigmoid(L)*gate
+  s+=(p>s?.70:.95)*(p-s)
+  d=+(s>=(d?.061:.0675))
+  if(d&&!voice)fp++
+  if(!d&&voice)fn++
+  frames.push({kind,a,p,s,d,voice,w:clamp(e*(.35+.65*r)+n*r*.24),x:.5-.037*kind+.045*sin(t*.15),y:.49+.24*sin(t*.043)+.09*sin(t*.16)+.08*r})
+ }
+ cards[4].innerHTML='<span class="'+(fp?'red':'')+'">'+fp+'</span> / <span class="'+(fn?'gold':'')+'">'+fn+'</span>'
+ $('#db').textContent='+'+noise.value+' dB'
+ $('#hint').textContent=messages[scene]
+ draw()
+}
+function surface(el){
+ const w=el.clientWidth,h=el.clientHeight,z=devicePixelRatio
+ if(el.width!==Math.round(w*z)||el.height!==Math.round(h*z)){el.width=Math.round(w*z);el.height=Math.round(h*z)}
+ const c=el.getContext('2d')
+ c.setTransform(z,0,0,z,0,0);c.clearRect(0,0,w,h)
+ return [c,w,h]
+}
+function draw(){
+ const v=frames[index]
+ seek.value=index
+ $('#time').textContent=(index/100).toFixed(2)+' / 6 s'
+ ;[v.p.toFixed(3),v.kind.toFixed(2),v.a.toFixed(3),v.d].forEach((x,i)=>cards[i].textContent=x)
+ const color=v.d?v.voice?mint:red:v.voice?gold:gray
+ cards[3].style.color=color
+ $('#status').style.color=color
+ $('#status').textContent='● '+(v.d?v.voice?'说话':'误报':v.voice?'漏检':'非语音')+'　·　10 ms / 帧'
+ const [c,w,h]=surface(scope),row=(h-20)/4
+ left=w<460?62:82;span=w-left-6
+ const X=t=>left+t*span/600
+ c.font='11px -apple-system,sans-serif'
+ for(let i=0;i<=12;i++){
+  c.fillStyle='#1b2938';c.fillRect(X(i*50),0,1,h-20)
+  c.fillStyle=gray
+  if(i%2===0)c.fillText(i/2+'s',X(i*50)-6,h-4)
+ }
+ ;['合成振幅','慢纹理','快门控','判决分数'].forEach((name,i)=>{
+  c.fillStyle=[gray,ice,gold,mint][i];c.fillText(name,0,row*(i+.5)-3)
+  c.fillStyle=gray;c.fillText(['输入','ℓ_kind','aₜ','pₜ'][i],0,row*(i+.5)+13)
+  c.fillStyle='#1b2938';c.fillRect(left,row*(i+1),span,1)
+ })
+ const base=row*3.84,amp=row*.72
+ frames.forEach((q,t)=>{
+  c.fillStyle='#9cbada';c.fillRect(X(t),row*(.5-.44*q.w),Math.max(1,span/600),row*.88*q.w)
+  if(q.d||q.voice){c.fillStyle=q.d?q.voice?mint:red:gold;c.fillRect(X(t),row*4-5,span/600+.4,4)}
+ })
+ function trace(key,b,m,col){
+  c.beginPath()
+  frames.forEach((q,t)=>c.lineTo(X(t),b-m*q[key]))
+  c.strokeStyle=col;c.lineWidth=1.7;c.stroke()
+  c.lineTo(X(599),b);c.lineTo(left,b);c.closePath();c.fillStyle=col+'26';c.fill()
+ }
+ c.fillStyle='#354457';c.fillRect(left,row*1.5,span,1)
+ trace('kind',row*1.5,row*.036,ice)
+ trace('a',row*2.91,row*.8,gold)
+ trace('p',base,amp,mode===1&&[1,2].includes(scene)?red:mint)
+ for(let x=left;x<w;x+=7){c.fillStyle='#ffba66aa';c.fillRect(x,base-amp*.0675,4,1)}
+ c.fillStyle='#ffffffbc';c.fillRect(X(index),0,1,h-20)
+ ;[row*1.5-v.kind*row*.036,row*2.91-v.a*row*.8,base-v.p*amp].forEach(y=>{
+  c.beginPath();c.arc(X(index),y,3.3,0,7);c.fillStyle='white';c.fill()
+ })
+ geometry()
+}
+function geometry(){
+ const [c,w,h]=surface(map)
+ c.fillStyle='#203043'
+ for(let x=6;x<w;x+=14)for(let y=10;y<h;y+=14)c.fillRect(x,y,1.3,1.3)
+ ;[[.14,.41],[.28,.23],[.32,.51],[.21,.74],[.43,.75],[.45,.34],[.59,.2],[.58,.55],[.72,.38],[.85,.24],[.87,.57],[.74,.78],[.55,.85]].forEach(([x,y],i)=>{
+  const col=i<6?ice:red
+  c.save();c.translate(x*w,y*h);c.rotate(sin(i*5)*.66)
+  for(const scale of [1,.63]){
+   c.beginPath();c.ellipse(0,0,w*.095*scale,17*scale,0,0,Math.PI*2)
+   c.strokeStyle=col+'88';c.stroke();c.fillStyle=col+'13';c.fill()
+  }
+  c.fillStyle=col
+  for(let j=0;j<19;j++)c.fillRect(sin(34*j+i)*j*w*.0038,Math.cos(7*j+i)*j*.65,1.8,1.8)
+  c.restore()
+ })
+ frames.slice(Math.max(0,index-30),index+1).forEach((q,i,list)=>{
+  c.globalAlpha=(i+1)/list.length;c.beginPath();c.arc(q.x*w,q.y*h,i===list.length-1?5:1.6,0,7);c.fillStyle='white';c.fill()
+ })
+}
+function choose(selector,n){
+ all(selector).forEach((button,i)=>{
+  button.setAttribute('aria-pressed',i===n)
+  button.onclick=()=>{
+   if(selector==='nav button'){scene=i;index=[145,145,171,180][i]}else mode=i
+   choose(selector,i);build()
+  }
+ })
+}
+function toggle(on){running=on;last=performance.now();play.textContent=on?'Ⅱ 暂停':'▶ 播放'}
+play.onclick=()=>toggle(!running)
+seek.oninput=()=>{toggle(false);index=+seek.value;draw()}
+scope.onpointerdown=e=>{scope.setPointerCapture(e.pointerId);scope.onpointermove(e)}
+scope.onpointermove=e=>{if(scope.hasPointerCapture(e.pointerId)){seek.value=Math.round((e.offsetX-left)*600/span);seek.oninput()}}
+noise.oninput=build
+choose('nav button',0);choose('#modes button',0);build()
+window.onresize=draw
+function tick(now){
+ if(running&&now-last>=10){
+  const count=Math.floor((now-last)/10);last+=count*10;index=(index+count)%600;draw()
+ }
+ requestAnimationFrame(tick)
+}
+requestAnimationFrame(tick)
+</script>
+</html>
